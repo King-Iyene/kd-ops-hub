@@ -90,3 +90,31 @@ describe('normalizeStatus', () => {
     expect(normalizeStatus('x')).toBeNull();
   });
 });
+
+import { agentLimitView, type LimitsStatus } from '../limits';
+
+describe('an agent\'s effective daily run limit', () => {
+  const status = (over: Partial<LimitsStatus> = {}): LimitsStatus => ({ daily_token_budget: 4_000_000, warn_percent: 80, per_agent_daily_runs: 12, enabled: true, timezone: 'UTC', day_start: '', tokens_today: 0, agents: [{ agent_id: 'cfo', runs_today: 3, run_limit: 20 }, { agent_id: 'a2', runs_today: 12, run_limit: 12 }, { agent_id: 'a3', runs_today: 3, run_limit: 12 }], ...over });
+
+  it('shows runs against the database limit (the CFO has more), not "No run limit"', () => {
+    const v = agentLimitView(status(), 'a3');
+    expect(v).toMatchObject({ kind: 'limit', runs: 3, limit: 12, state: 'ok', headline: 'Runs today 3 of 12', line: 'Daily limit not reached' });
+    expect(agentLimitView(status(), 'cfo').headline).toBe('Runs today 3 of 20');
+  });
+
+  it('says held back once the daily limit is reached', () => {
+    expect(agentLimitView(status(), 'a2')).toMatchObject({ state: 'full', line: 'Held back: daily limit reached' });
+  });
+
+  it('uses the default for an agent that has not run yet', () => {
+    expect(agentLimitView(status(), 'new')).toMatchObject({ runs: 0, limit: 12, headline: 'Runs today 0 of 12' });
+  });
+
+  it('says limits are off when they are, and never claims a number it cannot read', () => {
+    expect(agentLimitView(status({ enabled: false }), 'a3')).toMatchObject({ kind: 'off', limit: null, line: 'Limits are off: nothing is held back' });
+    const unknown = agentLimitView(null, 'a3', null);
+    expect(unknown.kind).toBe('unknown');
+    expect(unknown.headline).toBe('Run limit unknown');
+    expect(agentLimitView(null, 'a3', 8).headline).toBe('Up to 8 runs a day');
+  });
+});

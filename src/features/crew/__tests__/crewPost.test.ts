@@ -52,6 +52,13 @@ describe('how a team post looks in Cliq', () => {
     expect(a.text.split('\n')[0]).toBe('Sent by Henry (AI) via Operations');
   });
 
+  it('shows the test post of the owner with its own marked headline, tagging nobody', () => {
+    const m = formatTeamPost({ kind: 'test', text: 'TEST POST: this only shows how a post from Crew looks here. Nothing is needed from anyone.', agentName: 'Margaret Doyle', via: 'Zoho Cliq Operations' });
+    expect(m.title).toBe('🧪 Test post');
+    expect(m.text.split(String.fromCharCode(10))[0]).toBe('Sent by Margaret (AI) via Operations');
+    expect(m.text).toContain('TEST POST');
+  });
+
   it('shows a task follow-up as "Task follow-up" and names the people the database chose even when the words forgot to', () => {
     const forgot = formatTeamPost({ kind: 'task_followup', text: 'Where does this task stand?', agentName: 'Margaret Doyle', via: 'Zoho Cliq Operations', mentions: [{ name: 'Sam Doe' }, { name: 'Ann Lee' }] });
     expect(forgot.title).toBe('📌 Task follow-up');

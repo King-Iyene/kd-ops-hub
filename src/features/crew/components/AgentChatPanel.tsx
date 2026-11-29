@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Mic, MicOff, Send, X } from 'lucide-react';
+import { Mic, MicOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import { useCrewAgents, useCrewMessages, useMarkRead, useSay } from '../useCrew';
 import { canListen, listen, micProblem } from '../voice';
 import { StatusDot } from './shared';
 import { AvatarFace } from '@/features/office/AvatarFace';
 import { agentAvatar } from '@/features/office/world/agents';
-import { ago } from '../helpers';
+import { ChatThread } from '../hq/ChatThread';
+import { useWakeQueue } from '../hq/hooks';
+import { PICKUP_LABEL, pickup } from '../hq/logic';
+import { usePausedIds } from '../hq/pause';
 
 /**
  * A chat with one AI executive, opened from the office by clicking their character. Only the owner can open it (the page checks, and the database
@@ -21,7 +22,9 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
   const messages = useCrewMessages();
   const say = useSay();
   const markRead = useMarkRead();
-  const [body, setBody] = useState('');
+  const wakes = useWakeQueue();
+  const pausedIds = usePausedIds();
+  const [listenText, setListenText] = useState('');
   const [listening, setListening] = useState(false);
   const [stop, setStop] = useState<(() => void) | null>(null);
   const agent = agents.data?.find((a) => a.id === agentId);
@@ -30,7 +33,7 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
     () => (messages.data ?? [])
       .filter((m) => (m.from_agent === agentId && m.to_owner) || (m.from_agent === null && m.to_agent === agentId))
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .slice(-30),
+      .slice(-200),
     [messages.data, agentId],
   );
 
@@ -41,17 +44,19 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
 
   if (!agent) return null;
 
-  const send = () => {
-    if (!body.trim()) return;
+  const paused = pausedIds.has(agentId);
+  const lastMine = [...thread].reverse().find((m) => m.from_agent === null);
+  const p = pickup(agent, wakes.data, lastMine?.created_at ?? new Date().toISOString(), paused);
+  const send = (body: string, clear: () => void) => {
     say.mutate({ agentId, body }, {
-      onSuccess: () => { setBody(''); toast({ title: 'Sent', description: `${agent.name} reads it the next time they run.` }); },
+      onSuccess: () => { clear(); setListenText(''); toast({ title: 'Sent', description: `${agent.name} reads it the next time they run.` }); },
       onError: (e) => toast({ title: 'Not sent', description: e.message, variant: 'destructive' }),
     });
   };
   const toggleMic = () => {
     if (listening) { stop?.(); return; }
     setListening(true);
-    setStop(() => listen((t) => setBody(t), (problem) => { setListening(false); setStop(null); if (problem) toast({ title: 'Microphone', description: micProblem(problem), variant: 'destructive' }); }));
+    setStop(() => listen((t) => setListenText(t), (problem) => { setListening(false); setStop(null); if (problem) toast({ title: 'Microphone', description: micProblem(problem), variant: 'destructive' }); }));
   };
 
   return (
@@ -66,23 +71,12 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
         </div>
         {embedded || !onClose ? null : <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>}
       </div>
-      <div className={embedded ? 'min-h-0 flex-1 space-y-2 overflow-y-auto p-3' : 'max-h-72 min-h-24 space-y-2 overflow-y-auto p-3'}>
-        {thread.length === 0 ? <p className="text-xs text-muted-foreground">Nothing yet. Say what you need: they will answer, and push back if you are wrong.</p> : null}
-        {thread.map((m) => (
-          <div key={m.id} className={cn('max-w-[85%] rounded-lg px-3 py-2 text-sm', m.from_agent === null ? 'ml-auto bg-sky-600 text-white shadow-sm' : 'bg-slate-900/90 text-slate-50 ring-1 ring-inset ring-white/15 shadow-sm')}>
-            <p className="whitespace-pre-wrap">{m.body}</p>
-            <p className={cn('mt-1 text-[10px]', 'text-muted-foreground')}>{ago(m.created_at)}</p>
-          </div>
-        ))}
-      </div>
-      <div className="border-t p-3">
-        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} placeholder={listening ? 'Listening…' : `Message ${agent.name.split(' ')[0]}…`} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); }} />
-        <div className="mt-2 flex items-center gap-2">
-          <Button size="sm" onClick={send} disabled={!body.trim() || say.isPending}><Send className="mr-1 h-4 w-4" />Send</Button>
-          {canListen() ? <Button size="sm" variant={listening ? 'destructive' : 'outline'} onClick={toggleMic} aria-label={listening ? 'Stop listening' : 'Speak'}>{listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</Button> : null}
-          <a href="/crew" className="ml-auto text-xs text-muted-foreground underline">Open Crew</a>
-        </div>
-      </div>
+      <ChatThread key={agentId} firstName={agent.name.split(' ')[0]} thread={thread} pickup={p} sending={say.isPending} placeholder={listening ? 'Listening…' : `Message ${agent.name.split(' ')[0]}…`}
+        className={embedded ? undefined : 'max-h-[26rem]'} threadClassName={embedded ? undefined : 'max-h-72 min-h-24'}
+        notice={paused ? <p className="mb-1.5 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null}
+        onSend={send} dictation={listenText}
+        extras={canListen() ? <Button size="icon" variant={listening ? 'destructive' : 'outline'} onClick={toggleMic} aria-label={listening ? 'Stop listening' : 'Speak'}>{listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</Button> : undefined} />
+      <p className="shrink-0 border-t border-border px-3 py-1.5 text-right text-xs"><a href="/crew" className="text-muted-foreground underline">Open Crew HQ</a></p>
     </div>
   );
 }

@@ -6445,6 +6445,71 @@ export type Database = {
           },
         ]
       }
+      crew_limit_hits: {
+        Row: {
+          agent_id: string
+          at: string
+          detail: string
+          id: string
+          reason: string
+          source: string
+        }
+        Insert: {
+          agent_id: string
+          at?: string
+          detail?: string
+          id?: string
+          reason: string
+          source: string
+        }
+        Update: {
+          agent_id?: string
+          at?: string
+          detail?: string
+          id?: string
+          reason?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_limit_hits_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_limits: {
+        Row: {
+          daily_token_budget: number
+          enabled: boolean
+          id: boolean
+          per_agent_daily_runs: number
+          timezone: string
+          updated_at: string
+          warn_percent: number
+        }
+        Insert: {
+          daily_token_budget?: number
+          enabled?: boolean
+          id?: boolean
+          per_agent_daily_runs?: number
+          timezone?: string
+          updated_at?: string
+          warn_percent?: number
+        }
+        Update: {
+          daily_token_budget?: number
+          enabled?: boolean
+          id?: boolean
+          per_agent_daily_runs?: number
+          timezone?: string
+          updated_at?: string
+          warn_percent?: number
+        }
+        Relationships: []
+      }
       crew_meeting_members: {
         Row: {
           agent_id: string
@@ -6480,6 +6545,7 @@ export type Database = {
       }
       crew_meetings: {
         Row: {
+          action_wakes_checked: boolean
           brief: string
           called_by: string | null
           chair_agent: string
@@ -6495,6 +6561,7 @@ export type Database = {
           topic: string
         }
         Insert: {
+          action_wakes_checked?: boolean
           brief?: string
           called_by?: string | null
           chair_agent: string
@@ -6510,6 +6577,7 @@ export type Database = {
           topic: string
         }
         Update: {
+          action_wakes_checked?: boolean
           brief?: string
           called_by?: string | null
           chair_agent?: string
@@ -29954,6 +30022,7 @@ export type Database = {
         Args: { p_agent_slug: string; p_body: string }
         Returns: Json
       }
+      crew_cliq_test_reserve: { Args: { p_agent: string }; Returns: Json }
       crew_cliq_tick: { Args: never; Returns: undefined }
       crew_cliq_unmark_notified: {
         Args: { p_ids: string[] }
@@ -30107,6 +30176,9 @@ export type Database = {
         Returns: string
       }
       crew_ledger_release: { Args: { p_key: string }; Returns: undefined }
+      crew_limits_day_start: { Args: { p_tz: string }; Returns: string }
+      crew_limits_status: { Args: never; Returns: Json }
+      crew_limits_tokens_since: { Args: { p_since: string }; Returns: number }
       crew_list_sources: { Args: { p_agent: string }; Returns: Json }
       crew_list_tables: {
         Args: { p_agent: string; p_search?: string; p_table?: string }
@@ -30353,9 +30425,37 @@ export type Database = {
         Returns: undefined
       }
       crew_say: { Args: { p_agent: string; p_body: string }; Returns: string }
+      crew_set_cliq_connection: {
+        Args: { p_connection: string }
+        Returns: undefined
+      }
       crew_set_knowledge: {
         Args: { p_body: string; p_topic: string }
         Returns: undefined
+      }
+      crew_set_limits: {
+        Args: {
+          p_budget?: number
+          p_enabled?: boolean
+          p_runs?: number
+          p_tz?: string
+          p_warn?: number
+        }
+        Returns: {
+          daily_token_budget: number
+          enabled: boolean
+          id: boolean
+          per_agent_daily_runs: number
+          timezone: string
+          updated_at: string
+          warn_percent: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crew_limits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       crew_set_office_viewers: { Args: { p_ids: string[] }; Returns: string[] }
       crew_set_paused: {

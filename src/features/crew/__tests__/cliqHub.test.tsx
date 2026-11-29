@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CliqConnection, CliqPostLogRow, CrewAgent, StandingPermission } from '../crewDb';
-import { standingSentence } from '../helpers';
+import { ALERTS_STAY_HOME, standingSentence } from '../helpers';
 
 const henry: CrewAgent = { id: 'a-ops', slug: 'ops_head', name: 'Henry Ashford', title: 'Head of Operations', role: 'ops_head', department: 'Operations', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#c2410c', active: true };
 const margaret: CrewAgent = { ...henry, id: 'a-pm', slug: 'people_head', name: 'Margaret Doyle', title: 'Head of People, Tasks & Product', role: 'people_head', department: 'People' };
@@ -11,20 +11,20 @@ const perm = (over: Partial<StandingPermission> = {}): StandingPermission => ({ 
 const post = (over: Partial<CliqPostLogRow>): CliqPostLogRow => ({ id: 'l1', agent_id: 'a-ops', kind: 'tracking_followup', body: '@Sam Doe please start your timer', tagged: [{ person_id: 'x', name: 'Sam Doe', tagged: true }], status: 'sent', error: null, created_at: new Date().toISOString(), sent_at: new Date().toISOString(), ...over });
 
 const mocks = vi.hoisted(() => ({
-  perms: [] as unknown[], log: [] as unknown[], reads: [] as unknown[], conns: [] as unknown[], save: vi.fn(), kill: vi.fn(), loading: false,
+  perms: [] as unknown[], log: [] as unknown[], reads: [] as unknown[], conns: [] as unknown[], save: vi.fn(), kill: vi.fn(), setConn: vi.fn(), test: vi.fn(), loading: false, agents: [] as unknown[],
 }));
 vi.mock('../useCrew', () => {
   const q = (data: unknown) => ({ data, isLoading: mocks.loading, isError: false });
   return {
-    useStandingPermissions: () => q(mocks.perms), useCrewAgents: () => q([henry, margaret]), useCliqConnections: () => q(mocks.conns), useCliqPostLog: () => q(mocks.log), useCliqReadLog: () => q(mocks.reads),
-    useSetStandingPermission: () => ({ mutate: mocks.save, isPending: false }), useStandingKillAll: () => ({ mutate: mocks.kill, isPending: false }),
+    useStandingPermissions: () => q(mocks.perms), useCrewAgents: () => q(mocks.agents), useCliqConnections: () => q(mocks.conns), useCliqPostLog: () => q(mocks.log), useCliqReadLog: () => q(mocks.reads),
+    useSetStandingPermission: () => ({ mutate: mocks.save, isPending: false }), useSetCliqConnection: () => ({ mutate: mocks.setConn, isPending: false }), useSendTestPost: () => ({ mutate: mocks.test, isPending: false }), useStandingKillAll: () => ({ mutate: mocks.kill, isPending: false }),
   };
 });
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import { StandingPermissions } from '../components/StandingPermissions';
+import { CliqHub as StandingPermissions } from '../components/CliqHub';
 
-beforeEach(() => { mocks.perms = [perm()]; mocks.log = []; mocks.reads = []; mocks.conns = [channel, webhook]; mocks.save = vi.fn(); mocks.kill = vi.fn(); mocks.loading = false; });
+beforeEach(() => { mocks.perms = [perm()]; mocks.log = []; mocks.reads = []; mocks.conns = [channel, webhook]; mocks.save = vi.fn(); mocks.kill = vi.fn(); mocks.setConn = vi.fn(); mocks.test = vi.fn(); mocks.loading = false; mocks.agents = [henry, margaret]; });
 
 describe('the standing-permission sentence', () => {
   it('says who may post what, where, how many a day, and that it is logged', () => {
@@ -56,6 +56,7 @@ describe('Margaret\'s task follow-ups and the channel reads', () => {
   });
 
   it('labels a task follow-up in the log and lists every channel read, with the reason for a refused or failed one', () => {
+    mocks.perms = [hers()];
     mocks.log = [post({ id: 'l9', agent_id: 'a-pm', kind: 'task_followup', body: '@Sam Doe where does this task stand?' })];
     const now = new Date().toISOString();
     mocks.reads = [
@@ -64,7 +65,7 @@ describe('Margaret\'s task follow-ups and the channel reads', () => {
       { id: 'r3', agent_id: 'a-pm', channel: 'kdsoperations', message_count: 0, status: 'failed', error: 'Zoho Cliq answered HTTP 500', created_at: now },
     ];
     render(<StandingPermissions />);
-    expect(within(screen.getByRole('list', { name: /Posts agents made/ })).getAllByRole('listitem')[0].textContent).toContain('task follow-up');
+    expect(within(screen.getByRole('list', { name: /Last posts by/ })).getAllByRole('listitem')[0].textContent).toContain('task follow-up');
     const items = within(screen.getByRole('list', { name: /Times agents read the channel/ })).getAllByRole('listitem');
     expect(items).toHaveLength(3);
     expect(items[0].textContent).toContain('Margaret read 4 messages in #kdsoperations');
@@ -90,7 +91,7 @@ describe('StandingPermissions card', () => {
 
   it('lists only channels that sign in with Zoho and have a channel', () => {
     render(<StandingPermissions />);
-    const select = screen.getByLabelText(/^Channel/) as HTMLSelectElement;
+    const select = screen.getByLabelText(/^Zoho Cliq connection/) as HTMLSelectElement;
     const options = [...select.options].map((o) => o.textContent);
     expect(options).toContain('Zoho Cliq Operations (#kdsoperations)');
     expect(options.join(' ')).not.toContain('A webhook');
@@ -110,7 +111,7 @@ describe('StandingPermissions card', () => {
     mocks.perms = [perm({ connection_id: null })];
     render(<StandingPermissions />);
     fireEvent.click(screen.getByLabelText('Allow Henry to post in Cliq'));
-    expect(screen.getByText('Choose the channel first.')).toBeTruthy();
+    expect(screen.getByText('Choose the connection in part 1 first.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Most posts a day/), { target: { value: '25' } });
     expect(screen.getByText(/whole number from 1 to 20/)).toBeTruthy();
@@ -121,7 +122,8 @@ describe('StandingPermissions card', () => {
   it('warns when the chosen connection is not connected', () => {
     mocks.conns = [{ ...channel, status: 'disconnected' }];
     render(<StandingPermissions />);
-    expect(screen.getByRole('alert').textContent).toContain('shows as disconnected');
+    expect(screen.getByTestId('connection-status').textContent).toBe('Not connected (disconnected)');
+    expect(screen.getByRole('alert').textContent).toContain('not signed in');
     expect(screen.getByRole('alert').textContent).toContain('Reconnect to Zoho');
   });
 
@@ -142,10 +144,9 @@ describe('StandingPermissions card', () => {
       post({ id: 'l3', tagged: [{ person_id: 'y', name: 'Ann Lee', tagged: false }], status: 'failed', error: 'Zoho said no' }),
     ];
     render(<StandingPermissions />);
-    const list = screen.getByRole('list', { name: /Posts agents made/ });
+    const list = screen.getByRole('list', { name: /Last posts by/ });
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(3);
-    expect(items[0].textContent).toContain('Henry');
     expect(items[0].textContent).toContain('Posted');
     expect(items[0].textContent).toContain('Named: Sam Doe');
     expect(items[1].textContent).toContain('Refused by the rules');
@@ -163,7 +164,100 @@ describe('StandingPermissions card', () => {
   it('says so when nothing is set up and nothing was posted', () => {
     mocks.perms = [];
     render(<StandingPermissions />);
-    expect(screen.getByText(/No standing permissions are set up yet/)).toBeTruthy();
-    expect(screen.getByText('Nothing yet.')).toBeTruthy();
+    expect(screen.getByText(/No agent may post in Cliq yet/)).toBeTruthy();
+  });
+});
+
+describe('the Cliq page: the connection, the team, and nothing for the owner', () => {
+  it('says plainly that the owner\'s own alerts and approvals stay in KD Ops, and has no controls for them', () => {
+    mocks.perms = [perm({ enabled: true })];
+    render(<StandingPermissions />);
+    expect(screen.getByTestId('alerts-stay-home').textContent).toBe('Your own alerts and approvals stay in KD Ops (the Command Center and the office). Cliq is only used by the team agents you allow below.');
+    expect(ALERTS_STAY_HOME).toBe(screen.getByTestId('alerts-stay-home').textContent);
+    const text = document.body.textContent ?? '';
+    for (const gone of [/Cliq alerts/i, /direct message/i, /approve.*from Cliq/i, /reject/i, /Your alerts/i, /Which messages/i]) expect(gone.test(text)).toBe(false);
+    // the only switches on the page are the team agents' and the kill switch
+    expect(screen.getAllByRole('checkbox').map((c) => c.getAttribute('aria-label') ?? c.parentElement?.textContent).every((l) => /Allow Henry|follow-ups|Announcements/.test(l ?? ''))).toBe(true);
+  });
+
+  it('part 1 shows the connection, whether it is signed in, and who the posts come from', () => {
+    render(<StandingPermissions />);
+    expect(screen.getByTestId('connection-status').textContent).toBe('Connected');
+    expect(screen.getByTestId('posts-as').textContent).toContain('Zoho Cliq Operations');
+    expect(screen.getByTestId('posts-as').textContent).toContain('#kdsoperations');
+    expect(screen.getByTestId('posts-as').textContent).toContain('Sent by');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('part 1 points to Agent > Connections when the connection is signed out', () => {
+    mocks.conns = [{ ...channel, status: 'disconnected' }];
+    render(<StandingPermissions />);
+    const link = screen.getByRole('link', { name: /Agent > Connections/ }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/agent/connections');
+  });
+
+  it('choosing another connection saves it once for every agent', () => {
+    const other: CliqConnection = { id: 'c-two', name: 'Hale', kind: 'cliq', status: 'connected', config: { mode: 'api', channel: 'kdsoperations' } };
+    mocks.conns = [channel, other, webhook];
+    render(<StandingPermissions />);
+    const save = screen.getByRole('button', { name: 'Use this connection' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^Zoho Cliq connection/), { target: { value: 'c-two' } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(mocks.setConn.mock.calls[0][0]).toBe('c-two');
+  });
+
+  it('each agent card says the no-finance guarantee and shows the channel of the chosen connection', () => {
+    mocks.perms = [perm(), perm({ id: 'p2', agent_id: 'a-pm', allowed_kinds: ['task_followup'] })];
+    render(<StandingPermissions />);
+    const guarantees = screen.getAllByTestId('no-finance');
+    expect(guarantees).toHaveLength(2);
+    expect(guarantees[0].textContent).toContain('Never money, payroll, invoices, bank details');
+    expect(guarantees[0].textContent).toContain('the database refuses');
+    expect(screen.getAllByText('#kdsoperations').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the test post is only possible once the permission is on and saved, and goes to that agent', () => {
+    render(<StandingPermissions />);
+    const btn = () => screen.getByRole('button', { name: 'Send a test post' }) as HTMLButtonElement;
+    expect(btn().disabled).toBe(true);                                             // off
+    fireEvent.click(screen.getByLabelText('Allow Henry to post in Cliq'));
+    expect(btn().disabled).toBe(true);                                             // switched on but not saved yet
+  });
+
+  it('a saved, enabled permission can send a test post', () => {
+    mocks.perms = [perm({ enabled: true })];
+    render(<StandingPermissions />);
+    const btn = screen.getByRole('button', { name: 'Send a test post' }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    fireEvent.click(btn);
+    expect(mocks.test).toHaveBeenCalledTimes(1);
+    expect(mocks.test.mock.calls[0][0]).toBe('a-ops');
+    expect(screen.getByText(/one clearly marked line from Henry/)).toBeTruthy();
+    expect(screen.getByText(/At most 3 an hour/)).toBeTruthy();
+  });
+
+  it('the log of each card shows only that agent\'s posts', () => {
+    mocks.perms = [perm(), perm({ id: 'p2', agent_id: 'a-pm', allowed_kinds: ['task_followup'] })];
+    mocks.log = [post({ id: 'h1', body: 'from Henry' }), post({ id: 'm1', agent_id: 'a-pm', kind: 'task_followup', body: 'from Margaret' }), post({ id: 't1', kind: 'test', body: 'TEST POST: this only shows how a post from Crew looks here.' })];
+    render(<StandingPermissions />);
+    const henryItems = within(screen.getByRole('list', { name: 'Last posts by Henry' })).getAllByRole('listitem').map((l) => l.textContent);
+    expect(henryItems).toHaveLength(2);
+    expect(henryItems.join(' ')).not.toContain('from Margaret');
+    expect(henryItems.join(' ')).toContain('test post');
+    expect(within(screen.getByRole('list', { name: 'Last posts by Margaret' })).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('"Add an agent" offers only active agents without a permission, and adds them switched off', () => {
+    mocks.perms = [perm()];
+    render(<StandingPermissions />);
+    const select = screen.getByLabelText('Add an agent') as HTMLSelectElement;
+    const options = [...select.options].map((o) => o.textContent ?? '');
+    expect(options.some((o) => o.startsWith('Margaret Doyle'))).toBe(true);
+    expect(options.some((o) => o.startsWith('Henry Ashford'))).toBe(false);
+    fireEvent.change(select, { target: { value: 'a-pm' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(mocks.save.mock.calls[0][0]).toEqual({ agent: 'a-pm', connection: 'c-ops', enabled: false, max: 3, kinds: ['announcement'] });
   });
 });

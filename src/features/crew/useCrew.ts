@@ -153,24 +153,6 @@ export function useCliqConnections() {
   return useSupabaseQuery<CliqConnection[]>([...KEY, 'cliq-connections'], () => cdb.from('agent_connections').select('id, name, kind, status, config').eq('kind', 'cliq').order('name') as never, { staleTime: 60_000 });
 }
 
-/** Is a Cliq id saved for the owner's profile in the Ops Agent (Agent > Settings > Team)? Only yes or no: the id itself is never sent to the page. */
-export function useCliqOwnerLink() {
-  return useSupabaseQuery<{ linked: boolean; override: boolean }>([...KEY, 'cliq-owner-link'], () => cdb.rpc('crew_cliq_owner_link') as never, { staleTime: 30_000, retry: false });
-}
-
-export function useSaveCrewSettings() {
-  const refresh = useRefresh();
-  // commands / ownerId / dm are sent only when given: left out, the database keeps what it has ('' for ownerId clears it).
-  return useSupabaseMutation<null, { enabled: boolean; connection: string | null; profile: string | null; kinds: string[]; commands?: boolean; ownerId?: string; dm?: boolean }>(
-    (v) => cdb.rpc('crew_save_settings', {
-      p_enabled: v.enabled, p_connection: v.connection, p_profile: v.profile, p_kinds: v.kinds,
-      ...(v.commands !== undefined ? { p_commands: v.commands } : {}), ...(v.ownerId !== undefined ? { p_owner_id: v.ownerId } : {}),
-      ...(v.dm !== undefined ? { p_dm: v.dm } : {}),
-    }) as never,
-    { onSuccess: refresh },
-  );
-}
-
 export function useSetOfficeViewers() {
   const refresh = useRefresh();
   return useSupabaseMutation<string[], string[]>((ids) => cdb.rpc('crew_set_office_viewers', { p_ids: ids }) as never, { onSuccess: refresh });
@@ -281,6 +263,22 @@ export function useOfficeToolSlugs() {
 export function useSetOfficeToolSlugs() {
   const refresh = useRefresh();
   return useSupabaseMutation<null, string[]>((slugs) => cdb.rpc('crew_set_office_agents', { p_slugs: slugs }) as never, { onSuccess: refresh });
+}
+
+/** The owner picks the one Zoho Cliq connection the team agents post through (every standing permission follows). */
+export function useSetCliqConnection() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, string>((connection) => cdb.rpc('crew_set_cliq_connection', { p_connection: connection }) as never, { onSuccess: refresh });
+}
+
+/** "Send a test post": one clearly marked line from that agent, through the same rules and the same log as a real post (edge function crew-cliq-test, owner only). */
+export function useSendTestPost() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<{ ok: boolean; error?: string }, string>(async (agentId) => {
+    const { data, error } = await cdb.functions.invoke('crew-cliq-test', { body: { agent_id: agentId } });
+    if (error) throw new Error('The test post could not be sent');
+    return data as { ok: boolean; error?: string };
+  }, { onSuccess: refresh });
 }
 
 /** The kill switch: every standing permission off, now. */

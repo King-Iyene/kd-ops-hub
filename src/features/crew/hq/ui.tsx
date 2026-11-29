@@ -1,7 +1,8 @@
 // Crew HQ's building blocks: the status-ring face, chips, cards and the loading / empty / error states every list uses.
-import { useState, type HTMLAttributes, type ReactNode } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Inbox } from 'lucide-react';
+import type { HTMLAttributes, ReactNode } from 'react';
+import { AlertTriangle, Inbox } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ClampedText } from '../components/ClampedText';
 import { cn } from '@/lib/utils';
 import { AvatarFace } from '@/features/office/AvatarFace';
 import { agentAvatar } from '@/features/office/world/agents';
@@ -48,20 +49,9 @@ export function StatusLine({ agent, paused }: { agent: Pick<CrewAgent, 'status' 
   );
 }
 
-/** A long text: wraps at any width (never cut off), shows a few lines, and expands. */
-export function Prose({ text, lines = 4, className }: { text: string; lines?: number; className?: string }) {
-  const [more, setMore] = useState(false);
-  const long = text.length > lines * 80 || text.split('\n').length > lines;
-  return (
-    <div className={className}>
-      <p className={cn('whitespace-pre-wrap text-[14px] leading-relaxed text-foreground/90 [overflow-wrap:anywhere]', long && !more && 'line-clamp-4')}>{text}</p>
-      {long ? (
-        <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="hq-focus mt-1 inline-flex items-center gap-1 rounded text-xs font-semibold text-[hsl(var(--hq-signal-ink))] hover:underline">
-          {more ? <><ChevronUp className="h-3 w-3" />Show less</> : <><ChevronDown className="h-3 w-3" />Show more</>}
-        </button>
-      ) : null}
-    </div>
-  );
+/** A long text: wraps at any width (never cut off), shows at most `lines` lines (default 5) and always has a visible Show more / Show less. */
+export function Prose({ text, lines = 5, className }: { text: string; lines?: number; className?: string }) {
+  return <ClampedText text={text} lines={lines} className={className} textClassName="text-[14px] leading-relaxed text-foreground/90" buttonClassName="text-[hsl(var(--hq-signal-ink))]" />;
 }
 
 export function LoadingRows({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {

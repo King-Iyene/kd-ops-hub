@@ -22,3 +22,6 @@ export function standingSentence(a: { first: string; channel: string | null; max
   const where = a.channel ? `#${a.channel}` : 'the channel you choose';
   return `${a.first} may post ${what} in ${where}, up to ${a.max} a day. Everything ${a.first} posts is logged below.`;
 }
+
+export const ALERTS_STAY_HOME = 'Your own alerts and approvals stay in KD Ops (the Command Center and the office). Cliq is only used by the team agents you allow below.';
+export const NO_FINANCE = 'Never money, payroll, invoices, bank details, budgets or tax: the database refuses any post that mentions them, and the agent is told to take it to you in the Crew inbox instead.';

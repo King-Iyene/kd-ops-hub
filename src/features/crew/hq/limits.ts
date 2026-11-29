@@ -96,3 +96,29 @@ export const HIT_WORDS: Record<LimitHit['reason'], string> = {
   budget: 'Held back: the daily budget is used up',
   budget_hard: 'Held back: over 125% of the daily budget',
 };
+
+/** What an agent's daily run limit really is today: the database's own per-agent number (default for everyone, higher for the CFO), not the old per-agent setting. */
+export interface AgentLimitView {
+  /** limit: a cap applies; off: limits are switched off; unknown: the status could not be read. */
+  kind: 'limit' | 'off' | 'unknown';
+  runs: number;
+  limit: number | null;
+  state: 'ok' | 'near' | 'full';
+  /** "Runs today 3 of 12", or the plain fallback. */
+  headline: string;
+  /** "Daily limit not reached" / "Held back: daily limit reached". */
+  line: string;
+}
+
+export function agentLimitView(status: LimitsStatus | null, agentId: string, privateMax: number | null = null): AgentLimitView {
+  if (!status) {
+    // the live status cannot be read: say only what is known, never "No run limit"
+    return { kind: 'unknown', runs: 0, limit: privateMax, state: 'ok', headline: privateMax === null ? 'Run limit unknown' : `Up to ${privateMax} runs a day`, line: 'The live count could not be read' };
+  }
+  const mine = status.agents.find((a) => a.agent_id === agentId);
+  const runs = mine?.runs_today ?? 0;
+  if (!status.enabled) return { kind: 'off', runs, limit: null, state: 'ok', headline: `Runs today ${runs}`, line: 'Limits are off: nothing is held back' };
+  const limit = mine && mine.run_limit > 0 ? mine.run_limit : status.per_agent_daily_runs;
+  const state = runsState(runs, limit);
+  return { kind: 'limit', runs, limit, state, headline: `Runs today ${runs} of ${limit}`, line: state === 'full' ? 'Held back: daily limit reached' : 'Daily limit not reached' };
+}
