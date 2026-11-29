@@ -4,18 +4,19 @@ import type { CliqConnection, CliqPostLogRow, CrewAgent, StandingPermission } fr
 import { standingSentence } from '../helpers';
 
 const henry: CrewAgent = { id: 'a-ops', slug: 'ops_head', name: 'Henry Ashford', title: 'Head of Operations', role: 'ops_head', department: 'Operations', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#c2410c', active: true };
+const margaret: CrewAgent = { ...henry, id: 'a-pm', slug: 'people_head', name: 'Margaret Doyle', title: 'Head of People, Tasks & Product', role: 'people_head', department: 'People' };
 const channel: CliqConnection = { id: 'c-ops', name: 'Zoho Cliq Operations', kind: 'cliq', status: 'connected', config: { mode: 'api', channel: 'kdsoperations' } };
 const webhook: CliqConnection = { id: 'c-hook', name: 'A webhook', kind: 'cliq', status: 'connected', config: { mode: 'webhook' } };
 const perm = (over: Partial<StandingPermission> = {}): StandingPermission => ({ id: 'p1', agent_id: 'a-ops', kind: 'cliq_post', connection_id: 'c-ops', enabled: false, max_posts_per_day: 6, allowed_kinds: ['tracking_followup', 'announcement'], created_at: '2026-11-28T10:00:00Z', updated_at: '2026-11-28T10:00:00Z', ...over });
 const post = (over: Partial<CliqPostLogRow>): CliqPostLogRow => ({ id: 'l1', agent_id: 'a-ops', kind: 'tracking_followup', body: '@Sam Doe please start your timer', tagged: [{ person_id: 'x', name: 'Sam Doe', tagged: true }], status: 'sent', error: null, created_at: new Date().toISOString(), sent_at: new Date().toISOString(), ...over });
 
 const mocks = vi.hoisted(() => ({
-  perms: [] as unknown[], log: [] as unknown[], conns: [] as unknown[], save: vi.fn(), kill: vi.fn(), loading: false,
+  perms: [] as unknown[], log: [] as unknown[], reads: [] as unknown[], conns: [] as unknown[], save: vi.fn(), kill: vi.fn(), loading: false,
 }));
 vi.mock('../useCrew', () => {
   const q = (data: unknown) => ({ data, isLoading: mocks.loading, isError: false });
   return {
-    useStandingPermissions: () => q(mocks.perms), useCrewAgents: () => q([henry]), useCliqConnections: () => q(mocks.conns), useCliqPostLog: () => q(mocks.log),
+    useStandingPermissions: () => q(mocks.perms), useCrewAgents: () => q([henry, margaret]), useCliqConnections: () => q(mocks.conns), useCliqPostLog: () => q(mocks.log), useCliqReadLog: () => q(mocks.reads),
     useSetStandingPermission: () => ({ mutate: mocks.save, isPending: false }), useStandingKillAll: () => ({ mutate: mocks.kill, isPending: false }),
   };
 });
@@ -23,7 +24,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { StandingPermissions } from '../components/StandingPermissions';
 
-beforeEach(() => { mocks.perms = [perm()]; mocks.log = []; mocks.conns = [channel, webhook]; mocks.save = vi.fn(); mocks.kill = vi.fn(); mocks.loading = false; });
+beforeEach(() => { mocks.perms = [perm()]; mocks.log = []; mocks.reads = []; mocks.conns = [channel, webhook]; mocks.save = vi.fn(); mocks.kill = vi.fn(); mocks.loading = false; });
 
 describe('the standing-permission sentence', () => {
   it('says who may post what, where, how many a day, and that it is logged', () => {
@@ -31,6 +32,49 @@ describe('the standing-permission sentence', () => {
       .toBe('Henry may post tracking follow-ups and announcements in #kdsoperations, up to 6 a day. Everything Henry posts is logged below.');
     expect(standingSentence({ first: 'Henry', channel: null, max: 3, kinds: ['announcement'] })).toBe('Henry may post announcements in the channel you choose, up to 3 a day. Everything Henry posts is logged below.');
     expect(standingSentence({ first: 'Henry', channel: 'x', max: 1, kinds: [] })).toContain('may post nothing');
+  });
+});
+
+describe('Margaret\'s task follow-ups and the channel reads', () => {
+  const hers = () => perm({ id: 'p2', agent_id: 'a-pm', allowed_kinds: ['task_followup'] });
+
+  it('shows her permission in plain words, off, for task follow-ups only', () => {
+    mocks.perms = [hers()];
+    render(<StandingPermissions />);
+    expect(screen.getByTestId('standing-sentence').textContent).toBe('Margaret may post task follow-ups in #kdsoperations, up to 6 a day. Everything Margaret posts is logged below.');
+    expect((screen.getByLabelText('Allow Margaret to post in Cliq') as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText('Task follow-ups') as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText('Announcements') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('saves the task follow-up kind when the owner switches her on', () => {
+    mocks.perms = [hers()];
+    render(<StandingPermissions />);
+    fireEvent.click(screen.getByLabelText('Allow Margaret to post in Cliq'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(mocks.save.mock.calls[0][0]).toEqual({ agent: 'a-pm', connection: 'c-ops', enabled: true, max: 6, kinds: ['task_followup'] });
+  });
+
+  it('labels a task follow-up in the log and lists every channel read, with the reason for a refused or failed one', () => {
+    mocks.log = [post({ id: 'l9', agent_id: 'a-pm', kind: 'task_followup', body: '@Sam Doe where does this task stand?' })];
+    const now = new Date().toISOString();
+    mocks.reads = [
+      { id: 'r1', agent_id: 'a-pm', channel: 'kdsoperations', message_count: 4, status: 'ok', error: null, created_at: now },
+      { id: 'r2', agent_id: 'a-pm', channel: 'kdsoperations', message_count: 0, status: 'refused', error: 'the owner must press Reconnect to Zoho', created_at: now },
+      { id: 'r3', agent_id: 'a-pm', channel: 'kdsoperations', message_count: 0, status: 'failed', error: 'Zoho Cliq answered HTTP 500', created_at: now },
+    ];
+    render(<StandingPermissions />);
+    expect(within(screen.getByRole('list', { name: /Posts agents made/ })).getAllByRole('listitem')[0].textContent).toContain('task follow-up');
+    const items = within(screen.getByRole('list', { name: /Times agents read the channel/ })).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0].textContent).toContain('Margaret read 4 messages in #kdsoperations');
+    expect(items[1].textContent).toContain('was refused: the owner must press Reconnect to Zoho');
+    expect(items[2].textContent).toContain('could not read #kdsoperations: Zoho Cliq answered HTTP 500');
+  });
+
+  it('says so when nothing was read', () => {
+    render(<StandingPermissions />);
+    expect(screen.getByText(/Nothing read yet/)).toBeTruthy();
   });
 });
 

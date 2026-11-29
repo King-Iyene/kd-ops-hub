@@ -10,7 +10,16 @@ describe('gateway op cliq_post', () => {
   it('is one of the operations, and is only a request: the database decides', async () => {
     expect(OPS).toContain('cliq_post');
     const p = await run({ kind: 'tracking_followup', text: '@Sam Doe please start your timer', tag: ['Sam Doe'] });
-    expect(p).toEqual({ fn: 'crew_cliq_post_reserve', args: { p_agent: AGENT, p_kind: 'tracking_followup', p_text: '@Sam Doe please start your timer', p_tag: ['Sam Doe'] } });
+    expect(p).toEqual({ fn: 'crew_cliq_post_reserve', args: { p_agent: AGENT, p_kind: 'tracking_followup', p_text: '@Sam Doe please start your timer', p_tag: ['Sam Doe'], p_task: null, p_step: null } });
+  });
+
+  it('takes a task follow-up with the task and the step of the ladder (who is tagged is decided by the database)', async () => {
+    const task = '22222222-2222-4222-8222-222222222222';
+    const p = await run({ kind: 'task_followup', text: '@Sam Doe where does this stand?', task_id: task, step: 1 });
+    expect(p).toEqual({ fn: 'crew_cliq_post_reserve', args: { p_agent: AGENT, p_kind: 'task_followup', p_text: '@Sam Doe where does this stand?', p_tag: [], p_task: task, p_step: 1 } });
+    expect(await run({ kind: 'task_followup', text: 'x', task_id: task, step: 2 })).toMatchObject({ args: { p_step: 2 } });
+    await expect(run({ kind: 'task_followup', text: 'x', task_id: 'not-an-id', step: 1 })).rejects.toThrow('task_id must be an id');
+    expect(await run({ kind: 'task_followup', text: 'x', task_id: task, step: 7 })).toMatchObject({ args: { p_step: 2 } });   // clamped to the last step; the database only accepts 1 or 2 anyway
   });
 
   it('always acts as the authenticated agent and defaults to nobody tagged', async () => {
@@ -41,6 +50,15 @@ describe('how a team post looks in Cliq', () => {
     const a = formatTeamPost({ kind: 'announcement', text: 'Team meeting at 3 today.', agentName: 'Henry Ashford', via: 'Operations' });
     expect(a.title).toBe('📢 Announcement');
     expect(a.text.split('\n')[0]).toBe('Sent by Henry (AI) via Operations');
+  });
+
+  it('shows a task follow-up as "Task follow-up" and names the people the database chose even when the words forgot to', () => {
+    const forgot = formatTeamPost({ kind: 'task_followup', text: 'Where does this task stand?', agentName: 'Margaret Doyle', via: 'Zoho Cliq Operations', mentions: [{ name: 'Sam Doe' }, { name: 'Ann Lee' }] });
+    expect(forgot.title).toBe('📌 Task follow-up');
+    expect(forgot.text.split('\n')).toEqual(['Sent by Margaret (AI) via Operations', 'For @Sam Doe and @Ann Lee:', 'Where does this task stand?', '', POST_FOOTER]);
+    const named = formatTeamPost({ kind: 'task_followup', text: '@Sam Doe and @Ann Lee where is this?', agentName: 'Margaret Doyle', via: 'Operations', mentions: [{ name: 'Sam Doe' }, { name: 'Ann Lee' }] });
+    expect(named.text.split('\n')[1]).toBe('@Sam Doe and @Ann Lee where is this?');
+    expect(formatTeamPost({ kind: 'announcement', text: 'Hi', agentName: 'Henry Ashford', via: 'Operations', mentions: [{ name: 'Sam Doe' }] }).text).not.toContain('For @');
   });
 
   it('never lets the words carry a tag, an invisible mark or stray formatting', () => {

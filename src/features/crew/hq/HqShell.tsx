@@ -8,7 +8,7 @@ import type { CrewAgent } from '../crewDb';
 import { useCrewMeetings } from '../useCrew';
 import { useHqActions } from './actions';
 import { AgentDrawer } from './AgentDrawer';
-import { AgentsView } from './AgentsView';
+import { AgentsView, type AgentsSub } from './AgentsView';
 import { CommandBar, type CommandBarHandle } from './CommandBar';
 import { DecisionsView } from './DecisionsView';
 import { isView, VIEWS, type HqView, type Navigate } from './logic';
@@ -30,7 +30,8 @@ const NAV: Record<HqView, { label: string; short: string; icon: typeof Sun; blur
   settings: { label: 'Settings', short: 'Settings', icon: Settings2, blurb: 'Cliq, who can see the office, permissions and keys' },
 };
 
-const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs'];
+const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow'];
+const AGENT_SUBS: AgentsSub[] = ['team', 'usage'];
 const MEET_SUBS: MeetingsSub[] = ['meetings', 'channel', 'messages'];
 const MEMORY_SUBS: MemorySub[] = ['week', 'brain'];
 const RAIL_KEY = 'crew-hq-rail';
@@ -84,7 +85,7 @@ export function HqShell() {
       case 'today': return <TodayView data={data} onNavigate={navigate} onOpenAgent={openAgent} />;
       case 'decisions': return <DecisionsView focusId={focus} initialSub={sub === 'history' ? 'history' : undefined} />;
       case 'work': return <WorkView data={data} sub={pick(sub, WORK_SUBS, 'board')} onSub={(s) => navigate('work', { sub: s })} onNavigate={navigate} />;
-      case 'agents': return <AgentsView data={data} onOpen={openAgent} />;
+      case 'agents': return <AgentsView data={data} onOpen={openAgent} sub={pick(sub, AGENT_SUBS, 'team')} onSub={(s) => navigate('agents', { sub: s })} />;
       case 'meetings': return <MeetingsView topic={topic} sub={pick(sub, MEET_SUBS, 'meetings')} onSub={(s) => navigate('meetings', { sub: s })} />;
       case 'memory': return <MemoryView data={data} sub={pick(sub, MEMORY_SUBS, 'week')} onSub={(s) => navigate('memory', { sub: s })} onOpenAgent={openAgent} />;
       default: return <SettingsView data={data} />;

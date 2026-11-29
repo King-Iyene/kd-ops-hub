@@ -7228,6 +7228,59 @@ export type Database = {
           },
         ]
       }
+      crew_run_usage: {
+        Row: {
+          agent_id: string
+          cache_read_tokens: number
+          cache_write_tokens: number
+          cost_usd: number | null
+          created_at: string
+          duration_ms: number
+          id: string
+          input_tokens: number
+          kind: string
+          model: string
+          output_tokens: number
+          turns: number
+        }
+        Insert: {
+          agent_id: string
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          cost_usd?: number | null
+          created_at?: string
+          duration_ms?: number
+          id?: string
+          input_tokens?: number
+          kind?: string
+          model?: string
+          output_tokens?: number
+          turns?: number
+        }
+        Update: {
+          agent_id?: string
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          cost_usd?: number | null
+          created_at?: string
+          duration_ms?: number
+          id?: string
+          input_tokens?: number
+          kind?: string
+          model?: string
+          output_tokens?: number
+          turns?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_run_usage_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crew_runs: {
         Row: {
           agent_id: string
@@ -30009,6 +30062,21 @@ export type Database = {
         }
         Returns: string
       }
+      crew_log_usage: {
+        Args: {
+          p_agent: string
+          p_cache_read: number
+          p_cache_write: number
+          p_cost: number
+          p_duration_ms: number
+          p_input: number
+          p_kind: string
+          p_model: string
+          p_output: number
+          p_turns: number
+        }
+        Returns: string
+      }
       crew_mark_done: {
         Args: { p_note?: string; p_proposal: string; p_result?: Json }
         Returns: undefined
@@ -30239,6 +30307,19 @@ export type Database = {
       crew_similarity: { Args: { a: string[]; b: string[] }; Returns: number }
       crew_standing_kill_all: { Args: never; Returns: number }
       crew_team_mistakes: { Args: { p_agent: string }; Returns: Json }
+      crew_usage_summary: {
+        Args: { p_days?: number; p_tz?: string }
+        Returns: {
+          agent_id: string
+          cache_read_tokens: number
+          cache_write_tokens: number
+          cost_usd: number
+          day: string
+          input_tokens: number
+          output_tokens: number
+          runs: number
+        }[]
+      }
       crew_viewer_questions: { Args: { p_agent: string }; Returns: Json }
       crew_viewer_say: {
         Args: { p_agent: string; p_body: string }

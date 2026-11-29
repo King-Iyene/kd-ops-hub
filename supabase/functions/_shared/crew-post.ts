@@ -18,7 +18,7 @@ export async function postTeamMessage(db: SupabaseClient, r: ReserveAllowed, doF
   if (cfg.mode !== 'api' || !validDc(cfg.dc) || !validChannel(cfg.channel)) return { ok: false, error: 'The Cliq connection needs the Zoho sign-in and a channel.' };
   const ref = conn as { id: string; name: string; vault_secret_names: string[] };
   const secrets = await readConnectionSecrets(db, ref);
-  const post = formatTeamPost({ kind: r.kind, text: r.text, agentName: r.agent_name, via: ref.name });
+  const post = formatTeamPost({ kind: r.kind, text: r.text, agentName: r.agent_name, via: ref.name, mentions: r.mentions });
   const res = await deliver(
     { kind: 'cliq' as ConnectionKind, name: ref.name, config: cfg }, secrets,
     { title: post.title, text: post.text, event: 'crew', mentions: r.mentions.filter((m) => m.id) },

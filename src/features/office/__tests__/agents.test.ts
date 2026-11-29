@@ -228,11 +228,11 @@ describe('how the agents move', () => {
 });
 
 describe('who walks about', () => {
-  it('only about a third of the team ever gets up, and an executive who is not restless never leaves the chair while working or idle', () => {
+  it('about three in four of the team are the kind who get up, and an executive who is not restless never leaves the chair while working or idle', () => {
     const ids = Array.from({ length: 300 }, (_, i) => 'person' + i);
     const share = ids.filter(isRestless).length / ids.length;
-    expect(share).toBeGreaterThan(0.25);
-    expect(share).toBeLessThan(0.45);
+    expect(share).toBeGreaterThan(0.65);
+    expect(share).toBeLessThan(0.85);
     const calm = ids.find((x) => !isRestless(x))!;
     const home = deskStand(2);
     const a = initAgentSim(calm, home);
