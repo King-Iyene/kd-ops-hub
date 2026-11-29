@@ -134,8 +134,8 @@ function Mailbox({ headless }: { headless: boolean }) {
       )}
       {!open && headless ? (
         <button type="button" onClick={() => { setFocusId(null); setOpen(true); }} aria-label={`Open the Command Center, ${count} waiting`}
-          className={cn('crew-hq fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-2xl transition hover:scale-105',
-            count > 0 ? 'hq-signal-btn border-transparent ring-4 ring-[hsl(var(--hq-signal)/0.3)]' : 'border-border bg-card text-foreground')}>
+          className={cn('crew-hq fixed bottom-[4.75rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-2xl transition hover:scale-105',
+            count > 0 ? 'hq-signal-btn border-transparent ring-4 ring-[hsl(var(--hq-signal)/0.3)]' : 'border-white/15 bg-slate-900/50 text-white shadow-[0_10px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150')}>
           <Mail className="h-5 w-5" />
           {count > 0 ? <span>{count} waiting for you</span> : <span>Command Center</span>}
         </button>
