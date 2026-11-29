@@ -6196,7 +6196,9 @@ export type Database = {
           permission_id: string | null
           sent_at: string | null
           status: string
+          step: number | null
           tagged: Json
+          task_id: string | null
         }
         Insert: {
           agent_id: string
@@ -6208,7 +6210,9 @@ export type Database = {
           permission_id?: string | null
           sent_at?: string | null
           status?: string
+          step?: number | null
           tagged?: Json
+          task_id?: string | null
         }
         Update: {
           agent_id?: string
@@ -6220,7 +6224,9 @@ export type Database = {
           permission_id?: string | null
           sent_at?: string | null
           status?: string
+          step?: number | null
           tagged?: Json
+          task_id?: string | null
         }
         Relationships: [
           {
@@ -6235,6 +6241,54 @@ export type Database = {
             columns: ["permission_id"]
             isOneToOne: false
             referencedRelation: "crew_standing_permissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_cliq_reads: {
+        Row: {
+          agent_id: string
+          channel: string | null
+          connection_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          message_count: number
+          status: string
+        }
+        Insert: {
+          agent_id: string
+          channel?: string | null
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          message_count?: number
+          status?: string
+        }
+        Update: {
+          agent_id?: string
+          channel?: string | null
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          message_count?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_cliq_reads_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_cliq_reads_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "agent_connections"
             referencedColumns: ["id"]
           },
         ]
@@ -29875,12 +29929,27 @@ export type Database = {
         Args: {
           p_agent: string
           p_kind: string
+          p_step?: number
           p_tag?: string[]
+          p_task?: string
           p_text: string
         }
         Returns: Json
       }
       crew_cliq_post_text_error: { Args: { p_text: string }; Returns: string }
+      crew_cliq_read_finish: {
+        Args: {
+          p_count: number
+          p_error?: string
+          p_ok: boolean
+          p_read: string
+        }
+        Returns: undefined
+      }
+      crew_cliq_read_reserve: {
+        Args: { p_agent: string; p_limit?: number }
+        Returns: Json
+      }
       crew_cliq_say: {
         Args: { p_agent_slug: string; p_body: string }
         Returns: Json
