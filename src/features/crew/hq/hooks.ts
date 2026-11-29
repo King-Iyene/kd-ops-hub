@@ -2,7 +2,7 @@
 // existing mutations (which invalidate ['crew']) refresh them too. Nothing polls faster than the hooks it sits beside.
 import { useMemo } from 'react';
 import { useSupabaseQuery } from '@/queries/useSupabaseQuery';
-import { cdb, type CrewNote, type CrewRun } from '../crewDb';
+import { cdb, type CrewAgent, type CrewNote, type CrewRun } from '../crewDb';
 import type { WakeRow } from './logic';
 import { latestRunByAgent } from './logic';
 
@@ -41,4 +41,12 @@ export interface AgentAccess { agent_id: string; allowed_sources: string[] | nul
 /** What each agent may read (`allowed_sources` are the named app data sources; bases are the older record tables). Owner only. */
 export function useAgentAccess() {
   return useSupabaseQuery<AgentAccess[]>([...KEY, 'agent-access'], () => cdb.from('crew_agent_private').select('agent_id, allowed_sources, allowed_read_bases, allowed_write_bases, scorecard') as never, { staleTime: 60_000, retry: 1 });
+}
+
+/**
+ * Every agent, including the ones who have left the team (the owner may read inactive rows), so an old message from "Sophie" can still say who it
+ * was from. A separate hook on purpose: useCrewAgents keeps returning only the active team for every other screen.
+ */
+export function useCrewAllAgents() {
+  return useSupabaseQuery<CrewAgent[]>([...KEY, 'agents-all'], () => cdb.from('crew_agents').select('*').order('department').order('name') as never, { staleTime: 60_000, refetchInterval: 120_000 });
 }

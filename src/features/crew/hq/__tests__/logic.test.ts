@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CrewAgent, CrewIdea, CrewMeeting, CrewMessage, CrewNote, CrewOrder, CrewProposal } from '../../crewDb';
 import {
-  buildDecisions, buildLanes, changeView, computeHandoffs, findAgent, latestRunByAgent, parseCommand, pickup, questionLabel, questionState, resolveSelection, searchHq, stepIndex, weeklyDigest,
+  buildDecisions, buildLanes, retiredMail, successorAnswer, successorOf, changeView, computeHandoffs, findAgent, latestRunByAgent, parseCommand, pickup, questionLabel, questionState, resolveSelection, searchHq, stepIndex, weeklyDigest,
   type DecisionItem, type WakeRow,
 } from '../logic';
 
@@ -286,5 +286,52 @@ describe('what happens next', () => {
     expect(needsConfirm({ risk: 'low', action: 'app.soft_delete' })).toBe(true);
     expect(needsConfirm({ risk: 'low', action: 'agent.retire' })).toBe(true);
     expect(needsConfirm({ risk: 'low', action: 'advice.finance' })).toBe(false);
+  });
+});
+
+describe('people who have left the team', () => {
+  const retired: CrewAgent = { ...agent('r1', 'Sophie Bell', 'fpa'), active: false };
+  const joan: CrewAgent = agent('c1', 'Joan Hart', 'controller');
+  const all = new Map([retired, joan, ...team].map((a) => [a.id, a]));
+  const active = new Set([joan, ...team].map((a) => a.id));
+  const base = { proposals: [] as CrewProposal[], orders: [] as CrewOrder[], dismissed: new Set<string>(), snoozed: {}, now: NOW };
+
+  it('a question from someone who left never waits for the owner: not in the stack, but one from the team still does', () => {
+    const messages = [question('old', 'r1', 500), question('now', 'a1', 20)];
+    expect(buildDecisions({ ...base, messages, activeIds: active }).items.map((i) => i.id)).toEqual(['now']);
+    // while the team is still loading nothing is hidden
+    expect(buildDecisions({ ...base, messages }).items.map((i) => i.id).sort()).toEqual(['now', 'old']);
+  });
+
+  it('collects what came from people who left (open questions and unread notes) and nothing else', () => {
+    const messages = [
+      question('q-old', 'r1', 500), question('q-answered', 'r1', 400), ownerSays('r', 'r1', 300),
+      msg({ id: 'unread', from_agent: 'r1', to_owner: true, kind: 'report', created_at: at(100) }),
+      msg({ id: 'read', from_agent: 'r1', to_owner: true, kind: 'report', read_at: at(1), created_at: at(90) }),
+      question('q-now', 'a1', 20),
+    ];
+    // q-answered is answered by the owner message after it; q-old was asked before that message too, so it counts as answered as well
+    expect(retiredMail(messages, active, new Set()).map((m) => m.id)).toEqual(['unread']);
+    const open = [question('only', 'r1', 5)];
+    expect(retiredMail(open, active, new Set()).map((m) => m.id)).toEqual(['only']);
+    expect(retiredMail(open, active, new Set(['only']))).toEqual([]);   // dismissed
+  });
+
+  it('finds the colleague who took over: the recorded successor, a chain of departures, or the known merge', () => {
+    expect(successorOf({ ...retired, successor_id: 'a2' }, all)?.id).toBe('a2');
+    expect(successorOf(retired, all)?.id).toBe('c1');   // no successor_id yet: fpa -> controller
+    const chain = new Map(all).set('r2', { ...agent('r2', 'Old One', 'payroll'), active: false, successor_id: 'r1' });
+    expect(successorOf(chain.get('r2'), chain)?.id).toBe('c1');   // r2 -> r1 (also gone) -> controller
+    expect(successorOf(joan, all)).toBeUndefined();   // still on the team
+    expect(successorOf({ ...agent('r3', 'X', 'nobody_known'), active: false }, all)).toBeUndefined();
+    const loop = new Map([['l1', { ...agent('l1', 'A', 'x'), active: false, successor_id: 'l2' }], ['l2', { ...agent('l2', 'B', 'y'), active: false, successor_id: 'l1' }]]);
+    expect(successorOf(loop.get('l1'), loop)).toBeUndefined();   // never hangs on a loop
+  });
+
+  it('quotes the old question and who left when the answer goes to the successor', () => {
+    const t = successorAnswer('Sophie Bell', 'How  many\nstaff?', ' Eleven. ');
+    expect(t).toContain("Sophie Bell's question");
+    expect(t).toContain('"How many staff?"');
+    expect(t.endsWith('My answer: Eleven.')).toBe(true);
   });
 });

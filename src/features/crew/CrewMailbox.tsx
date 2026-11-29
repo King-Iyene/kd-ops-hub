@@ -11,6 +11,7 @@ import { DecisionCard } from './hq/DecisionCard';
 import { resolveSelection, stepIndex } from './hq/logic';
 import { usePausedIds } from './hq/pause';
 import { SentReceipts } from './hq/Receipts';
+import { RetiredGroup } from './hq/RetiredGroup';
 import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows, Prose } from './hq/ui';
 import { useHqAttention, useHqData } from './hq/useHq';
 import './hq/hq.css';
@@ -82,6 +83,8 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
               <p className="hidden text-center text-xs text-muted-foreground md:block">Single-key shortcuts (<Kbd>J</Kbd> <Kbd>K</Kbd> <Kbd>A</Kbd> <Kbd>R</Kbd>) work in Crew HQ.</p>
             </div>
           ) : null}
+
+          <RetiredGroup data={data} actions={actions} />
 
           {data.updates.length ? (
             <section className="space-y-2">
