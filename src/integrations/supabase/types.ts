@@ -6968,6 +6968,72 @@ export type Database = {
           },
         ]
       }
+      crew_office_reads: {
+        Row: {
+          agent_id: string
+          connection_id: string | null
+          created_at: string
+          detail: string | null
+          error: string | null
+          id: string
+          item_count: number
+          kind: string
+          resource: string | null
+          status: string
+        }
+        Insert: {
+          agent_id: string
+          connection_id?: string | null
+          created_at?: string
+          detail?: string | null
+          error?: string | null
+          id?: string
+          item_count?: number
+          kind: string
+          resource?: string | null
+          status?: string
+        }
+        Update: {
+          agent_id?: string
+          connection_id?: string | null
+          created_at?: string
+          detail?: string | null
+          error?: string | null
+          id?: string
+          item_count?: number
+          kind?: string
+          resource?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_office_reads_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_office_reads_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "agent_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_office_tool_slugs: {
+        Row: {
+          slug: string
+        }
+        Insert: {
+          slug: string
+        }
+        Update: {
+          slug?: string
+        }
+        Relationships: []
+      }
       crew_ops_followup_runs: {
         Row: {
           day: string
@@ -30032,6 +30098,10 @@ export type Database = {
         Args: { p_decision: string; p_note?: string; p_proposal: string }
         Returns: Json
       }
+      crew_doc_create_reserve: {
+        Args: { p_agent: string; p_proposal: string }
+        Returns: Json
+      }
       crew_due_reminders: { Args: never; Returns: number }
       crew_endorse: {
         Args: {
@@ -30175,6 +30245,10 @@ export type Database = {
         Args: { p_label?: string; p_slug: string }
         Returns: string
       }
+      crew_knowledge_allowed: {
+        Args: { p_slug: string; p_topic: string }
+        Returns: boolean
+      }
       crew_ledger_release: { Args: { p_key: string }; Returns: undefined }
       crew_limits_day_start: { Args: { p_tz: string }; Returns: string }
       crew_limits_status: { Args: never; Returns: Json }
@@ -30302,6 +30376,22 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      crew_office_agent_allowed: { Args: { p_agent: string }; Returns: boolean }
+      crew_office_connection: { Args: never; Returns: string }
+      crew_office_read_finish: {
+        Args: {
+          p_count: number
+          p_detail?: string
+          p_error?: string
+          p_ok: boolean
+          p_read: string
+        }
+        Returns: undefined
+      }
+      crew_office_read_reserve: {
+        Args: { p_agent: string; p_kind: string; p_resource?: string }
+        Returns: Json
       }
       crew_ops_followup_tick: { Args: { p_now?: string }; Returns: string }
       crew_owner_ping: { Args: never; Returns: undefined }
@@ -30456,6 +30546,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      crew_set_office_agents: {
+        Args: { p_slugs: string[] }
+        Returns: undefined
       }
       crew_set_office_viewers: { Args: { p_ids: string[] }; Returns: string[] }
       crew_set_paused: {
