@@ -5,6 +5,7 @@ import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import type { CrewAgent, CrewMessage, CrewOrder, CrewProposal } from '../crewDb';
 import { useDecideProposal, useGiveOrder, useMarkRead, useResolveOrder, useSay } from '../useCrew';
+import { successorAnswer } from './logic';
 import { useDismissed, useSnoozed } from './store';
 
 // ── "Sent: Hale is on it": what the owner just sent, kept in memory so the screens can show whether the agent has picked it up ──────────────────
@@ -35,6 +36,11 @@ export function useHqActions(agents: CrewAgent[]) {
   const nameOf = useCallback((id: string | null) => firstName(agents.find((a) => a.id === id)), [agents]);
 
   const send = useCallback((agentId: string, body: string, about?: string, onDone?: () => void) => {
+    // a message to someone who has left the team cannot be delivered (the database refuses it): say so instead of a red "unknown agent"
+    if (agents.length > 0 && !agents.some((a) => a.id === agentId)) {
+      toast({ title: 'That person has left the team', description: 'A message to them cannot be delivered. Send it to the colleague who took over their work instead.', variant: 'destructive' });
+      return;
+    }
     say.mutate({ agentId, body }, {
       onSuccess: (id) => {
         addReceipt({ id: String(id ?? agentId + Date.now()), agentId, at: new Date().toISOString(), text: body, about });
@@ -43,7 +49,7 @@ export function useHqActions(agents: CrewAgent[]) {
       },
       onError: (e) => toast({ title: 'Not sent', description: err(e), variant: 'destructive' }),
     });
-  }, [say, toast, nameOf]);
+  }, [say, toast, nameOf, agents]);
 
   const approve = useCallback((p: CrewProposal) => {
     const hire = p.action === 'agent.hire';
@@ -74,6 +80,15 @@ export function useHqActions(agents: CrewAgent[]) {
     });
   }, [send, read]);
 
+  /** Answer a question that was put to someone who has left: it goes to their successor, with the old question quoted. Never to the retired agent. */
+  const answerForRetired = useCallback((m: CrewMessage, oldName: string, successor: CrewAgent, text: string, onDone?: () => void) => {
+    send(successor.id, successorAnswer(oldName, m.body, text), 'answer', () => {
+      read.mutate([m.id]);
+      dismiss(m.id);
+      onDone?.();
+    });
+  }, [send, read, dismiss]);
+
   const dismissQuestion = useCallback((m: CrewMessage) => {
     dismiss(m.id);
     read.mutate([m.id]);
@@ -99,7 +114,7 @@ export function useHqActions(agents: CrewAgent[]) {
   return {
     busy: decide.isPending || say.isPending || read.isPending || resolve.isPending || give.isPending,
     sending: say.isPending, deciding: decide.isPending,
-    send, approve, reject, challenge, answer, dismissQuestion, snoozeItem, markUpdateRead, resolveOrder, giveOrder, nameOf,
+    send, approve, reject, challenge, answer, answerForRetired, dismissQuestion, snoozeItem, markUpdateRead, resolveOrder, giveOrder, nameOf,
   };
 }
 export type HqActions = ReturnType<typeof useHqActions>;

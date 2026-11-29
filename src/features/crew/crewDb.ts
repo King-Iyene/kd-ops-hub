@@ -23,6 +23,8 @@ export interface CrewAgent {
   office_y: number | null;
   color: string;
   active: boolean;
+  /** Who took over this agent's work once it left the team (set for merged agents). */
+  successor_id?: string | null;
 }
 
 export interface CrewAgentPrivate {
