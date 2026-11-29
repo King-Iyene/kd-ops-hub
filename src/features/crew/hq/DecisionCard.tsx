@@ -9,7 +9,7 @@ import { ago } from '../helpers';
 import { AppChangeOrFallback } from '../components/AppChangeView';
 import type { HqActions } from './actions';
 import { useHotkeys } from './hotkeys';
-import { actionLabel, approveText, changeView, needsConfirm, nextStep, questionLabel, tomorrowAt8, type DecisionItem, type QuestionState } from './logic';
+import { actionLabel, approveText, changeView, needsConfirm, nextStep, questionLabel, tomorrowAt8, type ChallengeState, type DecisionItem, type QuestionState } from './logic';
 import { riskTone } from './tones';
 import { Btn, Chip, Eyebrow, Face, HqCard, Kbd, Prose } from './ui';
 
@@ -17,7 +17,7 @@ const compactSize = 40;
 const QUICK = ['Yes', 'No', 'Not now', 'Tell me more'];
 const str = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
-interface Common { byId: Map<string, CrewAgent>; actions: HqActions; paused: ReadonlySet<string>; compact?: boolean; /** this card owns the single-key shortcuts */ hotkeys?: boolean; stateOf: (q: CrewMessage) => QuestionState; onOpen?: () => void }
+interface Common { byId: Map<string, CrewAgent>; actions: HqActions; paused: ReadonlySet<string>; compact?: boolean; /** this card owns the single-key shortcuts */ hotkeys?: boolean; stateOf: (q: CrewMessage) => QuestionState; challengeOf?: (p: CrewProposal) => ChallengeState; onOpen?: () => void }
 
 function Who({ agent, paused, chips, at }: { agent?: CrewAgent; paused: boolean; chips: React.ReactNode; at: string }) {
   return (
@@ -67,7 +67,7 @@ function Reply({ label, placeholder, submit, busy, onSend, onCancel, autoFocus =
 }
 
 // ── a proposal ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpen }: { p: CrewProposal; agent?: CrewAgent } & Common) {
+function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpen, challengeOf }: { p: CrewProposal; agent?: CrewAgent } & Common) {
   const [mode, setMode] = useState<null | 'reject' | 'challenge' | 'snooze'>(null);
   const [armed, setArmed] = useState(false);
   const [evidence, setEvidence] = useState(false);
@@ -81,6 +81,8 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
   const who = agent?.name.split(' ')[0] ?? 'The agent';
   const next = nextStep(p.action, who);
   const confirm = needsConfirm(p);
+  const ch = challengeOf?.(p);
+  const answered = ch?.state === 'answered' ? ch : null;
 
   const approve = () => {
     if (confirm && !armed) { setArmed(true); return; }
@@ -95,6 +97,12 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
     <HqCard risk={p.risk} glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
       <Who agent={agent} paused={!!agent && paused.has(agent.id)} at={p.created_at}
         chips={<><Chip tone={hire ? 'meet' : 'signal'}>{hire ? 'Hiring candidate' : retire ? 'Letting someone go' : 'Needs your approval'}</Chip><Chip>{actionLabel(p.action)}</Chip><Chip tone={riskTone(p.risk)}>{p.risk} risk</Chip>{p.remind_count > 0 ? <Chip tone="warn">reminded {p.remind_count}×</Chip> : null}</>} />
+      {answered ? (
+        <div role="status" className="mt-3 rounded-xl border border-[hsl(var(--hq-signal)/0.35)] bg-[hsl(var(--hq-signal)/0.09)] p-3">
+          <Eyebrow>{who} answered your challenge</Eyebrow>
+          <Prose text={answered.reply.body} lines={compact ? 4 : 8} className="mt-1" />
+        </div>
+      ) : null}
       <h3 className={cn('mt-3 font-bold leading-snug [overflow-wrap:anywhere]', compact ? 'text-[15px]' : 'text-xl tracking-tight')}>
         {onOpen ? <button type="button" onClick={onOpen} className="hq-focus rounded text-left hover:underline">{p.summary}</button> : p.summary}
       </h3>

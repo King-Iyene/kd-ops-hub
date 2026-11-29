@@ -56,7 +56,7 @@ function DetailSheet({ d, data, onClose, onNavigate }: { d: Detail | null; data:
               <SheetDescription className="flex items-center gap-2">{agent ? <><Face agent={agent} size={24} paused={paused.has(agent.id)} />{agent.name} · {agent.title}</> : 'Details'}</SheetDescription>
             </SheetHeader>
             <div className="min-w-0 space-y-4 p-5">
-              {pendingItem ? <DecisionCard item={pendingItem} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} compact /> : null}
+              {pendingItem ? <DecisionCard item={pendingItem} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} compact /> : null}
               {p && !pendingItem ? (
                 <div className="space-y-2 text-sm">
                   <p className="flex flex-wrap gap-2"><Chip>{p.status}</Chip><Chip tone={p.risk === 'high' ? 'risk' : p.risk === 'medium' ? 'warn' : 'ok'}>{p.risk} risk</Chip>{p.decided_at ? <span className="text-xs text-muted-foreground">decided {ago(p.decided_at)}</span> : null}</p>
@@ -122,7 +122,8 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
   const error = [orders, waiting, carry, history, meetings, channel, ideas].find((q) => q.error)?.error?.message ?? null;
   const proposals = useMemo(() => [...(waiting.data ?? []), ...(carry.data ?? []), ...(history.data ?? [])], [waiting.data, carry.data, history.data]);
   const handoffs = useMemo(() => computeHandoffs(channel.data ?? [], Date.now()), [channel.data]);
-  const lanes = useMemo(() => buildLanes({ orders: orders.data ?? [], proposals, meetings: meetings.data ?? [], handoffs, ideas: ideas.data ?? [], now: Date.now() }), [orders.data, proposals, meetings.data, handoffs, ideas.data]);
+  const withAgentIds = useMemo(() => new Set(data.withAgent.map((w) => w.proposal.id)), [data.withAgent]);
+  const lanes = useMemo(() => buildLanes({ orders: orders.data ?? [], proposals, meetings: meetings.data ?? [], handoffs, ideas: ideas.data ?? [], now: Date.now(), withAgent: withAgentIds }), [orders.data, proposals, meetings.data, handoffs, ideas.data, withAgentIds]);
 
   const find = (c: WorkCard): Detail => ({
     card: c,

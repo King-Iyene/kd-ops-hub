@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useSupabaseMutation, useSupabaseQuery } from '@/queries/useSupabaseQuery';
+import { challengeState } from './hq/logic';
 import { cdb, type CliqConnection, type CliqPostLogRow, type StandingPermission, type CrewAgent, type CrewAgentPrivate, type CrewIdea, type CrewMeeting, type CrewMeetingMember, type CrewMistake, type CrewSettings, type CrewKnowledge, type CrewMessage, type CrewNote, type CrewOrder, type CrewProposal, type CrewRun, type ProposalStatus, type VisitorThread } from './crewDb';
 
 /** Every hook here only reads on mount. A write happens from a button, never from a render. */
@@ -185,7 +186,8 @@ export function useCrewAttention(enabled: boolean) {
   const inbox = useCrewInbox(enabled);
   const waiting = useSupabaseQuery<CrewProposal[]>(k.proposals('waiting'), () => cdb.from('crew_proposals').select('*').in('status', GROUPS.waiting).order('created_at', { ascending: true }).limit(200) as never, { enabled, staleTime: 10_000, refetchInterval: 20_000 });
   const unread = (inbox.data ?? []).filter((m) => m.to_owner && !m.read_at && m.from_agent !== null);
-  const waitingCount = (waiting.data ?? []).length;
+  // a proposal the owner challenged is with the agent until it answers: it does not count as waiting for him
+  const waitingCount = (waiting.data ?? []).filter((p) => challengeState(p, inbox.data ?? []).state !== 'with_agent').length;
   return { unread, unreadCount: unread.length, waitingCount, total: unread.length + waitingCount };
 }
 

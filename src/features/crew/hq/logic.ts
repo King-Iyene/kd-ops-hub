@@ -121,14 +121,20 @@ export interface BuildInput {
   includeSnoozed?: boolean;
 }
 
-export function buildDecisions(i: BuildInput): { items: DecisionItem[]; snoozedCount: number } {
+export function buildDecisions(i: BuildInput): { items: DecisionItem[]; snoozedCount: number; withAgent: { proposal: CrewProposal; challenge: CrewMessage }[] } {
   const all: DecisionItem[] = [];
-  for (const p of i.proposals) if (p.status === 'pending') all.push({ kind: 'proposal', id: p.id, at: p.created_at, rank: proposalRank(p.risk), proposal: p });
+  const withAgent: { proposal: CrewProposal; challenge: CrewMessage }[] = [];
+  for (const p of i.proposals) {
+    if (p.status !== 'pending') continue;
+    const c = challengeState(p, i.messages);
+    if (c.state === 'with_agent') { withAgent.push({ proposal: p, challenge: c.challenge }); continue; }   // asked the agent: not waiting for the owner
+    all.push({ kind: 'proposal', id: p.id, at: p.created_at, rank: proposalRank(p.risk), proposal: p });
+  }
   for (const m of i.messages) if (isQuestion(m) && questionState(m, i.messages, i.dismissed).state === 'open') all.push({ kind: 'question', id: m.id, at: m.created_at, rank: QUESTION_RANK, message: m });
   for (const o of i.orders) if (o.status === 'challenged') all.push({ kind: 'order', id: o.id, at: o.responded_at ?? o.created_at, rank: ORDER_RANK, order: o });
   const asleep = (id: string) => (i.snoozed[id] ?? 0) > i.now;
   const items = all.filter((x) => i.includeSnoozed || !asleep(x.id)).sort((a, b) => a.rank - b.rank || ms(a.at) - ms(b.at));
-  return { items, snoozedCount: all.filter((x) => asleep(x.id)).length };
+  return { items, snoozedCount: all.filter((x) => asleep(x.id)).length, withAgent };
 }
 
 /** Next or previous position in the stack, wrapping round the ends. -1 when the stack is empty. */
@@ -210,7 +216,7 @@ export interface WorkCard { id: string; lane: LaneKey; kind: WorkKind; title: st
 
 const WEEK = 7 * 24 * 60 * MIN;
 
-export function buildLanes(i: { orders: CrewOrder[]; proposals: CrewProposal[]; meetings: CrewMeeting[]; handoffs: Handoff[]; ideas: CrewIdea[]; now: number }): Record<LaneKey, WorkCard[]> {
+export function buildLanes(i: { orders: CrewOrder[]; proposals: CrewProposal[]; meetings: CrewMeeting[]; handoffs: Handoff[]; ideas: CrewIdea[]; now: number; /** ids of pending proposals the owner has challenged and the agent has not answered yet */ withAgent?: ReadonlySet<string> }): Record<LaneKey, WorkCard[]> {
   const out: Record<LaneKey, WorkCard[]> = { planned: [], progress: [], waiting: [], done: [] };
   const recent = (iso: string | null | undefined) => !!iso && i.now - ms(iso) < WEEK;
   for (const o of i.orders) {
@@ -222,7 +228,8 @@ export function buildLanes(i: { orders: CrewOrder[]; proposals: CrewProposal[]; 
   }
   for (const p of i.proposals) {
     const base = { kind: 'proposal' as const, title: p.summary, agentId: p.agent_id, ref: p.id };
-    if (p.status === 'pending') out.waiting.push({ ...base, id: `proposal:${p.id}`, lane: 'waiting', at: p.created_at, badge: `${p.risk} risk`, alert: p.risk === 'high' });
+    if (p.status === 'pending' && i.withAgent?.has(p.id)) out.progress.push({ ...base, id: `proposal:${p.id}`, lane: 'progress', at: p.created_at, badge: 'Challenged: waiting for the agent' });
+    else if (p.status === 'pending') out.waiting.push({ ...base, id: `proposal:${p.id}`, lane: 'waiting', at: p.created_at, badge: `${p.risk} risk`, alert: p.risk === 'high' });
     else if (p.status === 'approved') out.progress.push({ ...base, id: `proposal:${p.id}`, lane: 'progress', at: p.decided_at ?? p.created_at, badge: 'Approved: carrying out' });
     else if (p.status === 'failed') out.waiting.push({ ...base, id: `proposal:${p.id}`, lane: 'waiting', at: p.decided_at ?? p.created_at, badge: 'Failed to apply', alert: true });
     else if (p.status === 'executed' && recent(p.executed_at ?? p.decided_at)) out.done.push({ ...base, id: `proposal:${p.id}`, lane: 'done', at: p.executed_at ?? p.decided_at ?? p.created_at, badge: 'Applied' });
@@ -341,3 +348,37 @@ export const needsConfirm = (p: Pick<CrewProposal, 'risk' | 'action'>) => p.risk
 const APP_LABEL: Record<string, string> = { 'app.create': 'Add a row to the app data', 'app.update': 'Change a row in the app data', 'app.soft_delete': 'Move a row to the trash' };
 export const actionLabel = (action: string): string => APP_LABEL[action] ?? describeAction(action);
 export const approveText = (action: string): string => (action.startsWith('app.') ? 'Approve and apply' : approveLabel(action));
+
+// ── A challenged proposal is with the agent, not waiting for the owner ──────────────────────────────────────────────────────────────────────────
+/** The text the Challenge box puts in front of the owner's words. It is how a challenge is recognised again: there is no database state for it. */
+export const challengePrefix = (summary: string) => `About your proposal "${summary.slice(0, 80)}":`;
+
+export type ChallengeState =
+  | { state: 'none' }
+  | { state: 'with_agent'; challenge: CrewMessage }
+  | { state: 'answered'; challenge: CrewMessage; reply: CrewMessage };
+
+/**
+ * Derived on the client from the messages. A pending proposal is "with the agent" when the owner wrote to that agent, after the proposal was made, with
+ * the challenge prefix for it (the newest such message counts) and the agent has not written to the owner since. Once the agent writes to the owner
+ * (any message to him, after the challenge) it is "answered": back in the owner's stack, with the reply shown above it.
+ */
+export function challengeState(p: Pick<CrewProposal, 'summary' | 'agent_id' | 'created_at' | 'status'>, messages: CrewMessage[]): ChallengeState {
+  if (p.status !== 'pending') return { state: 'none' };
+  const prefix = challengePrefix(p.summary);
+  let challenge: CrewMessage | undefined;
+  for (const m of messages) {
+    if (m.from_agent !== null || m.to_agent !== p.agent_id || !m.body.startsWith(prefix) || ms(m.created_at) <= ms(p.created_at)) continue;
+    if (!challenge || ms(m.created_at) > ms(challenge.created_at)) challenge = m;
+  }
+  if (!challenge) return { state: 'none' };
+  let reply: CrewMessage | undefined;
+  for (const m of messages) {
+    if (m.from_agent !== p.agent_id || !m.to_owner || ms(m.created_at) <= ms(challenge.created_at)) continue;
+    if (!reply || ms(m.created_at) < ms(reply.created_at)) reply = m;
+  }
+  return reply ? { state: 'answered', challenge, reply } : { state: 'with_agent', challenge };
+}
+
+/** The owner's own words, without the prefix. */
+export const challengeText = (c: CrewMessage, summary: string) => c.body.slice(challengePrefix(summary).length).trim();

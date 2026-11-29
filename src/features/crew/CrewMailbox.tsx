@@ -11,6 +11,7 @@ import { DecisionCard } from './hq/DecisionCard';
 import { resolveSelection, stepIndex } from './hq/logic';
 import { usePausedIds } from './hq/pause';
 import { SentReceipts } from './hq/Receipts';
+import { WithAgentGroup } from './hq/WithAgentGroup';
 import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows, Prose } from './hq/ui';
 import { useHqAttention, useHqData } from './hq/useHq';
 import './hq/hq.css';
@@ -78,10 +79,12 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
                 </div>
                 <Btn tone="soft" aria-label="Next decision" disabled={total < 2} onClick={() => step(1)}><ChevronRight className="h-4 w-4" /></Btn>
               </div>
-              <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} />
+              <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} />
               <p className="hidden text-center text-xs text-muted-foreground md:block">Single-key shortcuts (<Kbd>J</Kbd> <Kbd>K</Kbd> <Kbd>A</Kbd> <Kbd>R</Kbd>) work in Crew HQ.</p>
             </div>
           ) : null}
+
+          <WithAgentGroup data={data} actions={actions} paused={paused} />
 
           {data.updates.length ? (
             <section className="space-y-2">

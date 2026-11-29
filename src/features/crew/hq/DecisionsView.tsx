@@ -10,6 +10,7 @@ import { DecisionCard, DecisionRow } from './DecisionCard';
 import { useHotkeys } from './hotkeys';
 import { questionLabel, resolveSelection, stepIndex } from './logic';
 import { PickupChip, SentReceipts } from './Receipts';
+import { WithAgentGroup } from './WithAgentGroup';
 import { useHqData } from './useHq';
 import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows } from './ui';
@@ -97,7 +98,7 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
                 </div>
                 <Btn tone="soft" onClick={() => go(1)} aria-label="Next decision" disabled={total < 2}><span className="hidden md:inline-flex"><Kbd>J</Kbd></span><ChevronRight className="h-4 w-4" /></Btn>
               </div>
-              <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} hotkeys={live} />
+              <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} hotkeys={live} />
               {total > 1 ? <p className="text-center text-xs text-muted-foreground">Up next: {nextTitle(data.items[stepIndex(sel.index, 1, total)])}</p> : null}
             </div>
           ) : null}
@@ -109,6 +110,8 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
           ) : null}
 
           <SentReceipts byId={data.byId} paused={paused} />
+
+          <WithAgentGroup data={data} actions={actions} paused={paused} />
 
           <div className="flex flex-wrap items-center gap-3">
             {data.snoozedCount > 0 || includeSnoozed ? <button type="button" onClick={() => setIncludeSnoozed(!includeSnoozed)} className="hq-focus rounded text-xs font-semibold text-[hsl(var(--hq-signal-ink))] hover:underline">{includeSnoozed ? 'Hide' : 'Show'} the {data.snoozedCount || ''} you snoozed</button> : null}
