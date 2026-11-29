@@ -265,8 +265,8 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
       setRoute(a, ctx, a.home.x, a.home.y);
       a.thinkAt = now + routeSeconds(a) + 360 + ctx.rand() * 420;
     } else if (!isRestless(a.id) || (ctx.away ?? 0) >= 2) {
-      // most of the team stays in the chair; and never more than two are away from their desks at once
-      a.thinkAt = now + 240 + ctx.rand() * 360;
+      // most of the time they stay in the chair; and never more than two are away from their desks at once
+      a.thinkAt = now + 90 + ctx.rand() * 150;
     } else if (ctx.rand() < 0.3) {
       // a coffee, some water or a snack in the lounge
       const spot = BREAK_SPOTS[Math.floor(ctx.rand() * BREAK_SPOTS.length) % BREAK_SPOTS.length];
@@ -295,9 +295,9 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
   }
 }
 
-/** Only about a third of the team ever gets up to walk about; the rest stay at their desks all day (a fixed trait of each person). */
+/** About three in four of the team are the kind who get up to walk about (the rest stay at their desks all day): a fixed trait of each person, so two are usually up at once. */
 export function isRestless(id: string): boolean {
   let h = 7;
   for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
-  return h % 100 < 35;
+  return h % 100 < 75;
 }
