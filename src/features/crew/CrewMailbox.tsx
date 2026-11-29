@@ -12,6 +12,7 @@ import { resolveSelection, stepIndex } from './hq/logic';
 import { usePausedIds } from './hq/pause';
 import { SentReceipts } from './hq/Receipts';
 import { RetiredGroup } from './hq/RetiredGroup';
+import { LimitBanner } from './hq/LimitsCard';
 import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows, Prose } from './hq/ui';
 import { useHqAttention, useHqData } from './hq/useHq';
 import './hq/hq.css';
@@ -52,6 +53,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
             <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>Everything your executives need from you.</SheetDescription></div>
             <Btn tone="go" onClick={() => openHq()}>Open Crew HQ<ArrowUpRight className="h-4 w-4" /></Btn>
           </div>
+          <LimitBanner onOpen={() => openHq('?view=agents&sub=usage')} />
           <div className="grid grid-cols-3 gap-2 text-center">
             {([['Decisions', data.proposalsWaiting + data.ordersChallenged], ['Questions', data.questionsOpen], ['Working now', busy]] as const).map(([l, v]) => (
               <div key={l} className="rounded-xl bg-muted/70 p-2"><p className={cn('hq-num text-xl font-bold leading-tight', v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{v}</p><p className="hq-eyebrow !text-[10px]">{l}</p></div>

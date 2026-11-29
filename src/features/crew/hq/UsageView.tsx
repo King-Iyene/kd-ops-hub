@@ -7,6 +7,7 @@ import type { CrewAgent } from '../crewDb';
 import { useUsage } from './queries';
 import { agentChip, addDays, dailySeries, dayKey, fmtChange, fmtCost, fmtTokens, hasCost, LONG_DAY, perAgent, periodTotals, SHORT_DAY, weekStart, weeklySeries, type Totals, type UsageRow } from './usage';
 import { Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, LoadingRows } from './ui';
+import { LimitsCard } from './LimitsCard';
 import type { HqData } from './useHq';
 
 const today = () => dayKey(new Date());
@@ -161,7 +162,7 @@ function Weeks({ rows }: { rows: UsageRow[] }) {
   );
 }
 
-export function UsageView({ data }: { data: HqData }) {
+function UsageBody({ data }: { data: HqData }) {
   const { rows, isLoading, error, refetch } = useUsage();
   const t = today();
   const p = useMemo(() => periodTotals(rows, t), [rows, t]);
@@ -186,4 +187,9 @@ export function UsageView({ data }: { data: HqData }) {
       </div>
     </div>
   );
+}
+
+/** The Usage screen: the daily limit first (it is what the owner acts on), then what was used. */
+export function UsageView({ data }: { data: HqData }) {
+  return <div className="space-y-5"><LimitsCard data={data} /><UsageBody data={data} /></div>;
 }
