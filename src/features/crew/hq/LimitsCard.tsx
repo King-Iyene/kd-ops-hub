@@ -14,14 +14,14 @@ import type { HqData } from './useHq';
 const FILL: Record<LimitState, string> = { off: 'bg-muted-foreground/40', ok: 'bg-[hsl(var(--hq-ok))]', warning: 'bg-[hsl(var(--hq-warn))]', reached: 'bg-[hsl(var(--hq-risk))]', over: 'bg-[hsl(var(--hq-risk))]' };
 
 /** A slim bar at the top of Crew HQ and the quick inbox when today's budget is past the warning level. Shows nothing otherwise (or when the limits cannot be read). */
-export function LimitBanner({ onOpen, className }: { onOpen?: () => void; className?: string }) {
+export function LimitBanner({ onOpen, className, slim }: { onOpen?: () => void; className?: string; /** a single quiet line: for pages where the card in front is the hero */ slim?: boolean }) {
   const { status } = useLimits();
   if (!status) return null;
   const state = limitState(status);
   const words = bannerWords(state, percentUsed(status.tokens_today, status.daily_token_budget));
   if (!words) return null;
   return (
-    <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2 text-sm', words.tone === 'risk' ? 'border-[hsl(var(--hq-risk)/0.45)] bg-[hsl(var(--hq-risk)/0.08)]' : 'border-[hsl(var(--hq-warn)/0.45)] bg-[hsl(var(--hq-warn)/0.1)]', className)}>
+    <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3', slim ? 'py-1 text-xs' : 'py-2 text-sm', words.tone === 'risk' ? 'border-[hsl(var(--hq-risk)/0.45)] bg-[hsl(var(--hq-risk)/0.08)]' : 'border-[hsl(var(--hq-warn)/0.45)] bg-[hsl(var(--hq-warn)/0.1)]', className)}>
       <TriangleAlert className={cn('h-4 w-4 shrink-0', words.tone === 'risk' ? 'text-[hsl(var(--hq-risk))]' : 'text-[hsl(var(--hq-warn))]')} aria-hidden />
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{words.text}</span>
       {onOpen ? <button type="button" onClick={onOpen} className="hq-focus shrink-0 rounded text-xs font-bold underline">See usage and limits</button> : null}
@@ -64,7 +64,7 @@ export function LimitsCard({ data }: { data: HqData }) {
   const list = hits.data ?? [];
 
   return (
-    <HqCard flat className="p-4" data-testid="limits-card">
+    <HqCard flat className="hq-pad" data-testid="limits-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>Daily limit</Eyebrow>
         <Chip tone={STATE_TONE[state]}><Gauge className="h-3 w-3" aria-hidden />{STATE_LABEL[state]}</Chip>

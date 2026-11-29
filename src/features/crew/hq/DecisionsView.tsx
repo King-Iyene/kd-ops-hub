@@ -9,7 +9,7 @@ import { ago } from '../helpers';
 import { useHqActions } from './actions';
 import { DecisionCard, DecisionRow } from './DecisionCard';
 import { useHotkeys } from './hotkeys';
-import { questionLabel, resolveSelection, stepIndex, type Navigate } from './logic';
+import { questionLabel, resolveSelection, stepIndex, type DecisionItem, type Navigate } from './logic';
 import { PickupChip, SentReceipts } from './Receipts';
 import { WithAgentGroup } from './WithAgentGroup';
 import { RetiredGroup } from './RetiredGroup';
@@ -58,12 +58,25 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
   useHotkeys({ j: () => go(1), k: () => go(-1), l: () => setMode((m) => (m === 'stack' ? 'list' : 'stack')), '?': () => setHelpOpen(true) }, live);
 
   const item = sel.index >= 0 ? data.items[sel.index] : undefined;
+  // when the card in front is decided (it leaves the stack), show it sliding away while the next one is already in place
+  const [ghost, setGhost] = useState<DecisionItem | null>(null);
+  const prevItem = useRef<DecisionItem | undefined>(undefined);
+  useEffect(() => {
+    const prev = prevItem.current;
+    prevItem.current = item;
+    if (prev && prev.id !== item?.id && !ids.includes(prev.id)) {
+      setGhost(prev);
+      const t = window.setTimeout(() => setGhost(null), 200);
+      return () => window.clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id]);
   const total = data.items.length;
   const handledQuestions = data.closedQuestions.slice(0, 6);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="Decisions">
           {([['now', 'Waiting for you'], ['history', 'History']] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition', sub === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
@@ -71,14 +84,24 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
             </button>
           ))}
         </div>
+        {sub === 'now' && mode === 'stack' && total > 0 ? (
+          <div className="flex min-w-[11rem] flex-1 items-center gap-1">
+            <Btn tone="ghost" className="min-h-8 px-2" onClick={() => go(-1)} aria-label="Previous decision" disabled={total < 2}><ChevronLeft className="h-4 w-4" /></Btn>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center justify-between gap-2 text-xs"><span className="hq-num font-bold" aria-live="polite">Decision {sel.index + 1} of {total}</span><span className="hidden text-muted-foreground sm:inline">{data.snoozedCount ? `${data.snoozedCount} snoozed` : ''}</span></div>
+              <div role="progressbar" aria-valuemin={1} aria-valuenow={sel.index + 1} aria-valuemax={total} aria-label="Position in the stack" className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[hsl(var(--hq-signal))] transition-[width] duration-200" style={{ width: `${((sel.index + 1) / total) * 100}%` }} /></div>
+            </div>
+            <Btn tone="ghost" className="min-h-8 px-2" onClick={() => go(1)} aria-label="Next decision" disabled={total < 2}><ChevronRight className="h-4 w-4" /></Btn>
+          </div>
+        ) : <span className="flex-1" />}
         {sub === 'now' ? (
           <div className="flex items-center gap-2">
             <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label="Layout">
-              <button type="button" aria-pressed={mode === 'stack'} onClick={() => setMode('stack')} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold', mode === 'stack' ? 'bg-card shadow-sm' : 'text-muted-foreground')}><Layers className="h-4 w-4" aria-hidden />Stack</button>
-              <button type="button" aria-pressed={mode === 'list'} onClick={() => setMode('list')} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold', mode === 'list' ? 'bg-card shadow-sm' : 'text-muted-foreground')}><List className="h-4 w-4" aria-hidden />List</button>
+              <button type="button" aria-pressed={mode === 'stack'} onClick={() => setMode('stack')} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold', mode === 'stack' ? 'bg-card shadow-sm' : 'text-muted-foreground')}><Layers className="h-4 w-4" aria-hidden /><span className="hidden lg:inline">Stack</span></button>
+              <button type="button" aria-pressed={mode === 'list'} onClick={() => setMode('list')} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold', mode === 'list' ? 'bg-card shadow-sm' : 'text-muted-foreground')}><List className="h-4 w-4" aria-hidden /><span className="hidden lg:inline">List</span></button>
             </div>
             {mode === 'list' ? <DensityToggle value={density} onChange={setDensity} /> : null}
-            <Btn tone="ghost" onClick={() => setHelpOpen(true)} aria-label="Keyboard shortcuts"><Keyboard className="h-4 w-4" /><span className="hidden sm:inline">Shortcuts</span><Kbd>?</Kbd></Btn>
+            <Btn tone="ghost" onClick={() => setHelpOpen(true)} aria-label="Keyboard shortcuts"><Keyboard className="h-4 w-4" /><span className="sr-only">Shortcuts</span></Btn>
           </div>
         ) : null}
       </div>
@@ -93,17 +116,10 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
 
           {total > 0 && mode === 'stack' && item ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Btn tone="soft" onClick={() => go(-1)} aria-label="Previous decision" disabled={total < 2}><ChevronLeft className="h-4 w-4" /><span className="hidden md:inline-flex"><Kbd>K</Kbd></span></Btn>
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex items-center justify-between text-xs"><span className="hq-num font-bold" aria-live="polite">Decision {sel.index + 1} of {total}</span><span className="text-muted-foreground">{data.snoozedCount ? `${data.snoozedCount} snoozed` : ''}</span></div>
-                  <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={sel.index + 1} aria-label="Position in the stack" className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-[hsl(var(--hq-signal))] transition-[width] duration-300" style={{ width: `${((sel.index + 1) / total) * 100}%` }} />
-                  </div>
-                </div>
-                <Btn tone="soft" onClick={() => go(1)} aria-label="Next decision" disabled={total < 2}><span className="hidden md:inline-flex"><Kbd>J</Kbd></span><ChevronRight className="h-4 w-4" /></Btn>
-              </div>
+              <div className="relative">
+                {ghost ? <div className="hq-exit" aria-hidden="true"><DecisionCard key={'ghost-' + ghost.id} item={ghost} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} /></div> : null}
               <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} hotkeys={live} />
+              </div>
               {total > 1 ? <p className="text-center text-xs text-muted-foreground">Up next: {nextTitle(data.items[stepIndex(sel.index, 1, total)])}</p> : null}
             </div>
           ) : null}

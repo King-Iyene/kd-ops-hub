@@ -4,9 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useCrewAgents, useCrewMessages, useMarkRead, useSay } from '../useCrew';
 import { canListen, listen, micProblem } from '../voice';
-import { StatusDot } from './shared';
-import { AvatarFace } from '@/features/office/AvatarFace';
-import { agentAvatar } from '@/features/office/world/agents';
+import { Face, StatusLine } from '../hq/ui';
 import { ChatThread } from '../hq/ChatThread';
 import { useWakeQueue } from '../hq/hooks';
 import { PICKUP_LABEL, pickup } from '../hq/logic';
@@ -63,11 +61,11 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
     <div className={embedded ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'fixed bottom-4 right-4 z-40 flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border bg-card shadow-xl'} role={embedded ? undefined : 'dialog'} aria-label={`Chat with ${agent.name}`}>
       <div className="flex items-center gap-3 border-b p-3">
         {embedded && onBack ? <button type="button" onClick={onBack} aria-label="Back to conversations" className="rounded p-1 text-muted-foreground hover:bg-muted sm:hidden">←</button> : null}
-        <AvatarFace avatar={agentAvatar(agent)} size={40} />
+        <Face agent={agent} size={40} paused={paused} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{agent.name.split(' ')[0]}</div>
           <div className="truncate text-xs text-muted-foreground">{agent.title}</div>
-          <StatusDot status={agent.status} />
+          <StatusLine agent={agent} paused={paused} />
         </div>
         {embedded || !onClose ? null : <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>}
       </div>

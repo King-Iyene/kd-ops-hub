@@ -41,7 +41,7 @@ export function UsageStrip({ onOpen }: { onOpen?: () => void }) {
 
 function Stat({ label, t, hint }: { label: string; t: Totals; hint?: string }) {
   return (
-    <HqCard flat className="min-w-0 p-4">
+    <HqCard flat className="min-w-0 hq-pad">
       <Eyebrow>{label}</Eyebrow>
       <p className="hq-num mt-1 text-3xl font-bold tracking-tight">{fmtTokens(t.tokens)}<span className="ml-1.5 text-sm font-medium text-muted-foreground">tokens</span></p>
       <p className="mt-1 text-xs text-muted-foreground">{fmtTokens(t.input)} in · {fmtTokens(t.output)} out · {t.runs} {t.runs === 1 ? 'run' : 'runs'}</p>
@@ -60,7 +60,7 @@ function AgentTable({ rows, byId, showCost }: { rows: UsageRow[]; byId: Map<stri
   const list = useMemo(() => perAgent(rows, from, t), [rows, from, t]);
   const max = Math.max(1, ...list.map((x) => x.totals.tokens));
   return (
-    <HqCard flat className="p-4">
+    <HqCard flat className="hq-pad">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>By agent</Eyebrow>
         <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="Period">
@@ -105,7 +105,7 @@ function DailyChart({ rows, agents }: { rows: UsageRow[]; agents: CrewAgent[] })
   const plotH = H - padB - 6;
   const total = bars.reduce((s, b) => s + b.tokens, 0);
   return (
-    <HqCard flat className="p-4">
+    <HqCard flat className="hq-pad">
       <Eyebrow>Last 14 days, by agent</Eyebrow>
       {total === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nothing used in the last 14 days.</p> : (
         <>
@@ -145,7 +145,7 @@ function Weeks({ rows }: { rows: UsageRow[] }) {
   const weeks = useMemo(() => weeklySeries(rows, today(), 4), [rows]);
   const max = Math.max(1, ...weeks.map((w) => w.totals.tokens));
   return (
-    <HqCard flat className="p-4">
+    <HqCard flat className="hq-pad">
       <Eyebrow>Week by week</Eyebrow>
       <ul className="mt-3 space-y-3">
         {weeks.map((w) => (

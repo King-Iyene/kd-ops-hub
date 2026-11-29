@@ -96,7 +96,7 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
 
   const label = hire ? 'Hire' : approveText(p.action);
   return (
-    <HqCard risk={p.risk} glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
+    <HqCard risk={p.risk} glow={!compact} className={cn('hq-pad-lg', !compact && 'hq-rise')} data-testid="decision-card">
       <Who agent={agent} byId={byId} paused={!!agent && paused.has(agent.id)} at={p.created_at}
         chips={<><Chip tone={hire ? 'meet' : 'signal'}>{hire ? 'Hiring candidate' : retire ? 'Letting someone go' : 'Needs your approval'}</Chip><Chip>{actionLabel(p.action)}</Chip><Chip tone={riskTone(p.risk)}>{p.risk} risk</Chip>{p.remind_count > 0 ? <Chip tone="warn">reminded {p.remind_count}×</Chip> : null}</>} />
       {answered ? (
@@ -105,7 +105,7 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
           <Prose text={answered.reply.body} lines={compact ? 4 : 8} className="mt-1" />
         </div>
       ) : null}
-      <h3 className={cn('mt-3 font-bold leading-snug [overflow-wrap:anywhere]', compact ? 'text-[15px]' : 'text-xl tracking-tight')}>
+      <h3 className={cn('mt-3 font-bold leading-snug [overflow-wrap:anywhere]', compact ? 'hq-h3' : 'hq-h2 md:text-xl')}>
         {onOpen ? <button type="button" onClick={onOpen} className="hq-focus rounded text-left hover:underline">{p.summary}</button> : p.summary}
       </h3>
 
@@ -151,7 +151,7 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Decide">
+      <div className={cn('mt-4 flex flex-wrap items-center gap-2', !compact && 'hq-actionbar')} role="group" aria-label="Decide">
         <Btn tone="go" disabled={actions.deciding} onClick={approve}><Check className="h-4 w-4" />{armed ? `Press again to confirm: ${label}` : <Hint k="A" show={!!hotkeys}>{label}</Hint>}</Btn>
         <Btn tone="soft" disabled={actions.deciding} aria-pressed={mode === 'reject'} onClick={() => toggle('reject')}><X className="h-4 w-4" /><Hint k="R" show={!!hotkeys}>{hire ? 'Pass' : 'Reject'}</Hint></Btn>
         <Btn aria-pressed={mode === 'challenge'} onClick={() => toggle('challenge')}><MessageSquare className="h-4 w-4" /><Hint k="C" show={!!hotkeys}>{hire ? 'Ask a question' : 'Challenge'}</Hint></Btn>
@@ -179,7 +179,7 @@ function QuestionBody({ m, agent, byId, actions, paused, compact, hotkeys, state
   const toggle = (x: 'answer' | 'snooze') => setMode((cur) => (cur === x ? null : x));
   useHotkeys({ a: () => setMode('answer'), c: () => setMode('answer'), r: () => actions.dismissQuestion(m), s: () => toggle('snooze'), escape: () => setMode(null) }, !!hotkeys);
   return (
-    <HqCard risk="none" glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
+    <HqCard risk="none" glow={!compact} className={cn('hq-pad-lg', !compact && 'hq-rise')} data-testid="decision-card">
       <Who agent={agent} byId={byId} paused={isPaused} at={m.created_at} chips={<><Chip tone="signal">Question for you</Chip><Chip tone={state.state === 'open' ? 'warn' : 'ok'}>{questionLabel(state, ago)}</Chip></>} />
       <Prose text={m.body} lines={compact ? 4 : 10} className={cn('mt-3', !compact && '[&_p]:text-base')} />
       {isPaused ? <p className="mt-2 text-xs text-muted-foreground">{who} is paused: an answer waits and is read when they are resumed.</p> : null}
@@ -187,7 +187,7 @@ function QuestionBody({ m, agent, byId, actions, paused, compact, hotkeys, state
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick answers">
         {QUICK.map((t) => <button key={t} type="button" disabled={actions.sending} onClick={() => actions.answer(m, t)} className="hq-focus rounded-full border border-[hsl(var(--hq-signal)/0.45)] px-3.5 py-1.5 text-sm font-bold text-[hsl(var(--hq-signal-ink))] transition hover:bg-[hsl(var(--hq-signal)/0.12)] disabled:opacity-50">{t}</button>)}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Handle this question">
+      <div className={cn('mt-4 flex flex-wrap items-center gap-2', !compact && 'hq-actionbar')} role="group" aria-label="Handle this question">
         <Btn tone="go" aria-pressed={mode === 'answer'} onClick={() => toggle('answer')}><MessageSquare className="h-4 w-4" /><Hint k="A" show={!!hotkeys}>Answer</Hint></Btn>
         <Btn tone="soft" onClick={() => actions.dismissQuestion(m)}><X className="h-4 w-4" /><Hint k="R" show={!!hotkeys}>Not needed</Hint></Btn>
         <Btn aria-pressed={mode === 'snooze'} onClick={() => toggle('snooze')}><Clock className="h-4 w-4" /><Hint k="S" show={!!hotkeys}>Snooze</Hint></Btn>
@@ -203,7 +203,7 @@ function OrderBody({ o, agent, byId, actions, paused, compact }: { o: CrewOrder;
   const [note, setNote] = useState('');
   const who = agent?.name.split(' ')[0] ?? 'They';
   return (
-    <HqCard risk="high" glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
+    <HqCard risk="high" glow={!compact} className={cn('hq-pad-lg', !compact && 'hq-rise')} data-testid="decision-card">
       <Who agent={agent} byId={byId} paused={!!agent && paused.has(agent.id)} at={o.responded_at ?? o.created_at} chips={<><Chip tone="risk">Order challenged</Chip></>} />
       <div className="mt-3"><Eyebrow>Your order</Eyebrow><Prose text={o.text} lines={3} className="mt-1" /></div>
       <div className="mt-3 rounded-xl bg-[hsl(var(--hq-risk)/0.08)] p-3"><Eyebrow>{who} pushes back</Eyebrow><Prose text={o.challenge ?? ''} lines={compact ? 3 : 8} className="mt-1" /></div>

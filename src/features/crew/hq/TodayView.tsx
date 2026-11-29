@@ -40,12 +40,12 @@ function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeof useHq
   const [text, setText] = useState('');
   const paused = usePausedIds();
   return (
-    <HqCard glow className="p-5 md:p-6">
+    <HqCard glow className="hq-pad-xl">
       <div className="flex flex-wrap items-center gap-3">
         {author ? <Face agent={author} size={52} paused={paused.has(author.id)} /> : null}
         <div className="min-w-0 flex-1 basis-40">
           <Eyebrow>{greeting()}<span className="hidden sm:inline"> · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span></Eyebrow>
-          <h2 className="text-xl font-bold tracking-tight md:text-2xl">{author ? `${author.name.split(' ')[0]}'s daily brief` : 'Daily brief'}</h2>
+          <h2 className="hq-h2 md:text-xl">{author ? `${author.name.split(' ')[0]}'s daily brief` : 'Daily brief'}</h2>
           {brief ? <p className="text-xs text-muted-foreground">{author?.title} · written {ago(brief.created_at)}</p> : null}
         </div>
         {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}

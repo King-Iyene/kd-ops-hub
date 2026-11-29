@@ -41,7 +41,7 @@ export function Face({ agent, size = 40, paused = false, className }: { agent: P
 export function StatusLine({ agent, paused }: { agent: Pick<CrewAgent, 'status' | 'activity'>; paused?: boolean }) {
   const tone = paused ? 'neutral' : statusTone(agent.status);
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground">
       <span className="hq-dot" data-tone={tone} data-live={!paused && (agent.status === 'working' || agent.status === 'thinking')} aria-hidden />
       <span className="shrink-0 font-medium text-foreground/80">{paused ? 'Paused' : STATUS_LABEL[agent.status] ?? agent.status}</span>
       {!paused && agent.activity ? <span className="min-w-0 truncate">{agent.activity}</span> : null}
@@ -51,7 +51,7 @@ export function StatusLine({ agent, paused }: { agent: Pick<CrewAgent, 'status' 
 
 /** A long text: wraps at any width (never cut off), shows at most `lines` lines (default 5) and always has a visible Show more / Show less. */
 export function Prose({ text, lines = 5, className }: { text: string; lines?: number; className?: string }) {
-  return <ClampedText text={text} lines={lines} className={className} textClassName="text-[14px] leading-relaxed text-foreground/90" buttonClassName="text-[hsl(var(--hq-signal-ink))]" />;
+  return <ClampedText text={text} lines={lines} className={className} textClassName="hq-body text-foreground/90" buttonClassName="text-[hsl(var(--hq-signal-ink))]" />;
 }
 
 export function LoadingRows({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {
