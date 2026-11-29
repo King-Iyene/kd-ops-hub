@@ -6037,6 +6037,7 @@ export type Database = {
           role: string
           slug: string
           status: string
+          successor_id: string | null
           title: string
           updated_at: string
         }
@@ -6061,6 +6062,7 @@ export type Database = {
           role: string
           slug: string
           status?: string
+          successor_id?: string | null
           title: string
           updated_at?: string
         }
@@ -6085,6 +6087,7 @@ export type Database = {
           role?: string
           slug?: string
           status?: string
+          successor_id?: string | null
           title?: string
           updated_at?: string
         }
@@ -6092,6 +6095,13 @@ export type Database = {
           {
             foreignKeyName: "crew_agents_reports_to_fkey"
             columns: ["reports_to"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_agents_successor_id_fkey"
+            columns: ["successor_id"]
             isOneToOne: false
             referencedRelation: "crew_agents"
             referencedColumns: ["id"]
