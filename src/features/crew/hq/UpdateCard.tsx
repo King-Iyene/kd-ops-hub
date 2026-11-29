@@ -33,12 +33,12 @@ export function UpdateCard({ m, data, actions, paused, focus }: { m: CrewMessage
   };
 
   return (
-    <li className={focus ? 'rounded-2xl border border-[hsl(var(--hq-signal))] bg-card/85 p-3 backdrop-blur-xl' : 'rounded-2xl border border-white/20 bg-card/80 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl'}>
+    <li className={focus ? 'rounded-2xl border border-[hsl(var(--hq-signal))] bg-card/40 p-3 backdrop-blur-xl' : 'rounded-2xl border border-white/20 bg-card/30 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl'}>
       <div className="flex items-start gap-3">
         {agent ? <Face agent={agent} size={32} paused={paused.has(agent.id)} /> : null}
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="font-bold text-foreground">{agent?.name.split(' ')[0]}</span><Chip tone={m.kind === 'alert' || m.kind === 'challenge' ? 'risk' : 'neutral'}>{m.kind}</Chip>{ago(m.created_at)}<button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand this update' : 'Collapse this update'} className="hq-focus ml-auto rounded-full p-1 hover:bg-white/10">{collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}</button></p>
-          {collapsed ? <button type="button" onClick={() => setCollapsed(false)} className="mt-1 block w-full truncate text-left text-[13px] text-foreground/80">{m.body}</button> : <ClampedText text={m.body} lines={5} className="mt-1" textClassName="text-[14px] leading-relaxed text-foreground/90" buttonClassName="text-[hsl(var(--hq-signal-ink))]" />}
+          {collapsed ? <button type="button" onClick={() => setCollapsed(false)} className="mt-1 block w-full truncate text-left text-[13px] text-foreground/80">{m.body}</button> : <ClampedText text={m.body} lines={5} className="mt-1" textClassName="text-[15px] font-medium leading-relaxed text-foreground" buttonClassName="text-[hsl(var(--hq-signal-ink))]" />}
         </div>
       </div>
       {collapsed ? null : <div className="mt-2 flex flex-wrap items-center gap-2">
