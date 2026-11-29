@@ -35,7 +35,7 @@ export default defineConfig({
     // for src/test/setup.ts in the OUTER clone instead of this one, failing
     // every single test file with "Cannot find module ... setup.ts".
     setupFiles: [path.resolve(__dirname, "./src/test/setup.ts")],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "tools/**/*.test.mjs"],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
