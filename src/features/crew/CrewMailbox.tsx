@@ -49,7 +49,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="crew-hq flex w-full flex-col gap-0 border-l border-white/15 bg-background/90 p-0 backdrop-blur-2xl backdrop-saturate-150 sm:max-w-xl">
+      <SheetContent side="right" className="crew-hq flex w-full flex-col gap-0 border-l border-white/15 bg-background/55 p-0 backdrop-blur-2xl backdrop-saturate-150 sm:max-w-xl">
         <SheetHeader className="space-y-3 border-b border-white/10 p-4 text-left">
           <div className="flex items-start justify-between gap-3 pr-8">
             <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>Everything your executives need from you.</SheetDescription></div>
@@ -58,7 +58,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
           <LimitBanner onOpen={() => openHq('?view=agents&sub=usage')} />
           <div className="grid grid-cols-3 gap-2 text-center">
             {([['Decisions', data.proposalsWaiting + data.ordersChallenged], ['Questions', data.questionsOpen], ['Working now', busy]] as const).map(([l, v]) => (
-              <div key={l} className="rounded-xl border border-white/15 bg-card/70 p-2 backdrop-blur-md"><p className={cn('hq-num text-xl font-bold leading-tight', v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{v}</p><p className="hq-eyebrow !text-[10px]">{l}</p></div>
+              <div key={l} className="rounded-xl border border-white/15 bg-white/5 p-2 backdrop-blur-md"><p className={cn('hq-num text-xl font-bold leading-tight', v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{v}</p><p className="hq-eyebrow !text-[10px]">{l}</p></div>
             ))}
           </div>
           <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="The team">
@@ -134,8 +134,8 @@ function Mailbox({ headless }: { headless: boolean }) {
       )}
       {!open && headless ? (
         <button type="button" onClick={() => { setFocusId(null); setOpen(true); }} aria-label={`Open the Command Center, ${count} waiting`}
-          className={cn('crew-hq fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-2xl transition hover:scale-105',
-            count > 0 ? 'hq-signal-btn border-transparent ring-4 ring-[hsl(var(--hq-signal)/0.3)]' : 'border-border bg-card text-foreground')}>
+          className={cn('crew-hq fixed bottom-[4.75rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-2xl transition hover:scale-105',
+            count > 0 ? 'hq-signal-btn border-transparent ring-4 ring-[hsl(var(--hq-signal)/0.3)]' : 'border-white/15 bg-slate-900/50 text-white shadow-[0_10px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150')}>
           <Mail className="h-5 w-5" />
           {count > 0 ? <span>{count} waiting for you</span> : <span>Command Center</span>}
         </button>

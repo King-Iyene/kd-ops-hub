@@ -49,3 +49,6 @@ bun.lockb
 # The Crew daemon: its keys and its log stay on the owner's PC
 tools/crew-daemon/crew-daemon.env
 tools/crew-daemon/crew-daemon.log
+tools/crew-daemon/crew-hooks.json
+tools/crew-daemon/crew-hooks-engineer.json
+tools/crew-daemon/work/

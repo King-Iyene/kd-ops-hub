@@ -624,6 +624,8 @@ export function OfficeCanvas(props: Props) {
     let lastAgentT = 0;
     // the daily huddle bell: a clock rule checked once a second
     let huddleKey: string | null = null, huddleCheckAt = 0, huddleRung: string | null = null, bellUntil = 0;
+    // speech bubbles of the executives this frame: red "needs you" (with the item on hover) and grey "talking to"
+    const agentBubbles: { x: number; y: number; kind: 'needs' | 'chat'; text: string }[] = [];
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       // Smooth mode: about 30 pictures a second (every other beat of a 60 Hz screen)
@@ -1044,12 +1046,13 @@ export function OfficeCanvas(props: Props) {
         const nowS = now / 1000;
         const dtA = Math.min(0.1, lastAgentT ? Math.max(0, nowS - lastAgentT) : 0);
         lastAgentT = nowS;
+        agentBubbles.length = 0;
         const ordered = sortAgents(p.agents);
         const spots = meetingSpots(solid, ordered.length);
         const walk = deskWalkable(solid);
-        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y })) };
+        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest })) };
         if (now - huddleCheckAt > 1000) { huddleCheckAt = now; huddleKey = huddleDue(new Date(), huddleRung); }
-        ctxA.bell = BELL;
+        (ctxA as { bell?: { x: number; y: number } }).bell = BELL;
         const seenIds = new Set<string>();
         ordered.forEach((a, i) => {
           seenIds.add(a.id);
@@ -1058,7 +1061,7 @@ export function OfficeCanvas(props: Props) {
           if (!s) { s = initAgentSim(a.id, home, nowS); agentSims.set(a.id, s); }
           s.home = home;
           ctxA.meetingSpot = spots[i];
-          ctxA.huddle = a.slug === HUDDLE.ringerSlug && huddleKey ? { key: huddleKey } : undefined;
+          (ctxA as { huddle?: { key: string } }).huddle = a.slug === HUDDLE.ringerSlug && huddleKey ? { key: huddleKey } : undefined;
           stepAgent(s, dtA, nowS, a.status, ctxA);
           // at the bell: ring it once, play the sound and tell everyone
           if (s.trip?.to === 'bell' && !s.moving && Math.hypot(BELL.x - s.x, BELL.y - s.y) < 2.6 && s.trip.key !== 'bell:' + huddleRung) {
@@ -1066,11 +1069,11 @@ export function OfficeCanvas(props: Props) {
             bellUntil = Date.now() + 4000;
             p.onHuddle?.();
           }
-          if (s.trip?.to === 'bell' && Date.now() < bellUntil && !s.moving) p.emotes.current.set('agent:' + a.id, { e: '🔔', until: Date.now() + 1500 });
+          if (s.trip?.to === 'bell' && Date.now() < bellUntil && !s.moving) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Huddle time' });
           // a small bubble while it is at the owner (!) or talking to a colleague it came to see
           const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
-          if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 2.6) p.emotes.current.set('agent:' + a.id, { e: '❗', until: Date.now() + 1500 });
-          else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 2.6) p.emotes.current.set('agent:' + a.id, { e: '💬', until: Date.now() + 1500 });
+          if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'needs', text: 'Needs you: ' + (ctxA.intents?.[a.id]?.title ?? 'something is waiting') });
+          else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Talking to ' + firstName(p.agents.find((x) => x.id === s.trip!.to)?.name ?? 'a colleague') });
           people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated, executive: true, name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
         for (const id of [...agentSims.keys()]) if (!seenIds.has(id)) agentSims.delete(id);
@@ -1174,6 +1177,36 @@ export function OfficeCanvas(props: Props) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(em.e, sp.x * TILE + Math.sin(age * 9) * 3, sp.y * TILE - 56 - age * 34);
+        ctx.restore();
+      }
+
+      // the executives' speech bubbles; hover one to read what it is about
+      for (const b of agentBubbles) {
+        const bx = b.x * TILE, by = b.y * TILE - 58;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(bx - 14, by - 22, 28, 20, 8);
+        ctx.moveTo(bx - 4, by - 2); ctx.lineTo(bx, by + 5); ctx.lineTo(bx + 4, by - 2);
+        ctx.closePath();
+        ctx.fillStyle = b.kind === 'needs' ? '#dc2626' : '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = b.kind === 'needs' ? '#7f1d1d' : '#475569';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = b.kind === 'needs' ? '#fff' : '#334155';
+        ctx.font = '700 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.kind === 'needs' ? '!' : '…', bx, by - 11);
+        const hv = hover.current;
+        if (hv && Math.abs(hv.x - b.x) < 1 && hv.y > b.y - 2.8 && hv.y < b.y + 0.3) {
+          ctx.font = '600 11px system-ui, sans-serif';
+          const w = ctx.measureText(b.text).width + 16;
+          ctx.fillStyle = 'rgba(15,23,42,0.94)';
+          ctx.beginPath(); ctx.roundRect(bx - w / 2, by - 52, w, 22, 8); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.fillText(b.text, bx, by - 41);
+        }
         ctx.restore();
       }
 

@@ -144,6 +144,40 @@ export const SIT_SECONDS = { min: 120, spread: 180 };
 export const IDLE_CHECK_SECONDS = { min: 40, spread: 80 };
 /** How many may be away from their desks at once for a stroll or a break. A purposeful trip (to the owner or a colleague) ignores the limit. */
 export const MAX_AWAY = 3;
+
+/** Where agents stand round a target (the owner or a colleague): a ring about 2 tiles out, at least 1.5 tiles between any two, at most 3 near the owner, the rest wait about 4 tiles out. */
+export const SLOT_RING = 2;
+export const SLOT_QUEUE = 4;
+export const SLOT_GAP = 1.5;
+export const MAX_NEAR_OWNER = 3;
+/** They say their piece and leave: 60 to 90 s after arriving at the owner. The same items do not bring them back for 15 minutes; a new item does. */
+export const STAY_SECONDS = { min: 60, spread: 30 };
+export const REVISIT_SECONDS = 900;
+
+export function idSeed(id: string): number {
+  let h = 5;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** A free spot on a ring round `target`: open floor, not the target's own tile, and 1.5 tiles from everyone in `occupied`. Each agent starts at its own angle, so they spread out. */
+export function pickSlot(solid: boolean[][], target: { x: number; y: number }, occupied: { x: number; y: number }[], radius: number, seed: number): { x: number; y: number } | null {
+  for (let k = 0; k < 12; k++) {
+    const ang = ((seed % 12) + k) * (Math.PI / 6);
+    const t = nearestOpenTile(solid, target.x + Math.cos(ang) * radius, target.y + Math.sin(ang) * radius, [target], 1);
+    if (!t || Math.hypot(t.x - target.x, t.y - target.y) < 1.2) continue;
+    if (occupied.some((o) => Math.hypot(o.x - t.x, o.y - t.y) < SLOT_GAP)) continue;
+    return t;
+  }
+  return null;
+}
+
+/** Should this agent go to the owner now? It has something for him, and it is either a new item or the 15 minutes since its last visit are over. */
+export function wantsOwnerNow(intent: { wantsOwner: boolean; itemIds?: string[] } | undefined, visited: { ids: string[]; until: number } | undefined, now: number): boolean {
+  if (!intent?.wantsOwner) return false;
+  if (!visited || now >= visited.until) return true;
+  return (intent.itemIds ?? []).some((id) => !visited.ids.includes(id));
+}
 export interface AgentSim {
   id: string;
   x: number; y: number; vx: number; vy: number;
@@ -160,6 +194,13 @@ export interface AgentSim {
   stands?: boolean;
   /** the colleague it last walked over to, and for which message: one trip per message */
   trip?: { key: string; to: string };
+  /** the spot it is standing at or walking to beside its target */
+  dest?: { x: number; y: number };
+  /** when it got to the owner, and how long it stays */
+  arrivedAt?: number;
+  stayFor?: number;
+  /** the items of its last visit to the owner, and when it may come back for them */
+  visited?: { ids: string[]; until: number };
 }
 
 const SPEED = 2.2; // tiles per second: unhurried
@@ -180,11 +221,11 @@ export interface AgentCtx {
   /** where an executive may walk out to now and then (see placesToVisit); none: it stays in the wing and the lounge */
   places?: { x: number; y: number }[];
   /** the other executives and where they are now (so one can walk over to a colleague for a chat) */
-  others?: { id: string; x: number; y: number }[];
+  others?: { id: string; x: number; y: number; dest?: { x: number; y: number } }[];
   /** how many executives are away from their desks right now (so that never more than two are up at once) */
   away?: number;
   /** why each agent has a reason to walk (see world/intents.ts): to the owner, or over to a colleague */
-  intents?: Record<string, { wantsOwner: boolean; visit?: { to: string; key: string } }>;
+  intents?: Record<string, { wantsOwner: boolean; itemIds?: string[]; title?: string; visit?: { to: string; key: string } }>;
   /** where the huddle bell stands, and (for the agent who rings it, while the huddle is due) today's huddle key */
   bell?: { x: number; y: number };
   huddle?: { key: string };
@@ -198,6 +239,12 @@ export function modeFor(status: AgentStatus, ownerHere: boolean, wantsOwner = fa
   if ((status === 'walking' || status === 'waiting_approval') && ownerHere) return 'owner';
   if (status === 'working' || status === 'thinking' || status === 'waiting_approval') return 'desk';
   return 'wander'; // idle, walking, or not in a session right now: sits, and now and then gets up
+}
+
+/** Tell the others in this frame where I am heading, so two agents deciding in the same frame do not pick the same spot. */
+function publishDest(a: AgentSim, ctx: AgentCtx): void {
+  const me = ctx.others?.find((o) => o.id === a.id);
+  if (me) me.dest = a.dest;
 }
 
 function setRoute(a: AgentSim, ctx: AgentCtx, tx: number, ty: number): void {
@@ -219,11 +266,12 @@ function onWingFloor(x: number, y: number): boolean {
 /** Advance one agent by dt seconds. `now` is seconds; `status` is its public status. */
 export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentStatus, ctx: AgentCtx): void {
   const intent = ctx.intents?.[a.id];
-  const mode = modeFor(status, ctx.owner !== null, !!intent?.wantsOwner);
+  const mode = modeFor(status, ctx.owner !== null, wantsOwnerNow(intent, a.visited, now));
   if (mode !== a.mode) {
     a.mode = mode;
     a.route = [];
     a.thinkAt = now;
+    a.arrivedAt = undefined; a.stayFor = undefined; a.dest = undefined;
   }
 
   // follow the route
@@ -267,17 +315,36 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     a.dir = 0;
     a.thinkAt = now + 1.5;
   } else if (a.mode === 'owner' && ctx.owner) {
-    const d = Math.hypot(ctx.owner.x - a.x, ctx.owner.y - a.y);
-    if (d > 1.6) {
-      const t = nearestOpenTile(ctx.solid, ctx.owner.x, ctx.owner.y, [{ x: ctx.owner.x, y: ctx.owner.y }], 3) ?? ctx.owner;
-      setRoute(a, ctx, t.x, t.y);
+    const own = ctx.owner;
+    const dOwner = Math.hypot(own.x - a.x, own.y - a.y);
+    const others = (ctx.others ?? []).filter((o) => o.id !== a.id);
+    const occupied = others.flatMap((o) => (o.dest ? [o, o.dest] : [o]));
+    const nearCount = others.filter((o) => Math.hypot(o.x - own.x, o.y - own.y) < 3.2 || (o.dest && Math.hypot(o.dest.x - own.x, o.dest.y - own.y) < 3.2)).length;
+    const inRing = dOwner <= 3.2;
+    // at most three stand near him; the rest wait further out and move up when a place frees
+    const radius = inRing || nearCount < MAX_NEAR_OWNER ? SLOT_RING : SLOT_QUEUE;
+    const keeps = a.dest && Math.hypot(a.x - a.dest.x, a.y - a.dest.y) < 0.9 && Math.abs(Math.hypot(a.dest.x - own.x, a.dest.y - own.y) - radius) < 1.3 && !occupied.some((o) => Math.hypot(o.x - a.dest!.x, o.y - a.dest!.y) < SLOT_GAP);
+    if (!keeps) {
+      const slot = pickSlot(ctx.solid, own, occupied, radius, idSeed(a.id));
+      if (slot) { a.dest = slot; publishDest(a, ctx); setRoute(a, ctx, slot.x, slot.y); }
     } else {
-      a.dir = facing(ctx.owner.x - a.x, ctx.owner.y - a.y, a.dir);
+      a.dir = facing(own.x - a.x, own.y - a.y, a.dir);
+    }
+    // they say their piece and leave
+    if (inRing && a.route.length === 0) {
+      a.arrivedAt ??= now;
+      a.stayFor ??= STAY_SECONDS.min + ctx.rand() * STAY_SECONDS.spread;
+      if (now - a.arrivedAt >= a.stayFor) {
+        a.visited = { ids: intent?.itemIds ?? [], until: now + REVISIT_SECONDS };
+        a.mode = 'wander'; a.route = []; a.arrivedAt = undefined; a.stayFor = undefined; a.dest = undefined; a.thinkAt = now;
+        return;
+      }
     }
     a.thinkAt = now + 2;
   } else if (a.mode === 'wander') {
     if (dHome >= 0.35) {
       // been away long enough: back to the chair for a good sit
+      a.dest = undefined;
       setRoute(a, ctx, a.home.x, a.home.y);
       a.thinkAt = now + routeSeconds(a) + SIT_SECONDS.min + ctx.rand() * SIT_SECONDS.spread;
     } else if (ctx.huddle && ctx.bell && a.trip?.key !== 'bell:' + ctx.huddle.key) {
@@ -288,7 +355,10 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     } else if (visitTarget(a, intent, ctx)) {
       // it wrote to a colleague a moment ago: over to them, a good chat, then back (always allowed, even when others are away)
       const pal = visitTarget(a, intent, ctx)!;
-      const t = nearestOpenTile(ctx.solid, pal.x + 0.9, pal.y + 0.9, [{ x: pal.x, y: pal.y }], 3);
+      const occupied = (ctx.others ?? []).filter((o) => o.id !== a.id).flatMap((o) => (o.dest ? [o, o.dest] : [o]));
+      const t = pickSlot(ctx.solid, pal, occupied, SLOT_RING, idSeed(a.id)) ?? nearestOpenTile(ctx.solid, pal.x + 0.9, pal.y + 0.9, [{ x: pal.x, y: pal.y }], 3);
+      a.dest = t ?? undefined;
+      publishDest(a, ctx);
       a.trip = { key: intent!.visit!.key, to: pal.id };
       if (t) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 15 + ctx.rand() * 20; } else a.thinkAt = now + 10;
     } else if (!isRestless(a.id) || (ctx.away ?? 0) >= MAX_AWAY) {

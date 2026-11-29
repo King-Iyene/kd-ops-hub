@@ -19,3 +19,21 @@ when this PC is off or you are offline (the system only queues event tasks while
 ## Settings in `crew-daemon.env` (all optional)
 
 `POLL_SECONDS=15`, `MAX_PARALLEL=2`, `TASK_TIMEOUT_SECONDS=600`, `MODEL_CFO=claude-opus-4-8`, `MODEL_TEAM=claude-sonnet-5-5`, `CLAUDE_BIN=claude`.
+
+## Engineer tasks (Arthur writes code, you merge)
+
+Give Arthur (Head of Engineering) a coding task in KDOps. He reads the repo read-only, writes a plan and files ONE proposal (`external.github`, payload
+`{task, repo, paths_hint?}`, risk at least medium). Nothing happens until you **approve** it in the Crew decisions. Then this daemon starts a one-off
+"engineer" Claude Code session (at most one at a time, 25 minute limit, one retry) that:
+
+1. works in a fresh git worktree `C:/Users/KING/crew-work/<proposalId>` cut from `origin/main` (removed afterwards; kept when the task failed, for inspection);
+2. reads `CLAUDE.md` and the code, makes the smallest correct change, adds or adjusts tests, runs eslint and vitest on what it touched;
+3. commits, pushes branch `arthur/<slug>`, opens a pull request ("Generated with Claude Code") and reports the PR link back to Arthur (`report_done`).
+
+You review and merge the PR yourself; nothing reaches `main` otherwise. Hard guards (`crew-guard.mjs`, run by Claude Code before every tool call of that session):
+no push to `main`/`master` or to any branch not starting with `arthur/`, no force push, no `gh pr merge/close`, no reading `.env` or key files, nothing outside
+its worktree, no web or other connectors. Only `git`, `gh pr create/view/checks`, `npm`/`npx` test and lint, and `Read/Edit/Write/Glob/Grep` inside the worktree.
+
+Needs: the `gh` command signed in, and the repo clone at `ENGINEER_REPO_DIR` with `npm install` done (the worktree reuses its `node_modules`).
+Optional settings in `crew-daemon.env`: `ENGINEER_REPO_DIR=G:/GitHub Repos/kd-ops-hub`, `ENGINEER_WORK_DIR=C:/Users/KING/crew-work`, `ENGINEER_TIMEOUT_SECONDS=1500`, `MODEL_ENGINEER`, `EFFORT_ENGINEER=high`.
+Tests: `npx vitest run tools/crew-daemon`.
