@@ -171,7 +171,31 @@ let running = 0;
 const active = new Set();
 const executed = new Set();   // approved proposals this daemon already tried: it tries each ONCE so a failed report can never create a duplicate
 
-function runTask(task) {
+// A key the gateway rejects (401) makes every run of that agent fail AFTER spending tokens. Check it first (free), skip the run, and tell Arthur and the owner once an hour.
+const keyAlertAt = new Map();
+async function keyProblem(slug, err) {
+  log(`KEY PROBLEM for ${slug}: ${err.message}. Not woken (saves tokens).`);
+  const last = keyAlertAt.get(slug) || 0;
+  if (Date.now() - last < 3600_000) return;
+  keyAlertAt.set(slug, Date.now());
+  const cfoKey = keyFor('cfo');
+  if (!cfoKey) return;
+  const body = `SYSTEM CHECK: the access key of ${slug} is rejected by the gateway (401), so ${slug} cannot read or answer anything. Not woken, to save tokens. Fix: the owner re-issues the key (Crew HQ > Agents > the agent > Make a token) and it goes into crew-daemon.env, then restart the daemon. Engineering: confirm the cause and tell the owner in one line.`;
+  for (const to of ['engineering_head', 'owner']) {
+    try { await gateway(cfoKey, { op: 'message', to, body, kind: to === 'owner' ? 'alert' : 'message' }); } catch (e) { log(`could not send the key alert to ${to}: ${e.message}`); }
+  }
+}
+
+async function runTask(task) {
+  const key = keyFor(task.slug);
+  if (key) {
+    try { await gateway(key, { op: 'whoami' }); }
+    catch (e) { if (/gateway 401/.test(e.message)) { await keyProblem(task.slug, e); return; } }
+  }
+  return runTaskInner(task);
+}
+
+function runTaskInner(task) {
   const key = keyFor(task.slug);
   if (!key) { log(`no key for ${task.slug}: skipped task ${task.id}`); return Promise.resolve(); }
   const model = task.role === 'cfo' ? MODEL_CFO : MODEL_TEAM;
