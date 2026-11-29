@@ -11,6 +11,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { GatewayError, bearer, describeDbError, makeLimiter, plan, type Json } from '../_shared/crew-gateway-core.ts';
 import { readReserve } from '../_shared/crew-post-core.ts';
 import { postTeamMessage } from '../_shared/crew-post.ts';
+import { READ_NOTE, READ_WINDOW_HOURS, readReadReserve } from '../_shared/crew-read-core.ts';
+import { readTeamChannel } from '../_shared/crew-read.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 const allowed = makeLimiter(90);
@@ -73,6 +75,15 @@ Deno.serve(async (req) => {
       await db.rpc('crew_cliq_post_finish', { p_post: r.post_id, p_ok: sent.ok, p_error: sent.ok ? null : sent.error });
       if (!sent.ok) return reply({ ok: false, error: `the post could not be sent: ${sent.error}` }, 502);
       return reply({ ok: true, result: { posted: true, tagged: r.mentions.filter((m) => m.id).map((m) => m.name), named_only: r.mentions.filter((m) => !m.id).map((m) => m.name) } });
+    }
+    // Reading the permitted channel (read-only): the database allowed it and logged it; read, clean, record the count, and say that the text is data.
+    if (p.fn === 'crew_cliq_read_reserve') {
+      const r = readReadReserve(data);
+      if (!r.allowed) return reply({ ok: false, error: r.error }, 400);
+      const got = await readTeamChannel(db, r);
+      await db.rpc('crew_cliq_read_finish', { p_read: r.read_id, p_count: got.ok ? got.messages.length : 0, p_ok: got.ok, p_error: got.ok ? null : got.error });
+      if (!got.ok) return reply({ ok: false, error: `the channel could not be read: ${got.error}` }, 502);
+      return reply({ ok: true, result: { channel: r.channel, window_hours: READ_WINDOW_HOURS, count: got.messages.length, messages: got.messages, note: READ_NOTE } });
     }
     return reply({ ok: true, result: data });
   } catch (e) {

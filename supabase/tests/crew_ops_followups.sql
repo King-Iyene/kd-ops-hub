@@ -77,7 +77,7 @@ BEGIN
   PERFORM pg_temp.t_eq('permission off = refused', pg_temp.t_reserve(v_ops, 'announcement', 'Hello team'), 'you have no standing permission to post in Cliq (the owner has it switched off): tell the owner in the Crew inbox instead');
   PERFORM pg_temp.t_eq('the refusal is logged', (SELECT count(*) FROM public.crew_cliq_posts WHERE agent_id = v_ops AND status = 'refused')::int, 1);
   IF v_cfo IS NOT NULL THEN PERFORM pg_temp.t_eq('an agent with no permission row is refused too', pg_temp.t_reserve(v_cfo, 'announcement', 'Hello team') LIKE 'you have no standing permission%', true); END IF;
-  PERFORM pg_temp.t_eq('a bad kind is refused', pg_temp.t_reserve(v_ops, 'spam', 'Hello'), 'kind must be tracking_followup or announcement');
+  PERFORM pg_temp.t_eq('a bad kind is refused', pg_temp.t_reserve(v_ops, 'spam', 'Hello'), 'kind must be tracking_followup, announcement or task_followup');
   v_checks := v_checks + 5 - CASE WHEN v_cfo IS NULL THEN 1 ELSE 0 END;
 
   -- only the server can call the post functions; only the owner can change the permission ------------------------------------------------------------------------

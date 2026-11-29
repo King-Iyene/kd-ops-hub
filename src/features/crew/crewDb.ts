@@ -172,10 +172,12 @@ export interface CrewSettings {
 export interface CliqConnection { id: string; name: string; kind: string; status?: string; config: { channel?: string; mode?: string } }
 
 /** What an agent may do on its own inside limits the owner sets (see crew_standing_permissions). Today: post to the team in a Cliq channel. */
-export type PostKindKey = 'tracking_followup' | 'announcement';
+export type PostKindKey = 'tracking_followup' | 'announcement' | 'task_followup';
 export interface StandingPermission {
   id: string; agent_id: string; kind: 'cliq_post'; connection_id: string | null; enabled: boolean; max_posts_per_day: number; allowed_kinds: PostKindKey[]; created_at: string; updated_at: string;
 }
+/** One look an agent took at the permitted channel (op cliq_read): who, which channel, how many messages, when. */
+export interface CliqReadLogRow { id: string; agent_id: string; channel: string | null; message_count: number; status: 'reserved' | 'ok' | 'failed' | 'refused'; error: string | null; created_at: string }
 /** One post an agent made (or tried to make) under a standing permission. */
 export interface CliqPostLogRow {
   id: string; agent_id: string; kind: string; body: string; tagged: { person_id: string; name: string; tagged: boolean }[]; status: 'reserved' | 'sent' | 'failed' | 'refused'; error: string | null; created_at: string; sent_at: string | null;

@@ -3,12 +3,14 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { CliqConnection, CliqPostLogRow, CrewAgent, PostKindKey, StandingPermission } from '../crewDb';
 import { ago, standingSentence } from '../helpers';
-import { useCliqConnections, useCliqPostLog, useCrewAgents, useSetStandingPermission, useStandingKillAll, useStandingPermissions } from '../useCrew';
+import { useCliqConnections, useCliqPostLog, useCliqReadLog, useCrewAgents, useSetStandingPermission, useStandingKillAll, useStandingPermissions } from '../useCrew';
 
 const KINDS: { key: PostKindKey; label: string }[] = [
   { key: 'tracking_followup', label: 'Tracking follow-ups' },
   { key: 'announcement', label: 'Announcements' },
+  { key: 'task_followup', label: 'Task follow-ups' },
 ];
+const KIND_WORD: Record<string, string> = { tracking_followup: 'follow-up', announcement: 'announcement', task_followup: 'task follow-up' };
 const STATUS_TEXT: Record<CliqPostLogRow['status'], string> = { sent: 'Posted', failed: 'Could not post', refused: 'Refused by the rules', reserved: 'Posting' };
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
@@ -93,6 +95,7 @@ export function StandingPermissions() {
   const agents = useCrewAgents();
   const connections = useCliqConnections();
   const log = useCliqPostLog();
+  const reads = useCliqReadLog();
   const kill = useStandingKillAll();
   const byId = new Map((agents.data ?? []).map((a) => [a.id, a]));
   const rows = perms.data ?? [];
@@ -120,13 +123,24 @@ export function StandingPermissions() {
             <li key={r.id} className="rounded-md border p-2 text-xs">
               <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
                 <span className="font-medium text-foreground">{byId.has(r.agent_id) ? firstName(byId.get(r.agent_id)!.name) : 'Agent'}</span>
-                <span>{r.kind === 'tracking_followup' ? 'follow-up' : r.kind === 'announcement' ? 'announcement' : r.kind}</span>
+                <span>{KIND_WORD[r.kind] ?? r.kind}</span>
                 <span className={r.status === 'sent' ? '' : r.status === 'reserved' ? '' : 'text-destructive'}>{STATUS_TEXT[r.status]}</span>
                 <span>{ago(r.created_at)}</span>
               </div>
               <p className="mt-1 whitespace-pre-wrap">{r.body}</p>
               {r.tagged.length > 0 && <p className="mt-1 text-muted-foreground">Named: {r.tagged.map((t) => (t.tagged ? t.name : `${t.name} (no Cliq id: plain name)`)).join(', ')}</p>}
               {r.error && <p className="mt-1 text-destructive">{r.error}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 text-xs font-medium">Channel reads (read-only)</div>
+      {(reads.data ?? []).length === 0 ? <p className="mt-1 text-xs text-muted-foreground">Nothing read yet. An agent with an enabled permission may look at the last replies in its channel, at most 6 times an hour.</p> : (
+        <ul className="mt-2 space-y-1" aria-label="Times agents read the channel">
+          {(reads.data ?? []).map((r) => (
+            <li key={r.id} className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{byId.has(r.agent_id) ? firstName(byId.get(r.agent_id)!.name) : 'Agent'}</span>{' '}
+              {r.status === 'ok' ? `read ${r.message_count} message${r.message_count === 1 ? '' : 's'} in #${r.channel ?? '?'}` : r.status === 'refused' ? `was refused: ${r.error ?? ''}` : r.status === 'failed' ? `could not read #${r.channel ?? '?'}: ${r.error ?? ''}` : 'is reading'} · {ago(r.created_at)}
             </li>
           ))}
         </ul>

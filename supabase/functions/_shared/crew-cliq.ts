@@ -40,7 +40,18 @@ const MAX_POSTS = 5;
 const NOTICE_EVERY_MS = 6 * 3_600_000;
 
 type Reply = { title: string; text: string };
-type Get = (url: string) => Promise<{ ok: true; json: unknown } | { ok: false; status: number }>;
+export type Get = (url: string) => Promise<{ ok: true; json: unknown } | { ok: false; status: number }>;
+
+/** A GET to a fixed Zoho host with the access token (a failure is only a status, never a secret). Also used by the read-only channel op cliq_read. */
+export function zohoGet(token: string, doFetch: Fetch = fetch): Get {
+  return async (url) => {
+    try {
+      const r = await doFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${token}`, Accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(15_000) });
+      if (r.status < 200 || r.status >= 300) { await r.body?.cancel().catch(() => {}); return { ok: false, status: r.status }; }
+      return { ok: true, json: await r.json().catch(() => ({})) };
+    } catch { return { ok: false, status: 0 }; }
+  };
+}
 
 export async function runCrewCliq(db: SupabaseClient, doFetch: Fetch = fetch): Promise<CrewCliqResult> {
   const { data: s } = await db.from('crew_settings')
@@ -209,7 +220,7 @@ async function run(db: SupabaseClient, st: Settings, ownerId: string, doFetch: F
   return out;
 }
 
-type Read = { ok: true; messages: CliqMessage[] } | { ok: false; error: string };
+export type Read = { ok: true; messages: CliqMessage[] } | { ok: false; error: string };
 const zohoError = (status: number) => (status === 0 ? 'Could not reach Zoho Cliq.' : describeCliqStatus(status));
 
 /** The messages of one chat since a little before the mark (a channel's chat, or the owner's direct chat). */
@@ -230,7 +241,7 @@ async function readChat(get: Get, dc: CliqDc, chatId: string, cursorMs: number):
 }
 
 /** The messages in the configured channel. Finds the channel's chat by its unique name, as the Cliq watch does. */
-async function readChannel(get: Get, dc: CliqDc, unique: string, cursorMs: number): Promise<Read> {
+export async function readChannel(get: Get, dc: CliqDc, unique: string, cursorMs: number): Promise<Read> {
   let chatId: string | null = null;
   let next: string | null = null;
   for (let page = 0; page < 5 && !chatId; page++) {

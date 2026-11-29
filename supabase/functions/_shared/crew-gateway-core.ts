@@ -18,7 +18,7 @@ export type Plan = RpcPlan | ReadPlan;
 
 export const OPS = [
   'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'log_usage',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -256,8 +256,14 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
     // the text rules, who may be tagged) and writes every attempt, allowed or refused, to the log. The gateway then posts what the database allowed.
     case 'cliq_post': return {
       fn: 'crew_cliq_post_reserve',
-      args: { p_agent: agentId, p_kind: oneOf(a, 'kind', ['tracking_followup', 'announcement'] as const), p_text: text(a, 'text', 4000), p_tag: tagList(a) },
+      args: {
+        p_agent: agentId, p_kind: oneOf(a, 'kind', ['tracking_followup', 'announcement', 'task_followup'] as const), p_text: text(a, 'text', 4000), p_tag: tagList(a),
+        p_task: uuid(a, 'task_id', false), p_step: a.step === undefined || a.step === null ? null : int(a, 'step', 1, 2, 1),
+      },
     };
+    // read-only: the last messages (at most 40, from the last 48 hours) of the channel the agent holds a standing permission for. The database decides (permission on,
+    // connection connected, 6 reads an hour, logged for the owner); the gateway then reads and cleans the messages.
+    case 'cliq_read': return { fn: 'crew_cliq_read_reserve', args: { p_agent: agentId, p_limit: int(a, 'limit', 1, 40, 20) } };
     // what one finished run used (the daemon reports it with the agent's own key): token counts and, when known, the API-equivalent cost. All bounded; never breaks a run.
     case 'log_usage': {
       const BIG = 1_000_000_000;
