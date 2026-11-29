@@ -30,6 +30,7 @@ async function hostIsPublic(host: string, resolve: NonNullable<DeliverDeps['reso
 }
 
 export async function deliver(conn: ConnectionLite, secrets: Secrets, msg: Outgoing, deps: DeliverDeps = {}): Promise<DeliverResult> {
+  if (conn.kind === 'zoho_office') return { ok: false, error: 'Zoho Sheet, Docs and Meeting is for reading and creating documents: nothing can be sent through it.' };
   const doFetch = deps.fetch ?? fetch;
   const resolve = deps.resolveDns ?? ((h, t) => Deno.resolveDns(h, t));
   let usable = secrets;

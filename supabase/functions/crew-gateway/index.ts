@@ -13,6 +13,8 @@ import { readReserve } from '../_shared/crew-post-core.ts';
 import { postTeamMessage } from '../_shared/crew-post.ts';
 import { READ_NOTE, READ_WINDOW_HOURS, readReadReserve } from '../_shared/crew-read-core.ts';
 import { readTeamChannel } from '../_shared/crew-read.ts';
+import { meetingArgs, readDocCreate, readOfficeReserve } from '../_shared/zoho-office-core.ts';
+import { createDoc, readDoc, readMeetings, readSheet } from '../_shared/zoho-office.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 const allowed = makeLimiter(90);
@@ -84,6 +86,35 @@ Deno.serve(async (req) => {
       await db.rpc('crew_cliq_read_finish', { p_read: r.read_id, p_count: got.ok ? got.messages.length : 0, p_ok: got.ok, p_error: got.ok ? null : got.error });
       if (!got.ok) return reply({ ok: false, error: `the channel could not be read: ${got.error}` }, 502);
       return reply({ ok: true, result: { channel: r.channel, window_hours: READ_WINDOW_HOURS, count: got.messages.length, messages: got.messages, note: READ_NOTE } });
+    }
+    // Zoho Office reads (sheet_read, doc_read, zoho_meetings): the database allowed it and logged it; read, clean, record the size, and say that the text is data.
+    if (p.fn === 'crew_office_read_reserve') {
+      const r = readOfficeReserve(data);
+      if (!r.allowed) return reply({ ok: false, error: r.error }, 400);
+      const got = r.kind === 'sheet' ? await readSheet(db, r.connection_id, { resource: r.resource, worksheet: typeof body.worksheet === 'string' ? body.worksheet : null, start_row: body.start_row, rows: body.rows })
+        : r.kind === 'doc' ? await readDoc(db, r.connection_id, r.resource)
+        : await readMeetings(db, r.connection_id, meetingArgs({ when: body.when, days: body.days, session_id: body.session_id }));
+      await db.rpc('crew_office_read_finish', { p_read: r.read_id, p_count: got.ok ? got.count : 0, p_ok: got.ok, p_error: got.ok ? null : got.error, p_detail: got.ok && 'detail' in got ? got.detail : null });
+      if (!got.ok) return reply({ ok: false, error: got.error }, 502);
+      return reply({ ok: true, result: got.result });
+    }
+    // Creating the Zoho Writer document the owner approved: the database re-checked the approval, then the one document is made and the proposal is marked done with its link.
+    if (p.fn === 'crew_doc_create_reserve') {
+      const r = readDocCreate(data);
+      if (!r.allowed) {
+        if (r.already) {
+          const url = typeof r.already.url === 'string' ? r.already.url : '';
+          await db.rpc('crew_report_done', { p_agent: agentId, p_proposal: body.proposal_id, p_result: { ok: true, duplicate: true, url, doc_id: r.already.doc_id ?? null, note: 'that document already existed: nothing was created again' } });
+          return reply({ ok: true, result: { created: false, duplicate: true, url } });
+        }
+        return reply({ ok: false, error: r.error }, 400);
+      }
+      const made = await createDoc(db, r.connection_id, r);
+      await db.rpc('crew_office_read_finish', { p_read: r.read_id, p_count: r.content.length, p_ok: made.ok, p_error: made.ok ? null : made.error, p_detail: r.title });
+      if (!made.ok) return reply({ ok: false, error: `the document could not be created: ${made.error}` }, 502);
+      const { error: doneErr } = await db.rpc('crew_report_done', { p_agent: agentId, p_proposal: r.proposal_id, p_result: { ok: true, url: made.url, doc_id: made.id, note: 'Zoho Writer document created' } });
+      if (doneErr) console.error('crew-gateway report_done after doc create', doneErr.code);
+      return reply({ ok: true, result: { created: true, url: made.url, doc_id: made.id } });
     }
     return reply({ ok: true, result: data });
   } catch (e) {

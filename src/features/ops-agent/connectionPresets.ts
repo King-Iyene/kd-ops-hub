@@ -8,7 +8,7 @@
 // Body variables: {{title}} {{text}} {{event}} (flag | summary | message | test) {{severity}} {{rule}} {{person}} {{sent_at}}.
 // Values are escaped for the content type (JSON string, form encoding or plain text).
 
-export type ConnectionKind = 'slack' | 'cliq' | 'discord' | 'teams' | 'gchat' | 'telegram' | 'email' | 'webhook' | 'n8n' | 'api';
+export type ConnectionKind = 'slack' | 'cliq' | 'discord' | 'teams' | 'gchat' | 'telegram' | 'email' | 'webhook' | 'n8n' | 'api' | 'zoho_office';
 export type AuthType = 'none' | 'bearer' | 'header' | 'basic' | 'query';
 export type ContentType = 'json' | 'form' | 'text';
 
@@ -103,6 +103,23 @@ export const CONNECTION_PRESETS: ConnectionPreset[] = [
       { field: 'refresh_token', label: 'Refresh token (optional)', secret: true, hint: 'Only if you already have one.' },
     ],
     sample: 'A message with a bold title, a "For Cara: @Cara" tag line, "CC: @Dan" for their manager, the details and a link to the exact item.',
+  },
+  {
+    id: 'zoho-office', name: 'Zoho Sheet, Docs and Meeting', tagline: 'Let the Crew agents read Zoho Sheets, Docs and meetings, and create a Doc you approve', kind: 'zoho_office', mode: 'api', icon: 'FileText',
+    steps: [
+      'You can reuse the API client you made for Cliq (the same Client ID and Client Secret) if the Authorized Redirect URI shown in the box at the top of this window is registered on it in the Zoho API console. Otherwise open the API console for your data center (api-console.zoho.com, .eu, .in, .com.au, .jp, .ca or .sa), choose "Add Client", pick "Server-based Applications" and paste the Homepage URL and the Authorized Redirect URI from the top of this window.',
+      'Paste the Client ID and the Client Secret below and pick your data center. The Name is only for you.',
+      'Press Save, then "Connect to Zoho". Zoho asks you to allow: ZohoSheet.dataAPI.READ (read sheets), ZohoWriter.documentEditor.ALL (read and create Writer documents) and ZohoMeeting.meeting.READ and ZohoMeeting.manageOrg.READ (read meetings and who joined). Approve it and you come back here, connected.',
+      'Press "Send test": it only checks that the Zoho sign-in works. Nothing is sent anywhere.',
+      'The agents can then read a Sheet or Doc by its WorkDrive file id or link and read meetings. They can only create a Doc after you approve it in the approval queue, and they can never change, trash or delete one.',
+    ],
+    fields: [
+      { field: 'dc', label: 'Data center', options: CLIQ_DATA_CENTERS, hint: 'The region of your Zoho account.' },
+      { field: 'client_id', label: 'Client ID', placeholder: '1000.XXXXXXXXXXXXXXXX', required: true },
+      { field: 'client_secret', label: 'Client secret', secret: true, required: true },
+      { field: 'grant_code', label: 'Grant code', secret: true, hint: 'Only if you use a Self Client in Zoho. The code works once and expires in about 10 minutes.' },
+      { field: 'refresh_token', label: 'Refresh token (optional)', secret: true, hint: 'Only if you already have one.' },
+    ],
   },
   {
     id: 'cliq', name: 'Zoho Cliq (webhook address)', tagline: 'Post with a webhook address and tag the person', kind: 'cliq', mode: 'webhook', icon: 'MessageSquare',

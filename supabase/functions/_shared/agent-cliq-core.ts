@@ -36,8 +36,8 @@ export function dcFromAccountsServer(raw: unknown): CliqDc | null {
   return m && validDc(m[1]) ? m[1] : null;
 }
 
-export function consentUrl(p: { dc: CliqDc; clientId: string; redirectUri: string; state: string }): string {
-  const q = new URLSearchParams({ scope: CLIQ_SCOPE, client_id: p.clientId, response_type: 'code', access_type: 'offline', prompt: 'consent', redirect_uri: p.redirectUri, state: p.state });
+export function consentUrl(p: { dc: CliqDc; clientId: string; redirectUri: string; state: string; scope?: string }): string {
+  const q = new URLSearchParams({ scope: p.scope ?? CLIQ_SCOPE, client_id: p.clientId, response_type: 'code', access_type: 'offline', prompt: 'consent', redirect_uri: p.redirectUri, state: p.state });
   return `https://accounts.zoho.${p.dc}/oauth/v2/auth?${q.toString()}`;
 }
 

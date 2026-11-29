@@ -18,6 +18,7 @@ import { ToolIcon, presetForConnection } from './ToolIcon';
 import { ToolPicker } from './ToolPicker';
 import { ConnectToZoho, PasteIntoZoho, ZohoChecklist } from './ZohoSetupPanels';
 import { CliqWatchCard } from './CliqWatchCard';
+import { OfficeAgents } from './OfficeAgents';
 
 
 /** The secrets a connection can hold, and how the server names them in vault_secret_names. */
@@ -101,6 +102,8 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
   const defaultFormat = MENTION_DEFAULTS[preset.kind] ?? '';
   const savedFormat = editing?.config.mention_template ?? '';
   const isCliqApi = preset.mode === 'api';
+  // Zoho Sheet, Docs and Meeting signs in like Cliq through the API but has no channel, no tagging and posts nothing
+  const isOffice = preset.kind === 'zoho_office';
   const [mentionPeople, setMentionPeople] = useState(editing?.config.mention_people ?? true);
   // Cliq can also tag the manager of the person an item is about. On unless it was turned off.
   const savedCc = editing?.config.cc_manager;
@@ -110,7 +113,7 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
   const fields = preset.fields.filter((f) => !['method', 'header_name', 'query_param', 'body_template'].includes(f.field));
   const bodyField = preset.fields.find((f) => f.field === 'body_template');
   // A new Zoho Cliq API connection starts with a sensible name so the four Zoho fields are all that is needed.
-  const [name, setName] = useState(editing?.name ?? (isCliqApi ? 'Zoho Cliq' : ''));
+  const [name, setName] = useState(editing?.name ?? (isOffice ? 'Zoho Sheet, Docs and Meeting' : isCliqApi ? 'Zoho Cliq' : ''));
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(preset.fields.map((f) => [f.field, initialValue(f, editing)])));
   const [api, setApi] = useState<ApiForm>(() => apiFormFor(preset, editing));
   const [events, setEvents] = useState<string[]>(editing?.config.events ?? [...DEFAULT_EVENTS]);
@@ -135,7 +138,7 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
   // Cliq API: the channel name must be the lowercase unique name, and there must be some way to get a refresh token (a grant code or a
   // refresh token pasted now, or one already saved).
   const channelText = (values.channel ?? '').trim();
-  const channelBad = isCliqApi && channelText !== '' && !CLIQ_CHANNEL_PATTERN.test(channelText);
+  const channelBad = isCliqApi && !isOffice && channelText !== '' && !CLIQ_CHANNEL_PATTERN.test(channelText);
   const formatBad = tags ? mentionTemplateProblem(format) : null;
   const apiBad = !!formatBad || channelBad || (isApi && (headerProblem(api.headers) !== null || (api.auth === 'header' && !api.headerName.trim()) || (api.auth === 'query' && !api.queryParam.trim()) || (api.method !== 'GET' && !api.body.trim())));
   const ready = name.trim().length > 0 && !missing && !apiBad;
@@ -168,13 +171,13 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
       input.mode = 'api';
       input.dc = (values.dc ?? '').trim() || DEFAULT_CLIQ_DC;
       input.client_id = v('client_id');
-      input.channel = channelText;
+      if (!isOffice) input.channel = channelText;
       // Secrets go out on the save call only, and only when something was typed: blank means "keep what is saved".
       input.client_secret = v('client_secret');
       // Left out entirely (not just undefined) unless typed under "Other ways to connect": the normal way is Connect to Zoho.
       if (v('grant_code')) input.grant_code = v('grant_code');
       if (v('refresh_token')) input.refresh_token = v('refresh_token');
-      input.cc_manager = ccManager;
+      if (!isOffice) input.cc_manager = ccManager;
     } else if (preset.kind === 'cliq' && ccManager !== (savedCc ?? true)) input.cc_manager = ccManager;
     if (isApi) {
       input.method = api.method;
@@ -241,8 +244,9 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
   const zohoStatus = {
     clientSaved: hasSaved('client_secret') && ((values.client_id ?? '').trim() !== '' || !!current?.config.client_id),
     authorized,
-    channelSet: channelText !== '' && !channelBad,
+    channelSet: isOffice ? null : channelText !== '' && !channelBad,
     tested: current ? (testedOk || (current.status === 'connected' && !!current.last_tested_at)) : testedOk,
+    testedLabel: isOffice ? 'Sign-in test passed' : undefined,
   };
 
   const toggleEvent = (key: string, on: boolean) => setEvents((e) => (on ? [...new Set([...e, key])] : e.filter((x) => x !== key)));
@@ -317,7 +321,8 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
           <>
             {savedId && <ZohoChecklist status={zohoStatus} />}
             <ConnectToZoho saved={!!savedId} dirty={dirty} authorized={authorized} busy={oauthStart.isPending || !zoho.ready} onConnect={connectToZoho} />
-            {savedId && <CliqWatchCard connectionId={savedId} authorized={authorized} />}
+            {isOffice && <OfficeAgents />}
+            {savedId && !isOffice && <CliqWatchCard connectionId={savedId} authorized={authorized} />}
             <details className="rounded-xl border p-3.5 text-sm" data-testid="cliq-advanced">
               <summary className="cursor-pointer text-sm font-medium">Other ways to connect (advanced)</summary>
               <div className="mt-3 space-y-4">
@@ -361,7 +366,7 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
           </section>
         )}
 
-        <section aria-label="What should it send automatically?" className="space-y-2.5 rounded-xl border p-3.5" data-testid="auto-events">
+        {!isOffice && <section aria-label="What should it send automatically?" className="space-y-2.5 rounded-xl border p-3.5" data-testid="auto-events">
           <h3 className="text-sm font-semibold">What should it send automatically?</h3>
           <ul className="space-y-2">
             {AUTO_EVENTS.map((e) => (
@@ -374,7 +379,7 @@ function Setup({ preset, editing, onBack, onClose, onSaved }: {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground" data-testid="items-by-hand">Items (tasks, time tracking, daily reports and everything else) are never sent on their own. They stay in the Inbox, and you send one with its Send button.</p>
-        </section>
+        </section>}
 
         {error && <p className="text-sm text-destructive" role="alert" data-testid="connection-error">{error}</p>}
         {note && <p className={note.tone === 'good' ? 'flex items-center gap-1.5 text-sm text-success' : 'text-sm text-destructive'} role={note.tone === 'good' ? 'status' : 'alert'} data-testid="connection-note">{note.tone === 'good' && <Check className="h-4 w-4" aria-hidden="true" />}{note.text}</p>}

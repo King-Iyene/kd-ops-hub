@@ -82,7 +82,7 @@ export function ChatThread({ firstName, thread, onSend, sending, pickup, notice,
             <p key={r.key} className="hq-eyebrow py-2 text-center" role="separator">{r.label}</p>
           ) : (
             <div key={r.key} className={cn('flex flex-col', r.mine ? 'items-end' : 'items-start', r.first && 'pt-2')}>
-              <div className={cn('max-w-[88%] px-3.5 py-2 text-sm leading-relaxed shadow-sm', r.mine ? 'hq-signal-btn rounded-2xl rounded-br-md' : 'rounded-2xl rounded-bl-md bg-muted text-foreground ring-1 ring-inset ring-border')}>
+              <div className={cn('max-w-[88%] px-3.5 py-2 text-sm leading-relaxed shadow-sm', r.mine ? 'rounded-2xl rounded-br-md bg-indigo-600 text-white' : 'rounded-2xl rounded-bl-md bg-slate-100 text-slate-900 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-white/10')}>
                 {!r.mine && r.m.kind !== 'message' && r.m.kind !== 'reply' ? <span className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide opacity-80">{r.m.kind}</span> : null}
                 <ClampedText text={r.m.body} lines={5} buttonClassName={r.mine ? 'text-current opacity-90' : undefined} />
               </div>
