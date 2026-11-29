@@ -150,6 +150,12 @@ const ZOHO_WRITE_OP = { 'drive.create': 'ZohoWorkdrive_Upload_File', 'drive.upda
 const readToolsFor = (slug) => [...DRIVE_READ_TOOLS, ...ZOHO_WD_TOOLS, ...(INFRA_SLUGS.has(slug) ? FINANCE_READ_TOOLS : []), ...(MAIL_SLUGS.has(slug) ? ZOHO_MAIL_TOOLS : [])];
 const DRIVE_WRITE_TOOL ={ 'drive.create': 'create_file', 'drive.update': 'update_file', 'drive.trash': 'trash_file' };
 
+// Weekly self-reviews and meetings never need Drive, mail or Zoho: leaving the connector tools out of those runs saves about half of a run's base cost (measured: about 38k to 20k cached tokens)
+function noConnectors(task) {
+  const r = String(task.reason ?? '');
+  return /^WEEKLY SELF-REVIEW/.test(r) || /^MEETING/.test(r);
+}
+
 let running = 0;
 const active = new Set();
 const executed = new Set();   // approved proposals this daemon already tried: it tries each ONCE so a failed report can never create a duplicate
@@ -163,7 +169,7 @@ function runTask(task) {
   log(`start ${task.slug} (${task.source}) ${String(task.reason).slice(0, 80).replace(/\s+/g, ' ')}`);
   return new Promise((resolve) => {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
-    const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', '--effort', task.role === 'cfo' ? EFFORT_CFO : EFFORT_TEAM, '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), '--settings', HOOKS_FILE], {
+    const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', '--effort', task.role === 'cfo' ? EFFORT_CFO : EFFORT_TEAM, ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), '--settings', HOOKS_FILE], {
       cwd: WORK_DIR,
       env: { ...process.env, CREW_KEY: key, CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
