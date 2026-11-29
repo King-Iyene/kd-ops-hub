@@ -13,6 +13,7 @@ import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
 import { useShortcutHint } from './store';
+import { UpdateCard } from './UpdateCard';
 import { STATUS_WORD } from './tones';
 import type { HqData } from './useHq';
 
@@ -148,16 +149,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
         <Section title="Updates" hint="Alerts, reports and reminders. Read, then say got it."
           action={data.updates.length > 1 ? <Btn tone="soft" onClick={() => actions.markUpdateRead(data.updates.map((m) => m.id))}>Got it on all {data.updates.length}</Btn> : undefined}>
           <ul className="space-y-2">
-            {data.updates.slice(0, 5).map((m) => {
-              const a = m.from_agent ? data.byId.get(m.from_agent) : undefined;
-              return (
-                <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3">
-                  {a ? <Face agent={a} size={32} paused={paused.has(a.id)} /> : null}
-                  <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="font-bold text-foreground">{a?.name.split(' ')[0]}</span><Chip tone={m.kind === 'alert' || m.kind === 'challenge' ? 'risk' : 'neutral'}>{m.kind}</Chip>{ago(m.created_at)}</p><Prose text={m.body} lines={3} className="mt-1" /></div>
-                  <Btn tone="soft" onClick={() => actions.markUpdateRead([m.id])} aria-label="Got it"><Check className="h-4 w-4" /></Btn>
-                </li>
-              );
-            })}
+            {data.updates.slice(0, 5).map((m) => <UpdateCard key={m.id} m={m} data={data} actions={actions} paused={paused} />)}
           </ul>
         </Section>
       ) : null}

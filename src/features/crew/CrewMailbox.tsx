@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Mail } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Mail } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { ago } from './helpers';
 import { useCrewSettings } from './useCrew';
 import { useHqActions } from './hq/actions';
 import { DecisionCard } from './hq/DecisionCard';
 import { resolveSelection, stepIndex } from './hq/logic';
 import { usePausedIds } from './hq/pause';
+import { QuickTell } from './hq/QuickTell';
 import { SentReceipts } from './hq/Receipts';
+import { UpdateCard } from './hq/UpdateCard';
 import { WithAgentGroup } from './hq/WithAgentGroup';
 import { RetiredGroup } from './hq/RetiredGroup';
 import { LimitBanner } from './hq/LimitsCard';
-import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows, Prose } from './hq/ui';
+import { Btn, EmptyState, ErrorState, Face, Kbd, LoadingRows } from './hq/ui';
 import { useHqAttention, useHqData } from './hq/useHq';
 import './hq/hq.css';
 
@@ -68,6 +69,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <QuickTell agents={data.agents} actions={actions} />
           <SentReceipts byId={data.byId} paused={paused} limit={2} />
           {data.error ? <ErrorState message={data.error} /> : null}
           {data.loading ? <LoadingRows rows={2} label="Loading your inbox" /> : null}
@@ -94,16 +96,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
             <section className="space-y-2">
               <div className="flex items-center justify-between"><p className="hq-eyebrow">Updates ({data.updates.length})</p>{data.updates.length > 1 ? <Btn tone="soft" className="min-h-8 px-3 py-1 text-xs" onClick={() => actions.markUpdateRead(data.updates.map((m) => m.id))}>Got it on all</Btn> : null}</div>
               <ul className="space-y-2">
-                {data.updates.slice(0, 6).map((m) => {
-                  const a = m.from_agent ? data.byId.get(m.from_agent) : undefined;
-                  return (
-                    <li key={m.id} className={cn('flex items-start gap-3 rounded-2xl border bg-card p-3', m.id === focusId ? 'border-[hsl(var(--hq-signal))]' : 'border-border')}>
-                      {a ? <Face agent={a} size={30} paused={paused.has(a.id)} /> : null}
-                      <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="font-bold text-foreground">{a?.name.split(' ')[0]}</span><Chip tone={m.kind === 'alert' || m.kind === 'challenge' ? 'risk' : 'neutral'}>{m.kind}</Chip>{ago(m.created_at)}</p><Prose text={m.body} lines={3} className="mt-1" /></div>
-                      <Btn tone="soft" aria-label="Got it" onClick={() => actions.markUpdateRead([m.id])}><Check className="h-4 w-4" /></Btn>
-                    </li>
-                  );
-                })}
+                {data.updates.slice(0, 6).map((m) => <UpdateCard key={m.id} m={m} data={data} actions={actions} paused={paused} focus={m.id === focusId} />)}
               </ul>
             </section>
           ) : null}
