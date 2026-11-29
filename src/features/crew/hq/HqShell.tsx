@@ -12,6 +12,7 @@ import { AgentsView, type AgentsSub } from './AgentsView';
 import { CommandBar, type CommandBarHandle } from './CommandBar';
 import { DecisionsView } from './DecisionsView';
 import { isView, VIEWS, type HqView, type Navigate } from './logic';
+import { LimitBanner } from './LimitsCard';
 import { MeetingsView, type MeetingsSub } from './MeetingsView';
 import { MemoryView, type MemorySub } from './MemoryView';
 import { SettingsView } from './SettingsView';
@@ -128,6 +129,7 @@ export function HqShell() {
             </div>
             <CommandBar ref={bar} agents={data.agents} decisions={data.items} messages={data.messages} actions={actions} onNavigate={navigate} onOpenAgent={openAgent} />
           </header>
+          <LimitBanner className="mb-4" onOpen={() => navigate('agents', { sub: 'usage' })} />
           <section aria-label={NAV[view].label} key={view + (sub ?? '')} className="hq-rise outline-none">{body}</section>
         </div>
       </div>
