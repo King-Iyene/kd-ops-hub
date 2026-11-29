@@ -9,7 +9,8 @@ import { usePausedIds } from './pause';
 import { AgentRunsLine } from './AgentLimits';
 import { UsageChip, UsageStrip, UsageView } from './UsageView';
 import { cn } from '@/lib/utils';
-import { Btn, Chip, EmptyState, Eyebrow, Face, HqCard, LoadingRows, StatusLine } from './ui';
+import { useDensity } from './store';
+import { Btn, Chip, DensityToggle, EmptyState, Eyebrow, Face, HqCard, LoadingRows, StatusLine } from './ui';
 import type { HqData } from './useHq';
 
 function Branch({ node, onOpen, paused, depth }: { node: OrgNode; onOpen: (a: CrewAgent) => void; paused: ReadonlySet<string>; depth: number }) {
@@ -35,6 +36,8 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
   const paused = usePausedIds();
   const runs = useLatestRuns();
   const [q, setQ] = useState('');
+  const { density, setDensity } = useDensity();
+  const compact = density === 'compact';
   const tree = useMemo(() => buildOrgTree(data.agents), [data.agents]);
   const needle = q.trim().toLowerCase();
   const shown = data.agents.filter((a) => !needle || [a.name, a.title, a.department, a.role, a.activity].some((x) => (x ?? '').toLowerCase().includes(needle)));
@@ -59,12 +62,15 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
           </ul>
         </HqCard>
         <div className="space-y-3">
-          <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the team" placeholder="Search a name, or a job like payroll, tax, hiring…" className="hq-focus h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm" />
           </div>
-          {shown.length === 0 ? <EmptyState title="No one matches">Try a different word.</EmptyState> : (
-            <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+          <DensityToggle value={density} onChange={setDensity} />
+          </div>
+          {shown.length === 0 ? <EmptyState title="No one matches" action={<Btn tone="soft" onClick={() => setQ('')}>Clear the search</Btn>} /> : (
+            <ul className={cn('grid gap-3 sm:grid-cols-2', compact ? '2xl:grid-cols-4' : '2xl:grid-cols-3')}>
               {shown.map((a) => {
                 const isPaused = paused.has(a.id);
                 const boss = data.byId.get(a.reports_to ?? '');
@@ -77,13 +83,13 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                         <Face agent={a} size={52} paused={isPaused} />
                         <span className="min-w-0 flex-1"><span className="block truncate font-bold">{a.name}</span><span className="block truncate text-xs text-muted-foreground">{a.title}</span><span className="mt-1 block"><StatusLine agent={a} paused={isPaused} /></span></span>
                       </button>
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      {!compact ? <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         <Chip>{a.department}</Chip>
                         <span>Reports to</span>{boss ? <Chip>{boss.name.split(' ')[0]}</Chip> : <Chip tone="signal">You</Chip>}
                         {leads.length ? <><span>· Leads</span>{leads.slice(0, 3).map((l) => <Chip key={l.id}>{l.name.split(' ')[0]}</Chip>)}{leads.length > 3 ? <span>+{leads.length - 3}</span> : null}</> : null}
-                      </p>
-                      <p><UsageChip agentId={a.id} /></p>
-                      <AgentRunsLine agentId={a.id} />
+                      </p> : null}
+                      {!compact ? <p><UsageChip agentId={a.id} /></p> : null}
+                      {!compact ? <AgentRunsLine agentId={a.id} /> : null}
                       <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>{last ? `Last run ${ago(last)}` : 'No runs yet'}</span>
                         <Btn tone="soft" className="min-h-8 px-3 py-1" onClick={() => onOpen(a, 'messages')}><MessageSquare className="h-3.5 w-3.5" />Message</Btn>

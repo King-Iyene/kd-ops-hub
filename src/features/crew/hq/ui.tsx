@@ -73,12 +73,14 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function EmptyState({ title, children, icon: Icon = Inbox }: { title: string; children?: ReactNode; icon?: typeof Inbox }) {
+/** Every empty state: one line of what it is, optionally one line of why, and at most one action. */
+export function EmptyState({ title, children, icon: Icon = Inbox, action }: { title: string; children?: ReactNode; icon?: typeof Inbox; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--hq-signal)/0.12)] text-[hsl(var(--hq-signal-ink))]"><Icon className="h-5 w-5" aria-hidden /></span>
       <p className="font-semibold">{title}</p>
       {children ? <p className="max-w-md text-sm text-muted-foreground">{children}</p> : null}
+      {action ? <div className="mt-1">{action}</div> : null}
     </div>
   );
 }
@@ -106,3 +108,14 @@ export function Btn({ tone = 'ghost', className, ...p }: React.ButtonHTMLAttribu
   );
 }
 
+
+/** Comfortable or compact, for lists that get long (kept in this browser). */
+export function DensityToggle({ value, onChange }: { value: 'comfortable' | 'compact'; onChange: (v: 'comfortable' | 'compact') => void }) {
+  return (
+    <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label="Density">
+      {(['comfortable', 'compact'] as const).map((d) => (
+        <button key={d} type="button" aria-pressed={value === d} onClick={() => onChange(d)} className={cn('hq-focus rounded-lg px-2.5 py-1.5 text-xs font-bold capitalize transition', value === d ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{d}</button>
+      ))}
+    </div>
+  );
+}

@@ -22,7 +22,7 @@ function Digest({ data, onOpen }: { data: HqData; onOpen: (a: CrewAgent) => void
   const kinds = digest.reduce<Record<string, number>>((m, d) => { for (const [k, v] of Object.entries(d.byKind)) m[k] = (m[k] ?? 0) + v; return m; }, {});
   if (notes.isLoading) return <LoadingRows rows={3} label="Loading what the agents learned" />;
   if (notes.error) return <ErrorState message={notes.error.message} onRetry={() => void notes.refetch()} />;
-  if (total === 0) return <EmptyState title="Nothing written down this week">Agents write a lesson after a rejection, a challenge or a failure, and after their weekly self-review. It will show here.</EmptyState>;
+  if (total === 0) return <EmptyState title="Nothing written down this week">Lessons appear after a rejection, a challenge or a failure.</EmptyState>;
   return (
     <div className="space-y-5">
       <HqCard glow className="p-5">

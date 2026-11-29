@@ -147,7 +147,7 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
           </button>
         ))}
       </div>
-      {empty ? <EmptyState title="Nothing on the board yet">Orders you give, proposals, meetings and hand-offs between agents appear here as they happen.</EmptyState> : (
+      {empty ? <EmptyState title="Nothing on the board yet" action={<Btn tone="soft" onClick={() => onNavigate('work', { sub: 'orders' })}>Give an order</Btn>}>Orders, proposals and meetings show up here.</EmptyState> : (
         <div className="grid gap-4 lg:grid-cols-4">
           {LANES.map((l) => (
             <section key={l.key} aria-label={l.label} className={cn('min-w-0 rounded-2xl bg-muted/40 p-3', only !== 'all' && only !== l.key && 'hidden lg:block')}>
