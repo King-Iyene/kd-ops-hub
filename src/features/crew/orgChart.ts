@@ -40,7 +40,8 @@ export function approveLabel(action: string): string {
   return 'Approve (go ahead)';
 }
 
-export function describeAction(action: string): string {
+export function describeAction(action: string, payload?: Record<string, unknown> | null): string {
+  if (action === 'drive.create' && payload?.provider === 'zoho_writer') return 'Create a Zoho Writer document';
   const map: Record<string, string> = {
     'record.create': 'Add a record', 'record.update': 'Change a record', 'record.soft_delete': 'Move a record to the trash',
     'app.create': 'Add to KDOps', 'app.update': 'Change in KDOps', 'app.soft_delete': 'Hide in KDOps (soft delete)',

@@ -22,11 +22,14 @@ export function zohoOAuthUrls(appUrl?: string | null): { homepageUrl: string; re
   return { homepageUrl, redirectUri: `${homepageUrl}${ZOHO_REDIRECT_PATH}` };
 }
 
+/** A Zoho connection that signs in through the API: Cliq through the API, or Zoho Sheet, Docs and Meeting. */
+export const isZohoApi = (c: Pick<AgentConnection, 'kind' | 'config'>) => (c.kind === 'cliq' && c.config.mode === 'api') || c.kind === 'zoho_office';
+
 /** A Cliq API connection is authorized once a refresh token is stored (the server names it ..._refresh). */
 export const isZohoAuthorized = (c: Pick<AgentConnection, 'vault_secret_names'> | null | undefined) => !!c && c.vault_secret_names.some((n) => n.endsWith('_refresh'));
 
 /** A Cliq API connection that was saved but not yet signed in to Zoho. */
-export const needsZohoSignIn = (c: AgentConnection) => c.kind === 'cliq' && c.config.mode === 'api' && !isZohoAuthorized(c);
+export const needsZohoSignIn = (c: AgentConnection) => isZohoApi(c) && !isZohoAuthorized(c);
 
 /** Sends the browser to Zoho's consent screen. Kept in one place so tests can replace it. */
 export const goToZoho = (url: string) => window.location.assign(url);

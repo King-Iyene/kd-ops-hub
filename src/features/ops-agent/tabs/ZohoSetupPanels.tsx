@@ -60,15 +60,15 @@ export function PasteIntoZoho({ homepageUrl, redirectUri, loading, title = 'Past
   );
 }
 
-export interface ZohoStatus { clientSaved: boolean; authorized: boolean; channelSet: boolean; tested: boolean | null }
+export interface ZohoStatus { clientSaved: boolean; authorized: boolean; channelSet: boolean | null; tested: boolean | null; testedLabel?: string }
 
 /** A short checklist so it is always clear what is done and what is left. `tested` null means it is not known, so the line is left out. */
 export function ZohoChecklist({ status }: { status: ZohoStatus }) {
   const items: { key: string; label: string; done: boolean }[] = [
     { key: 'client', label: 'Client ID and secret saved', done: status.clientSaved },
     { key: 'authorized', label: 'Connected to Zoho (authorized)', done: status.authorized },
-    { key: 'channel', label: 'Channel name set', done: status.channelSet },
-    ...(status.tested === null ? [] : [{ key: 'tested', label: 'Test message sent', done: status.tested }]),
+    ...(status.channelSet === null ? [] : [{ key: 'channel', label: 'Channel name set', done: status.channelSet }]),
+    ...(status.tested === null ? [] : [{ key: 'tested', label: status.testedLabel ?? 'Test message sent', done: status.tested }]),
   ];
   return (
     <section aria-label="Connection status" className="rounded-xl border p-3.5" data-testid="zoho-status">

@@ -11,6 +11,7 @@ const ICONS: Record<ConnectionPreset['icon'], LucideIcon> = { MessageSquare, Mai
 export function presetForConnection(c: { kind: string; config: { preset?: string; mode?: string } }): ConnectionPreset {
   // A Cliq connection that posts through the API is its own preset, even when an older save did not record which one it came from.
   if (c.kind === 'cliq' && c.config.mode === 'api') return presetById('cliq-api') ?? CONNECTION_PRESETS[0];
+  if (c.kind === 'zoho_office') return presetById('zoho-office') ?? CONNECTION_PRESETS[0];
   const byId = c.config.preset ? presetById(c.config.preset) : undefined;
   if (byId) return byId;
   const byKind = CONNECTION_PRESETS.find((p) => p.id === c.kind) ?? CONNECTION_PRESETS.find((p) => p.kind === c.kind && p.id !== 'custom');

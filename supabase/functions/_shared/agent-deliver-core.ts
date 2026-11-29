@@ -1,7 +1,7 @@
 // Ops Agent connections, pure parts: which outbound addresses are allowed, and what request each kind of
 // connection sends. No Deno APIs here, so it can be unit tested. Network access lives in agent-deliver.ts.
 
-export type ConnectionKind = 'slack' | 'cliq' | 'discord' | 'teams' | 'gchat' | 'telegram' | 'email' | 'webhook' | 'n8n' | 'api' | 'whatsapp';
+export type ConnectionKind = 'slack' | 'cliq' | 'discord' | 'teams' | 'gchat' | 'telegram' | 'email' | 'webhook' | 'n8n' | 'api' | 'whatsapp' | 'zoho_office';
 
 export interface ConnectionLite { kind: ConnectionKind; name: string; config: Record<string, unknown> }
 /** url: a webhook address. token: a bot or API token. secret / refresh / access: the Zoho Cliq API sign-in (client secret, refresh token, saved access token). */

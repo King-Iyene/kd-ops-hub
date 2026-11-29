@@ -30,7 +30,8 @@ import { ccFor, managerOf, mentionFor } from '../_shared/agent-mention.ts';
 import { validMentionTemplate } from '../_shared/agent-mention-core.ts';
 import { deliver } from '../_shared/agent-deliver.ts';
 import { buildRecordMessage, effectiveConfig } from '../_shared/tm-record-message.ts';
-import { exchangeGrantCode } from '../_shared/agent-cliq.ts';
+import { cliqAccessToken, exchangeGrantCode } from '../_shared/agent-cliq.ts';
+import { OFFICE_SCOPE } from '../_shared/zoho-office-core.ts';
 import { runCliqWatch } from '../_shared/agent-cliq-monitor.ts';
 import { consentUrl, dcFromAccountsServer, validChannel, validClientId, validDc, validRedirectUri, validZohoValue } from '../_shared/agent-cliq-core.ts';
 import { accessSaver, readConnectionSecrets, secretName } from '../_shared/agent-conn-secrets.ts';
@@ -42,7 +43,7 @@ async function sha256Hex(v: string): Promise<string> {
 }
 
 const cors = (req: Request) => ({ ...getCorsHeaders(req), 'Access-Control-Allow-Methods': 'POST, OPTIONS' });
-const KINDS: ConnectionKind[] = ['slack', 'cliq', 'discord', 'teams', 'gchat', 'telegram', 'email', 'webhook', 'n8n', 'api'];
+const KINDS: ConnectionKind[] = ['slack', 'cliq', 'discord', 'teams', 'gchat', 'telegram', 'email', 'webhook', 'n8n', 'api', 'zoho_office'];
 const SECRET_URL_KINDS: ConnectionKind[] = ['slack', 'cliq', 'discord', 'teams', 'gchat'];
 const LABELS: Record<string, string> = { slack: 'Slack incoming webhook', cliq: 'Zoho Cliq webhook', discord: 'Discord webhook', teams: 'Microsoft Teams webhook', gchat: 'Google Chat webhook' };
 // Only the summaries are sent on their own. Items (flag_*) are sent by hand from the Inbox, so they are no longer accepted here.
@@ -95,21 +96,26 @@ Deno.serve(async (req) => {
       let secretUrl: string | null = null;
       const url = (body.url ?? '').trim();
       const cliqApi = kind === 'cliq' && (body.mode === 'api' || (body.mode === undefined && existing?.config.mode === 'api'));
+      // Zoho Sheet, Docs and Meeting (kind zoho_office) signs in with Zoho exactly like Cliq through the API, but has no channel and posts nothing
+      const officeApi = kind === 'zoho_office';
       let cliqClientSecret: string | null = null;
       let cliqRefresh: string | null = null;
       let resetSignIn = false;
-      if (cliqApi) {
+      if (cliqApi || officeApi) {
         if (existing && existing.config.mode !== 'api') return jsonResponse(cors(req), { ok: false, error: 'This connection uses a webhook address. Add a new Cliq connection to use the API.' }, 400);
         const dc = body.dc ?? (existing?.config.dc as string | undefined) ?? 'com';
         if (!validDc(dc)) return jsonResponse(cors(req), { ok: false, error: 'Pick the Zoho data center that matches your Zoho account.' }, 400);
         const clientId = (body.client_id ?? (existing?.config.client_id as string | undefined) ?? '').trim();
         if (!validClientId(clientId)) return jsonResponse(cors(req), { ok: false, error: 'Paste the Client ID from the Zoho API console.' }, 400);
         const channelName = String(body.channel_name ?? body.channel ?? existing?.config.channel ?? '').trim();
-        if (!validChannel(channelName)) return jsonResponse(cors(req), { ok: false, error: 'The channel unique name must be lowercase letters, digits and underscores (find it in Cliq under Channel settings, Unique name).' }, 400);
+        if (cliqApi && !validChannel(channelName)) return jsonResponse(cors(req), { ok: false, error: 'The channel unique name must be lowercase letters, digits and underscores (find it in Cliq under Channel settings, Unique name).' }, 400);
         // A refresh token belongs to one Zoho client and data center: a different one means signing in again.
         resetSignIn = !!existing && (existing.config.client_id !== clientId || existing.config.dc !== dc);
-        config.mode = 'api'; config.dc = dc; config.client_id = clientId; config.channel = channelName;
-        config.cc_manager = body.cc_manager === undefined ? (existing?.config.cc_manager ?? true) : body.cc_manager === true;
+        config.mode = 'api'; config.dc = dc; config.client_id = clientId;
+        if (cliqApi) {
+          config.channel = channelName;
+          config.cc_manager = body.cc_manager === undefined ? (existing?.config.cc_manager ?? true) : body.cc_manager === true;
+        } else if (existing?.config.zsoid && !resetSignIn) config.zsoid = existing.config.zsoid;
         const secretIn = (body.client_secret ?? '').trim();
         const code = (body.grant_code ?? '').trim();
         const refreshIn = (body.refresh_token ?? '').trim();
@@ -230,6 +236,15 @@ Deno.serve(async (req) => {
       const conn = await load(body.id);
       if (!conn) return jsonResponse(cors(req), { ok: false, error: 'That connection no longer exists.' }, 404);
       const isTest = body.action === 'test';
+      if (conn.kind === 'zoho_office') {
+        // nothing is sent: the test only proves the Zoho sign-in works (a fresh access token is issued)
+        if (!isTest) return jsonResponse(cors(req), { ok: false, error: 'Zoho Sheet, Docs and Meeting only reads and creates documents: nothing can be sent through it.' }, 400);
+        const t = await cliqAccessToken(conn.config, await readSecrets(conn), accessSaver(db, conn), fetch);
+        const rr = t.ok ? { ok: true } : { ok: false, error: t.error };
+        await record(conn.id, rr);
+        await audit('connection.tested', conn.id, { ok: rr.ok, kind: 'zoho_office' });
+        return jsonResponse(cors(req), rr.ok ? { ok: true } : { ok: false, error: rr.error });
+      }
       const text = isTest ? 'This is a test message from the KD Ops Agent. Nothing needs doing.' : (body.text ?? '').trim();
       if (!text) return jsonResponse(cors(req), { ok: false, error: 'There is nothing to send.' }, 400);
       // "Send test and tag me": proves the tag format works before any real person is tagged.
@@ -337,7 +352,7 @@ Deno.serve(async (req) => {
 
       if (body.action === 'oauth_start') {
         const conn = await load(body.id);
-        if (!conn || conn.kind !== 'cliq' || conn.config.mode !== 'api') return jsonResponse(cors(req), { ok: false, error: 'Save the Zoho Cliq connection first.' }, 404);
+        if (!conn || (conn.kind !== 'cliq' && conn.kind !== 'zoho_office') || conn.config.mode !== 'api') return jsonResponse(cors(req), { ok: false, error: 'Save the Zoho connection first.' }, 404);
         const dc = conn.config.dc, clientId = String(conn.config.client_id ?? '');
         if (!validDc(dc) || !validClientId(clientId)) return jsonResponse(cors(req), { ok: false, error: 'The Client ID or data center is missing.' }, 400);
         if (!conn.vault_secret_names.includes(secretName(conn.id, 'secret'))) return jsonResponse(cors(req), { ok: false, error: 'Save the Client Secret first.' }, 400);
@@ -345,7 +360,7 @@ Deno.serve(async (req) => {
         const state = `${crypto.randomUUID()}${crypto.randomUUID()}`.replaceAll('-', '');
         await db.from('agent_connections').update({ config: { ...conn.config, oauth: { state_hash: await sha256Hex(state), exp: Date.now() + 10 * 60_000 } } }).eq('id', conn.id);
         await audit('connection.oauth_started', conn.id, { dc });
-        return jsonResponse(cors(req), { ok: true, url: consentUrl({ dc, clientId, redirectUri, state }) });
+        return jsonResponse(cors(req), { ok: true, url: consentUrl({ dc, clientId, redirectUri, state, scope: conn.kind === 'zoho_office' ? OFFICE_SCOPE : undefined }) });
       }
 
       const code = (body.code ?? '').trim(), state = (body.state ?? '').trim();
@@ -365,7 +380,7 @@ Deno.serve(async (req) => {
       await db.rpc('agent_secret_set', { p_name: secretName(conn.id, 'refresh'), p_value: swapped.refresh });
       await db.rpc('agent_secret_delete', { p_name: secretName(conn.id, 'access') });
       const names = new Set(conn.vault_secret_names); names.add(secretName(conn.id, 'refresh')); names.delete(secretName(conn.id, 'access'));
-      await db.from('agent_connections').update({ vault_secret_names: [...names], last_error: null }).eq('id', conn.id);
+      await db.from('agent_connections').update({ vault_secret_names: [...names], last_error: null, ...(conn.kind === 'zoho_office' ? { status: 'connected', last_tested_at: new Date().toISOString() } : {}) }).eq('id', conn.id);
       await audit('connection.oauth_connected', conn.id, { dc });
       return jsonResponse(cors(req), { ok: true, id: conn.id });
     }
