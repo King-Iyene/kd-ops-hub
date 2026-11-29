@@ -138,6 +138,12 @@ export function statusDot(status: AgentStatus): string {
 }
 
 export type AgentMode = 'desk' | 'wander' | 'owner' | 'meeting';
+
+/** How long an agent sits after coming back, and between checks while idle (seconds): short enough that the wing is alive. */
+export const SIT_SECONDS = { min: 120, spread: 180 };
+export const IDLE_CHECK_SECONDS = { min: 40, spread: 80 };
+/** How many may be away from their desks at once for a stroll or a break. A purposeful trip (to the owner or a colleague) ignores the limit. */
+export const MAX_AWAY = 3;
 export interface AgentSim {
   id: string;
   x: number; y: number; vx: number; vy: number;
@@ -152,6 +158,8 @@ export interface AgentSim {
   stuck: number;
   /** has no desk: stands at its post (the CFO) */
   stands?: boolean;
+  /** the colleague it last walked over to, and for which message: one trip per message */
+  trip?: { key: string; to: string };
 }
 
 const SPEED = 2.2; // tiles per second: unhurried
@@ -175,11 +183,15 @@ export interface AgentCtx {
   others?: { id: string; x: number; y: number }[];
   /** how many executives are away from their desks right now (so that never more than two are up at once) */
   away?: number;
+  /** why each agent has a reason to walk (see world/intents.ts): to the owner, or over to a colleague */
+  intents?: Record<string, { wantsOwner: boolean; visit?: { to: string; key: string } }>;
 }
 
 /** What an agent is doing, from its public status: the same rule for everybody. Working or thinking means staying in the chair. */
-export function modeFor(status: AgentStatus, ownerHere: boolean): AgentMode {
+export function modeFor(status: AgentStatus, ownerHere: boolean, wantsOwner = false): AgentMode {
   if (status === 'meeting') return 'meeting';
+  // something waits for the owner (a decision, a question, an update): walk up to him while he is in the office
+  if (wantsOwner && ownerHere) return 'owner';
   if ((status === 'walking' || status === 'waiting_approval') && ownerHere) return 'owner';
   if (status === 'working' || status === 'thinking' || status === 'waiting_approval') return 'desk';
   return 'wander'; // idle, walking, or not in a session right now: sits, and now and then gets up
@@ -203,7 +215,8 @@ function onWingFloor(x: number, y: number): boolean {
 
 /** Advance one agent by dt seconds. `now` is seconds; `status` is its public status. */
 export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentStatus, ctx: AgentCtx): void {
-  const mode = modeFor(status, ctx.owner !== null);
+  const intent = ctx.intents?.[a.id];
+  const mode = modeFor(status, ctx.owner !== null, !!intent?.wantsOwner);
   if (mode !== a.mode) {
     a.mode = mode;
     a.route = [];
@@ -263,10 +276,16 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     if (dHome >= 0.35) {
       // been away long enough: back to the chair for a good sit
       setRoute(a, ctx, a.home.x, a.home.y);
-      a.thinkAt = now + routeSeconds(a) + 360 + ctx.rand() * 420;
-    } else if (!isRestless(a.id) || (ctx.away ?? 0) >= 2) {
-      // most of the time they stay in the chair; and never more than two are away from their desks at once
-      a.thinkAt = now + 90 + ctx.rand() * 150;
+      a.thinkAt = now + routeSeconds(a) + SIT_SECONDS.min + ctx.rand() * SIT_SECONDS.spread;
+    } else if (visitTarget(a, intent, ctx)) {
+      // it wrote to a colleague a moment ago: over to them, a good chat, then back (always allowed, even when others are away)
+      const pal = visitTarget(a, intent, ctx)!;
+      const t = nearestOpenTile(ctx.solid, pal.x + 0.9, pal.y + 0.9, [{ x: pal.x, y: pal.y }], 3);
+      a.trip = { key: intent!.visit!.key, to: pal.id };
+      if (t) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 15 + ctx.rand() * 20; } else a.thinkAt = now + 10;
+    } else if (!isRestless(a.id) || (ctx.away ?? 0) >= MAX_AWAY) {
+      // most of the time they stay in the chair; and no more than MAX_AWAY are away from their desks at once
+      a.thinkAt = now + IDLE_CHECK_SECONDS.min + ctx.rand() * IDLE_CHECK_SECONDS.spread;
     } else if (ctx.rand() < 0.3) {
       // a coffee, some water or a snack in the lounge
       const spot = BREAK_SPOTS[Math.floor(ctx.rand() * BREAK_SPOTS.length) % BREAK_SPOTS.length];
@@ -293,6 +312,13 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     if (dHome >= 0.35) setRoute(a, ctx, a.home.x, a.home.y);
     a.thinkAt = now + 3;
   }
+}
+
+/** The colleague this agent should walk over to now: it wrote to them recently (an intent), that message has not had its trip yet, and they are in the office. */
+export function visitTarget(a: Pick<AgentSim, 'id' | 'trip'>, intent: { visit?: { to: string; key: string } } | undefined, ctx: Pick<AgentCtx, 'others'>): { id: string; x: number; y: number } | undefined {
+  const v = intent?.visit;
+  if (!v || a.trip?.key === v.key || v.to === a.id) return undefined;
+  return (ctx.others ?? []).find((o) => o.id === v.to);
 }
 
 /** About three in four of the team are the kind who get up to walk about (the rest stay at their desks all day): a fixed trait of each person, so two are usually up at once. */

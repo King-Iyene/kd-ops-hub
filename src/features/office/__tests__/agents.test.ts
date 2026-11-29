@@ -242,11 +242,11 @@ describe('who walks about', () => {
     expect(a.seated).toBe(true);
   }, 60_000);
 
-  it('never lets more than two be away at once: with two already up, a third stays seated', () => {
+  it('never lets more than three be away at once: with three already up, a fourth stays seated', () => {
     const id = restless('third');
     const a = initAgentSim(id, deskStand(4));
     let t = 0, moved = false;
-    for (let i = 0; i < 30 * 2400; i++) { t += 1 / 30; stepAgent(a, 1 / 30, t, 'idle', { solid: asolid, owner: null, meetingSpot: deskStand(4), rand: seeded(5), away: 2 }); if (a.moving) moved = true; }
+    for (let i = 0; i < 30 * 2400; i++) { t += 1 / 30; stepAgent(a, 1 / 30, t, 'idle', { solid: asolid, owner: null, meetingSpot: deskStand(4), rand: seeded(5), away: 3 }); if (a.moving) moved = true; }
     expect(moved).toBe(false);
   }, 60_000);
 });

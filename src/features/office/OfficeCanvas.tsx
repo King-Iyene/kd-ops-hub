@@ -12,6 +12,7 @@ import { drawGroundWeather, drawSky } from './world/skyfx';
 import { lightning, rainFor, seasonFor, skyState, type SeasonMode, type TimeMode } from './world/sky';
 import { ambient, soundLevel } from './ambient';
 import { drawSciFiGlow } from './world/scifi';
+import type { AgentIntent } from './world/intents';
 import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
 import { applyPetCmd, applyPetSnap, goHome, initPet, petBus, stableAuthority, type AuthorityState, petCmdFor, petRegistry, petSnap, playTick, stepPet, type PetCmd, type PetSnap, type PetState } from './world/pets';
 
@@ -24,6 +25,8 @@ interface Props {
   agents?: AgentInfo[];
   /** the viewer is the owner: agents who want him walk up to his character */
   isOwner?: boolean;
+  /** why executives walk (owner only): who has something for him, and who is off to talk to a colleague */
+  agentIntents?: Record<string, AgentIntent>;
   /** an agent's character was clicked */
   onAgentClick?: (id: string) => void;
   /** the office being shown (people announced in a different office are hidden) */
@@ -1039,7 +1042,7 @@ export function OfficeCanvas(props: Props) {
         const ordered = sortAgents(p.agents);
         const spots = meetingSpots(solid, ordered.length);
         const walk = deskWalkable(solid);
-        const ctxA = { solid: walk, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y })) };
+        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y })) };
         const seenIds = new Set<string>();
         ordered.forEach((a, i) => {
           seenIds.add(a.id);
@@ -1049,6 +1052,10 @@ export function OfficeCanvas(props: Props) {
           s.home = home;
           ctxA.meetingSpot = spots[i];
           stepAgent(s, dtA, nowS, a.status, ctxA);
+          // a small bubble while it is at the owner (!) or talking to a colleague it came to see
+          const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
+          if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 2.6) p.emotes.current.set('agent:' + a.id, { e: '❗', until: Date.now() + 1500 });
+          else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 2.6) p.emotes.current.set('agent:' + a.id, { e: '💬', until: Date.now() + 1500 });
           people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated, executive: true, name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
         for (const id of [...agentSims.keys()]) if (!seenIds.has(id)) agentSims.delete(id);
