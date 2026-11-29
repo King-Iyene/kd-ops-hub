@@ -75,7 +75,7 @@ describe('in the office', () => {
   it('an idle agent with something for the owner walks up to him, waits, then goes back to its chair when it is handled', () => {
     const owner = { x: deskStand(5).x, y: deskStand(5).y + 3 };
     const a = initAgentSim('exec-a', deskStand(0), 0);
-    const t = run(a, 90, ctx({ owner, intents: { 'exec-a': { wantsOwner: true } } }));
+    const t = run(a, 40, ctx({ owner, intents: { 'exec-a': { wantsOwner: true } } }));
     expect(a.mode).toBe('owner');
     expect(Math.hypot(a.x - owner.x, a.y - owner.y)).toBeLessThan(2.6);
     expect(a.moving).toBe(false);
