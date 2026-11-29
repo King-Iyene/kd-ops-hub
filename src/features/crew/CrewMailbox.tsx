@@ -49,8 +49,8 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="crew-hq flex w-full flex-col gap-0 p-0 sm:max-w-xl">
-        <SheetHeader className="space-y-3 border-b border-border p-4 text-left">
+      <SheetContent side="right" className="crew-hq flex w-full flex-col gap-0 border-l border-white/15 bg-background/70 p-0 backdrop-blur-2xl backdrop-saturate-150 sm:max-w-xl">
+        <SheetHeader className="space-y-3 border-b border-white/10 p-4 text-left">
           <div className="flex items-start justify-between gap-3 pr-8">
             <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>Everything your executives need from you.</SheetDescription></div>
             <Btn tone="go" onClick={() => openHq()}>Open Crew HQ<ArrowUpRight className="h-4 w-4" /></Btn>
@@ -58,7 +58,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
           <LimitBanner onOpen={() => openHq('?view=agents&sub=usage')} />
           <div className="grid grid-cols-3 gap-2 text-center">
             {([['Decisions', data.proposalsWaiting + data.ordersChallenged], ['Questions', data.questionsOpen], ['Working now', busy]] as const).map(([l, v]) => (
-              <div key={l} className="rounded-xl bg-muted/70 p-2"><p className={cn('hq-num text-xl font-bold leading-tight', v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{v}</p><p className="hq-eyebrow !text-[10px]">{l}</p></div>
+              <div key={l} className="rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-md"><p className={cn('hq-num text-xl font-bold leading-tight', v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{v}</p><p className="hq-eyebrow !text-[10px]">{l}</p></div>
             ))}
           </div>
           <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="The team">
@@ -68,12 +68,12 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
           </ul>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           <QuickTell agents={data.agents} actions={actions} />
           <SentReceipts byId={data.byId} paused={paused} limit={2} />
           {data.error ? <ErrorState message={data.error} /> : null}
           {data.loading ? <LoadingRows rows={2} label="Loading your inbox" /> : null}
-          {!data.loading && !data.error && total === 0 ? <EmptyState title="All clear">When an agent needs a decision, an answer or your eyes, it lands here with the full story and buttons.</EmptyState> : null}
+          {!data.loading && !data.error && total === 0 ? <EmptyState compact title="All clear">Decisions and answers land here.</EmptyState> : null}
 
           {item ? (
             <div className="space-y-3">

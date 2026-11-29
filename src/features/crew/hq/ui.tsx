@@ -74,7 +74,14 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 /** Every empty state: one line of what it is, optionally one line of why, and at most one action. */
-export function EmptyState({ title, children, icon: Icon = Inbox, action }: { title: string; children?: ReactNode; icon?: typeof Inbox; action?: ReactNode }) {
+export function EmptyState({ title, children, icon: Icon = Inbox, action, compact }: { title: string; children?: ReactNode; icon?: typeof Inbox; action?: ReactNode; compact?: boolean }) {
+  if (compact) {
+    return (
+      <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-sm backdrop-blur-md" title={typeof children === 'string' ? children : undefined}>
+        <Icon className="h-4 w-4 text-[hsl(var(--hq-signal-ink))]" aria-hidden /><span className="font-semibold">{title}</span><span className="truncate text-xs text-muted-foreground">{typeof children === 'string' ? children : ''}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--hq-signal)/0.12)] text-[hsl(var(--hq-signal-ink))]"><Icon className="h-5 w-5" aria-hidden /></span>
