@@ -23,23 +23,23 @@ function OwnerView({ agentId }: { agentId: string }) {
       {p ? (
         <>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Their brief</p>
-            <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed">{p.persona.length > 520 ? p.persona.slice(0, 520).trimEnd() + '…' : p.persona}</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-foreground/70">Their brief</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed">{p.persona.length > 520 ? p.persona.slice(0, 520).trimEnd() + '…' : p.persona}</p>
           </div>
-          <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px] [&>dd]:break-words">
-            <dt className="text-muted-foreground">Model</dt><dd>{MODELS[p.model] ?? p.model}</dd>
-            <dt className="text-muted-foreground">Runs a day</dt><dd>{p.max_runs_per_day == null ? 'Unlimited' : p.max_runs_per_day}</dd>
-            <dt className="text-muted-foreground">Waiting for you</dt><dd>{mine} {mine === 1 ? 'proposal' : 'proposals'}</dd>
-            <dt className="text-muted-foreground">Can propose</dt><dd>{p.allowed_actions.length} kinds of change</dd>
+          <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-[15px] font-medium [&>dd]:break-words">
+            <dt className="text-foreground/75">Model</dt><dd>{MODELS[p.model] ?? p.model}</dd>
+            <dt className="text-foreground/75">Runs a day</dt><dd>{p.max_runs_per_day == null ? 'Unlimited' : p.max_runs_per_day}</dd>
+            <dt className="text-foreground/75">Waiting for you</dt><dd>{mine} {mine === 1 ? 'proposal' : 'proposals'}</dd>
+            <dt className="text-foreground/75">Can propose</dt><dd>{p.allowed_actions.length} kinds of change</dd>
           </dl>
         </>
-      ) : <p className="text-xs text-muted-foreground">Loading their brief…</p>}
+      ) : <p className="text-xs text-foreground/75">Loading their brief…</p>}
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Recent runs</p>
-        {(runs.data ?? []).length === 0 ? <p className="mt-1 text-xs text-muted-foreground">No runs yet.</p> : (
-          <ul className="mt-1 space-y-1 text-[13px]">
+        <p className="text-xs font-bold uppercase tracking-wide text-foreground/70">Recent runs</p>
+        {(runs.data ?? []).length === 0 ? <p className="mt-1 text-xs text-foreground/75">No runs yet.</p> : (
+          <ul className="mt-1 space-y-1 text-[15px] font-medium">
             {(runs.data ?? []).slice(0, 3).map((r) => (
-              <li key={r.id} className="flex gap-2"><span className="shrink-0 text-muted-foreground">{ago(r.started_at)}</span><span className="min-w-0 break-words">{r.ok === false ? 'Failed: ' : ''}{r.summary || 'No summary'}</span></li>
+              <li key={r.id} className="flex gap-2"><span className="shrink-0 text-foreground/75">{ago(r.started_at)}</span><span className="min-w-0 break-words">{r.ok === false ? 'Failed: ' : ''}{r.summary || 'No summary'}</span></li>
             ))}
           </ul>
         )}
@@ -67,19 +67,19 @@ export function AgentProfileDialog({ agentId, isOwner, onClose, onMessage }: { a
               <AvatarFace avatar={agentAvatar(agent)} size={72} />
               <div className="min-w-0">
                 <DialogTitle className="truncate text-lg">{agent.name}</DialogTitle>
-                <DialogDescription className="truncate">{agent.title}</DialogDescription>
+                <DialogDescription className="truncate text-sm font-medium text-foreground/75">{agent.title}</DialogDescription>
                 <div className="mt-1"><StatusDot status={agent.status} /></div>
               </div>
             </div>
-            <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px] [&>dd]:break-words">
-              <dt className="text-muted-foreground">Department</dt><dd>{agent.department}</dd>
-              <dt className="text-muted-foreground">Works for</dt><dd>{agent.company}</dd>
-              <dt className="text-muted-foreground">Reports to</dt><dd>{manager ? `${manager.name} (${manager.title})` : 'The owner'}</dd>
-              {reports.length > 0 ? (<><dt className="text-muted-foreground">Manages</dt><dd>{reports.map((r) => r.name.split(' ')[0]).join(', ')}</dd></>) : null}
-              {agent.activity ? (<><dt className="text-muted-foreground">Doing now</dt><dd>{agent.activity}</dd></>) : null}
-              {agent.last_seen_at ? (<><dt className="text-muted-foreground">Last active</dt><dd>{ago(agent.last_seen_at)}</dd></>) : null}
+            <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-[15px] font-medium [&>dd]:break-words">
+              <dt className="text-foreground/75">Department</dt><dd>{agent.department}</dd>
+              <dt className="text-foreground/75">Works for</dt><dd>{agent.company}</dd>
+              <dt className="text-foreground/75">Reports to</dt><dd>{manager ? `${manager.name} (${manager.title})` : 'The owner'}</dd>
+              {reports.length > 0 ? (<><dt className="text-foreground/75">Manages</dt><dd>{reports.map((r) => r.name.split(' ')[0]).join(', ')}</dd></>) : null}
+              {agent.activity ? (<><dt className="text-foreground/75">Doing now</dt><dd>{agent.activity}</dd></>) : null}
+              {agent.last_seen_at ? (<><dt className="text-foreground/75">Last active</dt><dd>{ago(agent.last_seen_at)}</dd></>) : null}
             </dl>
-            <p className="text-xs text-muted-foreground">An AI executive. Everything {first} proposes waits for the owner to approve it.</p>
+            <p className="text-sm font-medium text-foreground/80">An AI executive. Everything {first} proposes waits for the owner to approve it.</p>
             {isOwner ? <OwnerView agentId={agent.id} /> : null}
             {isOwner ? <AgentAccountability agentId={agent.id} name={agent.name} onGone={onClose} /> : null}
             {isOwner ? (
