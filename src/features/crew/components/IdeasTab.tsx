@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ClampedText } from './ClampedText';
+import { IdeaReply } from '../hq/IdeaReply';
 import { Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,6 +53,7 @@ function IdeaCard({ idea }: { idea: CrewIdea }) {
         </div>
       ) : null}
       {idea.owner_note ? <p className="mt-2 text-xs text-muted-foreground">Your note: {idea.owner_note}</p> : null}
+      <IdeaReply idea={idea} />
       {!final ? (
         <div className="mt-3 space-y-2">
           <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="A note (a reason when you reject: the agents learn from it)" />

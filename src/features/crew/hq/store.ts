@@ -59,3 +59,11 @@ export function useDensity() {
   const setDensity = useCallback((d: Density) => densityStore.set(d), []);
   return { density, setDensity };
 }
+
+/** Ideas the owner has answered (this browser): the card says "You replied". */
+export const ideaSeenStore = makeStore<ReadonlySet<string>>('crew-ideas-replied', (raw) => new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(-300) : []), new Set(), (s) => [...s].slice(-300));
+export function useIdeaSeen() {
+  const seen = useSyncExternalStore(ideaSeenStore.subscribe, ideaSeenStore.get, ideaSeenStore.get);
+  const markSeen = useCallback((id: string) => ideaSeenStore.set(new Set([...ideaSeenStore.get(), id])), []);
+  return { seen, markSeen };
+}

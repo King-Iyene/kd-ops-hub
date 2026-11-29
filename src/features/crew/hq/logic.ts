@@ -423,3 +423,15 @@ export function splitBanner(body: string): { headline: string; rest: string } {
   if (nl < 0) return { headline: text, rest: '' };
   return { headline: text.slice(0, nl).trim(), rest: text.slice(nl + 1).trim() };
 }
+
+// ── Replying to an idea ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const ACTION_WORD = /^\s*(do|action|build|approve|go)\b/i;
+/** Does the owner's reply tell the agent to go ahead ("do this", "action it", "build it this way", "approve", "go")? */
+export const isGoAhead = (text: string) => ACTION_WORD.test(text);
+
+/** What is sent to the agent: the idea quoted, the owner's words, and for a go-ahead an explicit order to carry it out and report. */
+export function ideaReplyBody(title: string, text: string): string {
+  const t = title.replace(/\s+/g, ' ').trim();
+  const head = `About your idea "${t.length > 100 ? t.slice(0, 100) + '…' : t}": ${text.trim()}`;
+  return isGoAhead(text) ? `${head}\nThis is a go-ahead: carry it out now and report back to me when it is done.` : head;
+}
