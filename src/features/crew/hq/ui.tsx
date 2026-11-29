@@ -110,7 +110,7 @@ export function Btn({ tone = 'ghost', className, ...p }: React.ButtonHTMLAttribu
     <button
       type="button" {...p}
       className={cn('hq-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50',
-        tone === 'go' && 'hq-signal-btn shadow-sm', tone === 'soft' && 'bg-muted text-foreground hover:bg-muted/70', tone === 'ghost' && 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        tone === 'go' && 'hq-signal-btn shadow-sm disabled:!bg-muted disabled:!text-foreground/60 disabled:!opacity-100 disabled:shadow-none disabled:ring-1 disabled:ring-border', tone === 'soft' && 'bg-muted text-foreground hover:bg-muted/70', tone === 'ghost' && 'text-muted-foreground hover:bg-muted hover:text-foreground',
         tone === 'danger' && 'bg-[hsl(var(--hq-risk)/0.12)] text-[hsl(var(--hq-risk))] hover:bg-[hsl(var(--hq-risk)/0.2)]', className)}
     />
   );
