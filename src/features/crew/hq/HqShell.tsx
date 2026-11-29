@@ -131,7 +131,7 @@ export function HqShell() {
             </div>
             <CommandBar ref={bar} agents={data.agents} decisions={data.items} messages={data.messages} actions={actions} onNavigate={navigate} onOpenAgent={openAgent} />
           </header>
-          <LimitBanner className="mb-4" onOpen={() => navigate('agents', { sub: 'usage' })} />
+          <LimitBanner slim={view === 'decisions'} className={view === 'decisions' ? 'mb-3' : 'mb-4'} onOpen={() => navigate('agents', { sub: 'usage' })} />
           <section id="hq-content" tabIndex={-1} aria-label={NAV[view].label} key={view + (sub ?? '')} className="hq-rise outline-none">{body}</section>
         </div>
       </div>

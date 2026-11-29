@@ -53,7 +53,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <HqCard flat className="h-fit p-4">
+        <HqCard flat className="h-fit hq-pad">
           <Eyebrow>Who reports to whom</Eyebrow>
           <ul className="mt-3 space-y-2">
             <li><span className="inline-flex items-center gap-2 rounded-full bg-[hsl(var(--hq-signal)/0.13)] px-3 py-1.5 text-sm font-bold text-[hsl(var(--hq-signal-ink))]">You, the owner</span>
@@ -77,8 +77,8 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                 const leads = data.agents.filter((x) => x.reports_to === a.id);
                 const last = runs.byAgent.get(a.id) ?? a.last_seen_at;
                 return (
-                  <li key={a.id}>
-                    <HqCard interactive risk="none" className={`flex h-full flex-col gap-3 p-4 ${isPaused ? 'opacity-80' : ''}`}>
+                  <li key={a.id} className="min-w-0">
+                    <HqCard interactive risk="none" className={`flex h-full flex-col gap-3 hq-pad ${isPaused ? 'opacity-80' : ''}`}>
                       <button type="button" onClick={() => onOpen(a)} className="hq-focus flex min-w-0 items-center gap-3 rounded-xl text-left" aria-label={`Open ${a.name}'s profile`}>
                         <Face agent={a} size={52} paused={isPaused} />
                         <span className="min-w-0 flex-1"><span className="block truncate font-bold">{a.name}</span><span className="block truncate text-xs text-muted-foreground">{a.title}</span><span className="mt-1 block"><StatusLine agent={a} paused={isPaused} /></span></span>

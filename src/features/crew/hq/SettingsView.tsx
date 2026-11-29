@@ -12,7 +12,7 @@ function StandingPermissions({ data }: { data: HqData }) {
   const priv = useCrewPrivate();
   const paused = usePausedIds();
   return (
-    <HqCard flat className="p-4">
+    <HqCard flat className="hq-pad">
       <Eyebrow>Standing permissions</Eyebrow>
       <p className="mt-1 text-sm text-muted-foreground">What each agent may propose, always for you to approve. Nothing here lets an agent change anything on its own.</p>
       {priv.isLoading ? <div className="mt-3"><LoadingRows rows={2} /></div> : null}
@@ -37,9 +37,9 @@ function StandingPermissions({ data }: { data: HqData }) {
 
 export function SettingsView({ data }: { data: HqData }) {
   return (
-    <div className="grid gap-5 xl:grid-cols-2">
-      <div className="min-w-0 space-y-5"><CliqHub /><OfficeViewers /></div>
-      <div className="min-w-0 space-y-5"><StandingPermissions data={data} /><DaemonKeys /></div>
+    <div className="grid gap-[var(--hq-gap)] xl:grid-cols-2">
+      <div className="hq-stack min-w-0"><div className="hq-embed"><CliqHub /></div><div className="hq-embed"><OfficeViewers /></div></div>
+      <div className="hq-stack min-w-0"><StandingPermissions data={data} /><div className="hq-embed"><DaemonKeys /></div></div>
     </div>
   );
 }

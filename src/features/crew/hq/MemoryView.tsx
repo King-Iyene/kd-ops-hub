@@ -25,7 +25,7 @@ function Digest({ data, onOpen }: { data: HqData; onOpen: (a: CrewAgent) => void
   if (total === 0) return <EmptyState title="Nothing written down this week">Lessons appear after a rejection, a challenge or a failure.</EmptyState>;
   return (
     <div className="space-y-5">
-      <HqCard glow className="p-5">
+      <HqCard glow className="hq-pad-lg">
         <Eyebrow>This week</Eyebrow>
         <p className="mt-1 text-2xl font-bold tracking-tight"><span className="hq-num">{total}</span> thing{total === 1 ? '' : 's'} learned across <span className="hq-num">{digest.length}</span> agent{digest.length === 1 ? '' : 's'}</p>
         <p className="mt-2 flex flex-wrap gap-1.5">{Object.entries(kinds).map(([k, v]) => <Chip key={k} tone={KIND_TONE[k] ?? 'neutral'}>{v} {k}{v === 1 ? '' : 's'}</Chip>)}</p>
@@ -36,7 +36,7 @@ function Digest({ data, onOpen }: { data: HqData; onOpen: (a: CrewAgent) => void
           if (!a) return null;
           return (
             <li key={d.agentId}>
-              <HqCard flat className="h-full p-4">
+              <HqCard flat className="h-full hq-pad">
                 <div className="flex items-center gap-3">
                   <Face agent={a} size={40} paused={paused.has(a.id)} />
                   <div className="min-w-0 flex-1"><p className="truncate font-bold">{a.name}</p><p className="flex flex-wrap gap-1.5 pt-0.5">{Object.entries(d.byKind).map(([k, v]) => <Chip key={k} tone={KIND_TONE[k] ?? 'neutral'}>{v} {k}</Chip>)}</p></div>

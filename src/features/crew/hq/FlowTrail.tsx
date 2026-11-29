@@ -117,7 +117,7 @@ export function FlowView({ data }: { data: HqData }) {
           const to = root.to_agent ? data.byId.get(root.to_agent) : undefined;
           return (
             <li key={root.id}>
-              <HqCard flat className={cn('h-full p-4')}>
+              <HqCard flat className={cn('h-full hq-pad')}>
                 <div className="flex items-start justify-between gap-2"><Eyebrow>{ago(root.created_at)} · to {to?.name.split(' ')[0] ?? 'someone'}</Eyebrow>{flow.reachedOwner ? <Chip tone="ok">answered</Chip> : flow.waiting ? <Chip tone="warn">in progress</Chip> : <Chip>{flow.steps.length === 1 ? 'no hand-offs' : 'finished'}</Chip>}</div>
                 <FlowTrail flow={flow} byId={data.byId} className="mt-2" />
               </HqCard>

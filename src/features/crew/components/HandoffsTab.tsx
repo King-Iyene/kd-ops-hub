@@ -9,8 +9,8 @@ import { useCrewAgents, useCrewChannel } from '../useCrew';
 import { ago } from '../helpers';
 
 const KIND_TONE: Record<string, string> = {
-  question: 'bg-primary/15 text-primary', alert: 'bg-red-500/20 text-red-700 dark:text-red-300', report: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
-  challenge: 'bg-orange-500/20 text-orange-700 dark:text-orange-300', brief: 'bg-violet-500/20 text-violet-700 dark:text-violet-300', reminder: 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+  question: 'bg-primary/15 text-primary', alert: 'bg-[hsl(var(--hq-risk)/0.2)] text-[hsl(var(--hq-risk))]', report: 'bg-[hsl(var(--hq-ok)/0.2)] text-[hsl(var(--hq-ok))]',
+  challenge: 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]', brief: 'bg-[hsl(var(--hq-signal)/0.2)] text-[hsl(var(--hq-signal))]', reminder: 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]',
 };
 const WAITING_SLOW_MS = 30 * 60_000;
 
@@ -54,7 +54,7 @@ export function HandoffsTab() {
   return (
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-4">
-        {[['Hand-offs in 24 h', String(today.length), 'text-foreground'], ['Waiting for an answer', String(waiting.length), waiting.length ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'], ['Stuck over 30 min', String(slow.length), slow.length ? 'text-red-700 dark:text-red-300' : 'text-foreground'], ['Average answer time', avgMin === null ? '–' : `${avgMin} min`, 'text-foreground']].map(([label, value, tone]) => (
+        {[['Hand-offs in 24 h', String(today.length), 'text-foreground'], ['Waiting for an answer', String(waiting.length), waiting.length ? 'text-[hsl(var(--hq-warn))]' : 'text-foreground'], ['Stuck over 30 min', String(slow.length), slow.length ? 'text-[hsl(var(--hq-risk))]' : 'text-foreground'], ['Average answer time', avgMin === null ? '–' : `${avgMin} min`, 'text-foreground']].map(([label, value, tone]) => (
           <div key={label} className="rounded-lg bg-card p-3"><p className="text-[11px] text-muted-foreground">{label}</p><p className={cn('text-xl font-bold', tone)}>{value}</p></div>
         ))}
       </div>
@@ -70,7 +70,7 @@ export function HandoffsTab() {
         const open = needsAnswer(h) && !h.answeredAt;
         const age = Date.now() - new Date(h.m.created_at).getTime();
         return (
-          <div key={h.m.id} className={cn('rounded-xl border bg-card p-4', open && age > WAITING_SLOW_MS ? 'border-red-400/60' : open ? 'border-amber-400/40' : 'border-border')}>
+          <div key={h.m.id} className={cn('rounded-xl border bg-card p-4', open && age > WAITING_SLOW_MS ? 'border-[hsl(var(--hq-risk)/0.6)]' : open ? 'border-[hsl(var(--hq-warn)/0.4)]' : 'border-border')}>
             <div className="flex items-center gap-3">
               <Face a={h.from} />
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -84,8 +84,8 @@ export function HandoffsTab() {
               </div>
               {needsAnswer(h) ? (
                 h.answeredAt
-                  ? <span className="shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Answered {ago(h.answeredAt)}</span>
-                  : <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold', age > WAITING_SLOW_MS ? 'bg-red-500/20 text-red-700 dark:text-red-300' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300')}>Waiting for {h.to?.name.split(' ')[0] ?? 'them'}</span>
+                  ? <span className="shrink-0 rounded-full bg-[hsl(var(--hq-ok)/0.2)] px-2.5 py-1 text-xs font-semibold text-[hsl(var(--hq-ok))]">Answered {ago(h.answeredAt)}</span>
+                  : <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold', age > WAITING_SLOW_MS ? 'bg-[hsl(var(--hq-risk)/0.2)] text-[hsl(var(--hq-risk))]' : 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]')}>Waiting for {h.to?.name.split(' ')[0] ?? 'them'}</span>
               ) : null}
             </div>
             <ClampedText text={h.m.body} lines={5} className="mt-3" textClassName="text-[14px] leading-relaxed text-foreground" />

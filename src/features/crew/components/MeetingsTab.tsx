@@ -18,8 +18,8 @@ import { ago } from '../helpers';
 const MAX_PEOPLE = 8;
 
 const STATUS_BADGE: Record<MeetingStatus, { label: string; tone: string }> = {
-  open: { label: 'Live', tone: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' },
-  summarising: { label: 'Writing minutes', tone: 'bg-amber-500/20 text-amber-700 dark:text-amber-300' },
+  open: { label: 'Live', tone: 'bg-[hsl(var(--hq-ok)/0.2)] text-[hsl(var(--hq-ok))]' },
+  summarising: { label: 'Writing minutes', tone: 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]' },
   closed: { label: 'Closed', tone: 'bg-muted text-foreground/80' },
 };
 
@@ -27,7 +27,7 @@ function StatusBadge({ status }: { status: MeetingStatus }) {
   const b = STATUS_BADGE[status];
   return (
     <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide', b.tone)}>
-      {status === 'open' ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden /> : null}
+      {status === 'open' ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[hsl(var(--hq-ok))]" aria-hidden /> : null}
       {b.label}
     </span>
   );
@@ -82,7 +82,7 @@ function CallForm({ agents, onCalled, initialTopic = '' }: { agents: CrewAgent[]
   };
 
   return (
-    <form className="rounded-xl border border-border bg-card p-4 shadow-lg" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="rounded-xl border border-border bg-card p-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Users className="h-4 w-4 text-primary" aria-hidden />Call a meeting</h2>
       <p className="mt-1 text-xs text-muted-foreground">They discuss it on their own (two short rounds), then the chair writes the minutes. Nothing is changed in a meeting: anything they want to change comes to you as a proposal.</p>
 
@@ -101,8 +101,8 @@ function CallForm({ agents, onCalled, initialTopic = '' }: { agents: CrewAgent[]
             const on = picked.includes(a.id);
             const disabled = !on && full;
             return (
-              <label key={a.id} className={cn('flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition', on ? 'border-sky-500/60 bg-sky-500/10' : 'border-border bg-muted/60 hover:bg-muted', disabled && 'cursor-not-allowed opacity-50')}>
-                <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(a.id)} className="h-4 w-4 shrink-0 accent-sky-500" />
+              <label key={a.id} className={cn('flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition', on ? 'border-[hsl(var(--hq-signal)/0.6)] bg-[hsl(var(--hq-signal)/0.1)]' : 'border-border bg-muted/60 hover:bg-muted', disabled && 'cursor-not-allowed opacity-50')}>
+                <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(a.id)} className="h-4 w-4 shrink-0 accent-[hsl(var(--hq-signal))]" />
                 <Face agent={a} size={32} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-foreground">{a.name}</span><span className="block truncate text-xs text-primary">{a.title}</span></span>
               </label>
@@ -130,7 +130,7 @@ function MeetingList({ meetings, selectedId, onSelect }: { meetings: CrewMeeting
       {meetings.map((m) => (
         <li key={m.id}>
           <button type="button" onClick={() => onSelect(m.id)} aria-current={m.id === selectedId ? 'true' : undefined}
-            className={cn('w-full rounded-lg border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', m.id === selectedId ? 'border-sky-500/60 bg-sky-500/10' : 'border-border bg-card hover:bg-muted')}>
+            className={cn('w-full rounded-lg border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', m.id === selectedId ? 'border-[hsl(var(--hq-signal)/0.6)] bg-[hsl(var(--hq-signal)/0.1)]' : 'border-border bg-card hover:bg-muted')}>
             <span className="flex flex-wrap items-center gap-2"><StatusBadge status={m.status} /><span className="text-[11px] text-muted-foreground">{ago(m.created_at)}</span></span>
             <span className="mt-1 line-clamp-2 block text-sm font-semibold text-foreground">{m.topic}</span>
           </button>
@@ -143,8 +143,8 @@ function MeetingList({ meetings, selectedId, onSelect }: { meetings: CrewMeeting
 function Bubble({ line, agent, mine }: { line: CrewMessage; agent?: CrewAgent; mine: boolean }) {
   return (
     <li className={cn('flex gap-3', mine && 'flex-row-reverse')}>
-      {mine ? <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-foreground" aria-hidden>You</span> : <Face agent={agent} />}
-      <div className={cn('min-w-0 max-w-[85%] rounded-2xl px-3.5 py-2.5', mine ? 'rounded-tr-sm bg-sky-600/30 ring-1 ring-sky-500/40' : 'rounded-tl-sm bg-muted')}>
+      {mine ? <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--hq-signal))] text-xs font-bold text-foreground" aria-hidden>You</span> : <Face agent={agent} />}
+      <div className={cn('min-w-0 max-w-[85%] rounded-2xl px-3.5 py-2.5', mine ? 'rounded-tr-sm bg-[hsl(var(--hq-signal)/0.3)] ring-1 ring-[hsl(var(--hq-signal)/0.4)]' : 'rounded-tl-sm bg-muted')}>
         <p className="flex flex-wrap items-baseline gap-x-2 text-[11px] text-muted-foreground">
           <span className="text-sm font-bold text-foreground">{mine ? 'You' : firstName(agent)}</span>
           {!mine ? <span className="text-primary">{agent?.title ?? ''}</span> : null}
@@ -167,18 +167,18 @@ function Minutes({ meeting, byId, bySlug }: { meeting: CrewMeeting; byId: Map<st
   }, [mins]);
   if (!mins) return null;
   return (
-    <section className="rounded-xl border border-emerald-500/30 bg-card p-4" aria-label="Minutes">
-      <h3 className="flex items-center gap-2 text-base font-bold text-foreground"><CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300" aria-hidden />Minutes<span className="text-xs font-normal text-muted-foreground">by {firstName(chair)}{meeting.closed_at ? `, ${ago(meeting.closed_at)}` : ''}</span></h3>
+    <section className="rounded-xl border border-[hsl(var(--hq-ok)/0.3)] bg-card p-4" aria-label="Minutes">
+      <h3 className="flex items-center gap-2 text-base font-bold text-foreground"><CheckCircle2 className="h-4 w-4 text-[hsl(var(--hq-ok))]" aria-hidden />Minutes<span className="text-xs font-normal text-muted-foreground">by {firstName(chair)}{meeting.closed_at ? `, ${ago(meeting.closed_at)}` : ''}</span></h3>
       <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">{mins.summary}</p>
 
       {mins.decisions.length > 0 ? (
-        <div className="mt-3"><h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Decisions</h4>
+        <div className="mt-3"><h4 className="text-xs font-semibold uppercase tracking-wide text-[hsl(var(--hq-ok))]">Decisions</h4>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-foreground">{mins.decisions.map((d, i) => <li key={i}>{d}</li>)}</ul></div>
       ) : null}
 
       {mins.needs_owner.length > 0 ? (
-        <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Needs your decision</h4>
+        <div className="mt-3 rounded-lg border border-[hsl(var(--hq-warn)/0.4)] bg-[hsl(var(--hq-warn)/0.1)] p-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-[hsl(var(--hq-warn))]">Needs your decision</h4>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-foreground">{mins.needs_owner.map((d, i) => <li key={i}>{d}</li>)}</ul>
           <p className="mt-2 text-xs text-muted-foreground">If a decision means a change, the executive will put it in your To-Do tab as a proposal. Nothing is done until you approve it there.</p>
         </div>
@@ -257,7 +257,7 @@ function MeetingView({ meeting, agents }: { meeting: CrewMeeting; agents: CrewAg
 
       {meeting.status === 'open' && waiting.length > 0 ? <p className="text-sm text-foreground/80"><span className="font-semibold text-foreground">Waiting for:</span> {waiting.join(', ')}</p> : null}
       {meeting.status === 'open' && waiting.length === 0 && mem.length > 0 ? <p className="text-sm text-muted-foreground">Everyone has spoken this round. The next step starts within a minute.</p> : null}
-      {meeting.status === 'summarising' ? <p className="text-sm text-amber-700 dark:text-amber-300">Waiting for {firstName(chair)} to write the minutes.</p> : null}
+      {meeting.status === 'summarising' ? <p className="text-sm text-[hsl(var(--hq-warn))]">Waiting for {firstName(chair)} to write the minutes.</p> : null}
 
       {live ? (
         <div className="rounded-xl border border-border bg-card p-3">
@@ -301,7 +301,7 @@ export function MeetingsTab({ initialTopic }: { initialTopic?: string } = {}) {
   return (
     <div className="space-y-4 text-foreground">
       <CallForm key={initialTopic ?? ''} agents={team} onCalled={setSel} initialTopic={initialTopic} />
-      {meetings.isError ? <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-200">Meetings could not be loaded: {meetings.error.message}</p> : null}
+      {meetings.isError ? <p role="alert" className="rounded-lg border border-[hsl(var(--hq-risk)/0.4)] bg-[hsl(var(--hq-risk)/0.1)] p-3 text-sm text-[hsl(var(--hq-risk))]">Meetings could not be loaded: {meetings.error.message}</p> : null}
       {!meetings.isLoading && !meetings.isError && list.length === 0 ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No meetings yet. Call one above.</p> : null}
       {list.length > 0 ? (
         <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">

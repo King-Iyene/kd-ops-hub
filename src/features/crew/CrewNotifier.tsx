@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { AvatarFace } from '@/features/office/AvatarFace';
 import { agentAvatar } from '@/features/office/world/agents';
 import { ClampedText } from './components/ClampedText';
+import './hq/hq.css';
 import { splitBanner } from './hq/logic';
 import { cdb, type CrewAgent } from './crewDb';
 import { useCrewAgents, useCrewAttention } from './useCrew';
@@ -40,21 +41,21 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
   const { headline, rest } = splitBanner(b.body);
   const overflowing = open || headline.length > 110 || rest.length > 0;
   return (
-    <div className="pointer-events-auto overflow-hidden rounded-2xl border-2 border-sky-400 bg-slate-900 text-white shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
+    <div className="crew-hq pointer-events-auto overflow-hidden rounded-2xl border-2 border-[hsl(var(--hq-signal))] bg-card text-card-foreground shadow-[0_20px_60px_-12px_rgba(0,0,0,0.45)]">
       <div className="flex gap-4 p-4">
         {b.agent ? <AvatarFace avatar={agentAvatar(b.agent)} size={56} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline gap-2"><span className="text-base font-bold text-white">{b.who}</span><span className="truncate text-sm text-sky-300">{b.title}</span><span className="ml-auto shrink-0 rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[11px] uppercase text-sky-200">{b.kind}</span></p>
-          <p className={open ? 'mt-1 whitespace-pre-wrap text-base font-bold leading-snug text-white [overflow-wrap:anywhere]' : 'mt-1 line-clamp-2 text-base font-bold leading-snug text-white [overflow-wrap:anywhere]'}>{headline}</p>
-          {rest ? <ClampedText text={rest} lines={3} expanded={open} onToggle={() => setOpen(!open)} className="mt-1" textClassName="text-sm leading-relaxed text-slate-200" buttonClassName="text-sky-300" /> : null}
-          {!rest && overflowing ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:underline">{open ? <><ChevronUp className="h-3 w-3" aria-hidden />Show less</> : <><ChevronDown className="h-3 w-3" aria-hidden />Show more</>}</button> : null}
-          {b.more > 0 ? <p className="mt-1 text-xs text-slate-400">and {b.more} more message{b.more > 1 ? 's' : ''}</p> : null}
+          <p className="flex items-baseline gap-2"><span className="text-base font-bold text-foreground">{b.who}</span><span className="truncate text-sm text-[hsl(var(--hq-signal-ink))]">{b.title}</span><span className="ml-auto shrink-0 rounded-full bg-[hsl(var(--hq-signal)/0.14)] px-1.5 py-0.5 text-[11px] uppercase text-[hsl(var(--hq-signal-ink))]">{b.kind}</span></p>
+          <p className={open ? 'mt-1 whitespace-pre-wrap text-base font-bold leading-snug text-foreground [overflow-wrap:anywhere]' : 'mt-1 line-clamp-2 text-base font-bold leading-snug text-foreground [overflow-wrap:anywhere]'}>{headline}</p>
+          {rest ? <ClampedText text={rest} lines={3} expanded={open} onToggle={() => setOpen(!open)} className="mt-1" textClassName="text-sm leading-relaxed text-foreground/90" buttonClassName="text-[hsl(var(--hq-signal-ink))]" /> : null}
+          {!rest && overflowing ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[hsl(var(--hq-signal-ink))] hover:underline">{open ? <><ChevronUp className="h-3 w-3" aria-hidden />Show less</> : <><ChevronDown className="h-3 w-3" aria-hidden />Show more</>}</button> : null}
+          {b.more > 0 ? <p className="mt-1 text-xs text-muted-foreground">and {b.more} more message{b.more > 1 ? 's' : ''}</p> : null}
         </div>
-        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded text-slate-400 hover:bg-slate-700"><X className="mx-auto h-4 w-4" /></button>
+        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded text-muted-foreground hover:bg-background"><X className="mx-auto h-4 w-4" /></button>
       </div>
-      <div className="flex gap-2 border-t border-slate-700 bg-slate-800 px-4 py-2.5">
-        <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="rounded-md bg-sky-500 px-4 py-2 text-sm font-bold text-white hover:bg-sky-400">Open and reply</button>
-        <button type="button" onClick={onDismiss} className="rounded-md px-4 py-2 text-sm text-slate-300 hover:bg-slate-700">Dismiss</button>
+      <div className="flex gap-2 border-t border-border bg-muted px-4 py-2.5">
+        <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="hq-signal-btn rounded-md px-4 py-2 text-sm font-bold">Open and reply</button>
+        <button type="button" onClick={onDismiss} className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:bg-background">Dismiss</button>
       </div>
     </div>
   );

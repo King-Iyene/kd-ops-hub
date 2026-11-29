@@ -12,6 +12,11 @@
   --hq-risk: 348 80% 40%;
   --hq-idle: 215 14% 40%;
   --hq-meet: 312 62% 37%;
+  /* spacing on a 4 px grid, and the two radii: every card, section and embedded card takes its padding and corners from these */
+  --hq-s1: 4px; --hq-s2: 8px; --hq-s3: 12px; --hq-s4: 16px; --hq-s5: 24px; --hq-s6: 32px;
+  --hq-pad-sm: var(--hq-s3); --hq-pad: var(--hq-s4); --hq-pad-lg: 20px; --hq-pad-xl: var(--hq-s5);
+  --hq-radius: 16px; --hq-radius-sm: 12px;
+  --hq-gap: var(--hq-s4);
 }
 html.dark .crew-hq {
   --hq-signal: 252 94% 74%;
@@ -36,7 +41,7 @@ html.dark .crew-hq {
 
 /* a card with a coloured spine on its left edge and a faint signal glow in the corner */
 .hq-card {
-  position: relative; border: 1px solid hsl(var(--border)); border-radius: 1rem; background: hsl(var(--card)); color: hsl(var(--card-foreground));
+  position: relative; border: 1px solid hsl(var(--border)); border-radius: var(--hq-radius); background: hsl(var(--card)); color: hsl(var(--card-foreground));
   box-shadow: 0 1px 0 hsl(var(--foreground) / 0.03), 0 8px 24px -16px hsl(var(--foreground) / 0.25);
   --spine: var(--hq-signal);
 }
@@ -119,3 +124,22 @@ html.dark .hq-skip { color: hsl(252 60% 12%); }
 
 /* compact density: tighter cards for long lists */
 .hq-compact .hq-card { border-radius: 0.75rem; }
+
+/* padding steps (a bigger step on wider screens) */
+.hq-pad-sm { padding: var(--hq-pad-sm); }
+.hq-pad { padding: var(--hq-pad); }
+.hq-pad-lg { padding: var(--hq-pad); }
+.hq-pad-xl { padding: var(--hq-pad-lg); }
+@media (min-width: 768px) { .hq-pad-lg { padding: var(--hq-pad-lg); } .hq-pad-xl { padding: var(--hq-pad-xl); } }
+.hq-stack > * + * { margin-top: var(--hq-gap); }
+
+/* an older card dropped into HQ takes the shared corners and padding, so it sits in the same rhythm as the new ones */
+.hq-embed > * { border-radius: var(--hq-radius) !important; padding: var(--hq-pad) !important; background: hsl(var(--card)); border-color: hsl(var(--border)); box-shadow: 0 1px 0 hsl(var(--foreground) / 0.03); }
+
+/* a decided card slides out (the next one is already in place underneath) */
+.hq-exit { position: absolute; inset: 0 0 auto 0; z-index: 5; pointer-events: none; animation: hq-exit 180ms cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes hq-exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(28px); } }
+
+/* the buttons of a big decision stay in reach while its text scrolls (above the two bottom bars on a phone) */
+.hq-actionbar { position: sticky; bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); z-index: 10; margin-left: calc(var(--hq-s3) * -1); margin-right: calc(var(--hq-s3) * -1); margin-bottom: calc(var(--hq-s3) * -1); padding: var(--hq-s3); border-top: 1px solid hsl(var(--border)); border-radius: 0 0 var(--hq-radius) var(--hq-radius); background: hsl(var(--card) / 0.96); backdrop-filter: blur(6px); }
+@media (min-width: 768px) { .hq-actionbar { bottom: 0; } }
