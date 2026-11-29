@@ -11,10 +11,12 @@
 export type PostKind = 'tracking_followup' | 'announcement' | 'task_followup';
 export const POST_KINDS: readonly PostKind[] = ['tracking_followup', 'announcement', 'task_followup'];
 
-export const POST_LOOK: Record<PostKind, { emoji: string; label: string }> = {
+export const POST_LOOK: Record<PostKind | 'test', { emoji: string; label: string }> = {
   tracking_followup: { emoji: '📋', label: 'Operations follow-up' },
   announcement: { emoji: '📢', label: 'Announcement' },
   task_followup: { emoji: '📌', label: 'Task follow-up' },
+  // the owner's "Send a test post" button (crew_cliq_test_reserve): never a kind an agent can ask for
+  test: { emoji: '🧪', label: 'Test post' },
 };
 
 export const POST_FOOTER = '_Crew · KD Ops_';
@@ -46,7 +48,7 @@ export interface TeamPost {
 
 /** The headline (the sender wraps it in bold) and the body of the post. */
 export function formatTeamPost(p: TeamPost): { title: string; text: string } {
-  const look = POST_LOOK[(POST_KINDS as readonly string[]).includes(p.kind) ? (p.kind as PostKind) : 'announcement'];
+  const look = POST_LOOK[p.kind === 'test' ? 'test' : (POST_KINDS as readonly string[]).includes(p.kind) ? (p.kind as PostKind) : 'announcement'];
   let words = cleanTeamText(p.text);
   // A task follow-up must reach the people the database chose: any that the words do not name are named on a line of their own.
   if (p.kind === 'task_followup') {
