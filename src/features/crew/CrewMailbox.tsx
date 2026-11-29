@@ -12,6 +12,7 @@ import { resolveSelection, stepIndex } from './hq/logic';
 import { usePausedIds } from './hq/pause';
 import { SentReceipts } from './hq/Receipts';
 import { WithAgentGroup } from './hq/WithAgentGroup';
+import { RetiredGroup } from './hq/RetiredGroup';
 import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows, Prose } from './hq/ui';
 import { useHqAttention, useHqData } from './hq/useHq';
 import './hq/hq.css';
@@ -85,6 +86,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
           ) : null}
 
           <WithAgentGroup data={data} actions={actions} paused={paused} />
+          <RetiredGroup data={data} actions={actions} />
 
           {data.updates.length ? (
             <section className="space-y-2">

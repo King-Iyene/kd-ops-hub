@@ -9,7 +9,8 @@ import { ago } from '../helpers';
 import { AppChangeOrFallback } from '../components/AppChangeView';
 import type { HqActions } from './actions';
 import { useHotkeys } from './hotkeys';
-import { actionLabel, approveText, changeView, needsConfirm, nextStep, questionLabel, tomorrowAt8, type ChallengeState, type DecisionItem, type QuestionState } from './logic';
+import { LeftChips } from './RetiredGroup';
+import { actionLabel, approveText, changeView, needsConfirm, nextStep, questionLabel, successorOf, tomorrowAt8, type ChallengeState, type DecisionItem, type QuestionState } from './logic';
 import { riskTone } from './tones';
 import { Btn, Chip, Eyebrow, Face, HqCard, Kbd, Prose } from './ui';
 
@@ -19,13 +20,13 @@ const str = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
 interface Common { byId: Map<string, CrewAgent>; actions: HqActions; paused: ReadonlySet<string>; compact?: boolean; /** this card owns the single-key shortcuts */ hotkeys?: boolean; stateOf: (q: CrewMessage) => QuestionState; challengeOf?: (p: CrewProposal) => ChallengeState; onOpen?: () => void }
 
-function Who({ agent, paused, chips, at }: { agent?: CrewAgent; paused: boolean; chips: React.ReactNode; at: string }) {
+function Who({ agent, paused, chips, at, byId }: { agent?: CrewAgent; paused: boolean; chips: React.ReactNode; at: string; byId: Map<string, CrewAgent> }) {
   return (
     <div className="flex items-center gap-3">
       {agent ? <Face agent={agent} size={compactSize} paused={paused} /> : <span className="h-12 w-12 shrink-0 rounded-full bg-muted" aria-hidden />}
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-base font-bold">{agent?.name.split(' ')[0] ?? 'An executive'}</span><span className="min-w-0 truncate text-xs text-muted-foreground">{agent?.title ?? ''}</span></p>
-        <p className="mt-1 flex flex-wrap items-center gap-1.5">{chips}<span className="text-xs text-muted-foreground">{ago(at)}</span></p>
+        <p className="mt-1 flex flex-wrap items-center gap-1.5">{chips}<LeftChips agent={agent} successor={successorOf(agent, byId) as CrewAgent | undefined} /><span className="text-xs text-muted-foreground">{ago(at)}</span></p>
       </div>
     </div>
   );
@@ -95,7 +96,7 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
   const label = hire ? 'Hire' : approveText(p.action);
   return (
     <HqCard risk={p.risk} glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
-      <Who agent={agent} paused={!!agent && paused.has(agent.id)} at={p.created_at}
+      <Who agent={agent} byId={byId} paused={!!agent && paused.has(agent.id)} at={p.created_at}
         chips={<><Chip tone={hire ? 'meet' : 'signal'}>{hire ? 'Hiring candidate' : retire ? 'Letting someone go' : 'Needs your approval'}</Chip><Chip>{actionLabel(p.action)}</Chip><Chip tone={riskTone(p.risk)}>{p.risk} risk</Chip>{p.remind_count > 0 ? <Chip tone="warn">reminded {p.remind_count}×</Chip> : null}</>} />
       {answered ? (
         <div role="status" className="mt-3 rounded-xl border border-[hsl(var(--hq-signal)/0.35)] bg-[hsl(var(--hq-signal)/0.09)] p-3">
@@ -169,7 +170,7 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
 }
 
 // ── a question ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function QuestionBody({ m, agent, actions, paused, compact, hotkeys, stateOf }: { m: CrewMessage; agent?: CrewAgent } & Common) {
+function QuestionBody({ m, agent, byId, actions, paused, compact, hotkeys, stateOf }: { m: CrewMessage; agent?: CrewAgent } & Common) {
   const [mode, setMode] = useState<null | 'answer' | 'snooze'>(null);
   const state = stateOf(m);
   const who = agent?.name.split(' ')[0] ?? 'They';
@@ -178,7 +179,7 @@ function QuestionBody({ m, agent, actions, paused, compact, hotkeys, stateOf }: 
   useHotkeys({ a: () => setMode('answer'), c: () => setMode('answer'), r: () => actions.dismissQuestion(m), s: () => toggle('snooze'), escape: () => setMode(null) }, !!hotkeys);
   return (
     <HqCard risk="none" glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
-      <Who agent={agent} paused={isPaused} at={m.created_at} chips={<><Chip tone="signal">Question for you</Chip><Chip tone={state.state === 'open' ? 'warn' : 'ok'}>{questionLabel(state, ago)}</Chip></>} />
+      <Who agent={agent} byId={byId} paused={isPaused} at={m.created_at} chips={<><Chip tone="signal">Question for you</Chip><Chip tone={state.state === 'open' ? 'warn' : 'ok'}>{questionLabel(state, ago)}</Chip></>} />
       <Prose text={m.body} lines={compact ? 4 : 10} className={cn('mt-3', !compact && '[&_p]:text-base')} />
       {isPaused ? <p className="mt-2 text-xs text-muted-foreground">{who} is paused: an answer waits and is read when they are resumed.</p> : null}
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick answers">
@@ -196,12 +197,12 @@ function QuestionBody({ m, agent, actions, paused, compact, hotkeys, stateOf }: 
 }
 
 // ── a challenged order ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function OrderBody({ o, agent, actions, paused, compact }: { o: CrewOrder; agent?: CrewAgent } & Common) {
+function OrderBody({ o, agent, byId, actions, paused, compact }: { o: CrewOrder; agent?: CrewAgent } & Common) {
   const [note, setNote] = useState('');
   const who = agent?.name.split(' ')[0] ?? 'They';
   return (
     <HqCard risk="high" glow={!compact} className={cn('p-4 md:p-5', !compact && 'hq-rise')} data-testid="decision-card">
-      <Who agent={agent} paused={!!agent && paused.has(agent.id)} at={o.responded_at ?? o.created_at} chips={<><Chip tone="risk">Order challenged</Chip></>} />
+      <Who agent={agent} byId={byId} paused={!!agent && paused.has(agent.id)} at={o.responded_at ?? o.created_at} chips={<><Chip tone="risk">Order challenged</Chip></>} />
       <div className="mt-3"><Eyebrow>Your order</Eyebrow><Prose text={o.text} lines={3} className="mt-1" /></div>
       <div className="mt-3 rounded-xl bg-[hsl(var(--hq-risk)/0.08)] p-3"><Eyebrow>{who} pushes back</Eyebrow><Prose text={o.challenge ?? ''} lines={compact ? 3 : 8} className="mt-1" /></div>
       <Textarea aria-label="Your answer" className="mt-3 bg-background" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Your answer (optional). They write the outcome down and learn from it." />
@@ -232,7 +233,7 @@ export function DecisionRow({ item, byId, selected, onSelect }: { item: Decision
       {agent ? <Face agent={agent} size={32} /> : <span className="h-10 w-10 shrink-0 rounded-full bg-muted" aria-hidden />}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere]">{title}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{agent?.name.split(' ')[0]} · {ago(item.at)}{chip}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{agent?.name.split(' ')[0]} · {ago(item.at)}{chip}{agent && !agent.active ? <Chip>Left the team</Chip> : null}</span>
       </span>
       <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>

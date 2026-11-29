@@ -10,6 +10,8 @@ import { agentAvatar } from '@/features/office/world/agents';
 import { ChannelTab } from '@/features/crew/components/ChannelTab';
 import { ago } from '@/features/crew/helpers';
 import { useCrewAgents, useCrewInbox, useMarkRead, useSay } from '@/features/crew/useCrew';
+import { useCrewAllAgents } from '@/features/crew/hq/hooks';
+import { successorAnswer, successorOf } from '@/features/crew/hq/logic';
 
 /**
  * The Mailbox: where every communication with your executives lives. Inbox is what they send to you (open one on the right, read it in full and
@@ -19,6 +21,7 @@ import { useCrewAgents, useCrewInbox, useMarkRead, useSay } from '@/features/cre
 export default function Mailbox() {
   const { toast } = useToast();
   const agents = useCrewAgents();
+  const allAgents = useCrewAllAgents();
   const inbox = useCrewInbox(true);
   const markRead = useMarkRead();
   const say = useSay();
@@ -26,7 +29,8 @@ export default function Mailbox() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [reply, setReply] = useState('');
 
-  const byId = useMemo(() => new Map((agents.data ?? []).map((a) => [a.id, a])), [agents.data]);
+  // everyone, including people who have left, so an old message still shows who it was from
+  const byId = useMemo(() => new Map([...(allAgents.data ?? []), ...(agents.data ?? [])].map((a) => [a.id, a])), [allAgents.data, agents.data]);
   const mail = useMemo(() => (inbox.data ?? []).filter((m) => m.to_owner && m.from_agent).sort((a, b) => b.created_at.localeCompare(a.created_at)), [inbox.data]);
   const current = mail.find((m) => m.id === openId) ?? mail[0] ?? null;
   const unread = mail.filter((m) => !m.read_at).length;
@@ -37,10 +41,16 @@ export default function Mailbox() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id]);
 
+  // someone who has left cannot be written to (the database refuses it): the reply goes to whoever took over, with the old message quoted
+  const left = !!from && !from.active;
+  const successor = left ? (successorOf(from, byId) as typeof from | undefined) : undefined;
   const send = () => {
     if (!current?.from_agent || !reply.trim()) return;
-    say.mutate({ agentId: current.from_agent, body: reply.trim() }, {
-      onSuccess: () => { setReply(''); toast({ title: 'Sent', description: first(current.from_agent) + ' will read it and answer.' }); },
+    if (left && !successor) { toast({ title: 'That person has left the team', description: 'Nobody has taken over their work, so there is nobody to send this to.', variant: 'destructive' }); return; }
+    const target = successor?.id ?? current.from_agent;
+    const body = successor && from ? successorAnswer(from.name, current.body, reply) : reply.trim();
+    say.mutate({ agentId: target, body }, {
+      onSuccess: () => { setReply(''); toast({ title: 'Sent', description: (successor ? successor.name.split(' ')[0] : first(current.from_agent)) + ' will read it and answer.' }); },
       onError: (e) => toast({ title: 'Not sent', description: e.message, variant: 'destructive' }),
     });
   };
@@ -85,17 +95,17 @@ export default function Mailbox() {
                   <div className="mb-4 flex items-center gap-4">
                     {from ? <AvatarFace avatar={agentAvatar(from)} size={64} /> : null}
                     <div className="min-w-0">
-                      <p className="text-lg font-bold">{from?.name ?? 'An executive'}</p>
+                      <p className="text-lg font-bold">{from?.name ?? 'Someone who has left the team'}{left ? <span className="ml-2 rounded-full bg-muted px-2 py-0.5 align-middle text-xs font-semibold text-muted-foreground">Left the team{successor ? `, now handled by ${successor.name.split(' ')[0]}` : ''}</span> : null}</p>
                       <p className="text-sm text-muted-foreground">{from?.title} · {current.kind.toUpperCase()} · {ago(current.created_at)}</p>
                     </div>
                   </div>
                   <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{current.body}</p>
                 </div>
                 <div className="border-t p-4">
-                  <Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder={`Reply to ${first(current.from_agent)}…`} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); }} />
+                  <Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder={left ? (successor ? `Your reply goes to ${successor.name.split(' ')[0]}, who took over…` : 'This person has left and nobody took over their work') : `Reply to ${first(current.from_agent)}…`} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); }} />
                   <div className="mt-2 flex items-center gap-2">
-                    <Button size="sm" onClick={send} disabled={!reply.trim() || say.isPending}><Send className="mr-1 h-4 w-4" />Send</Button>
-                    <span className="text-xs text-muted-foreground">Ctrl+Enter sends. {first(current.from_agent)} is woken to read it.</span>
+                    <Button size="sm" onClick={send} disabled={!reply.trim() || say.isPending || (left && !successor)}><Send className="mr-1 h-4 w-4" />{successor ? `Send to ${successor.name.split(' ')[0]}` : 'Send'}</Button>
+                    <span className="text-xs text-muted-foreground">Ctrl+Enter sends. {successor ? successor.name.split(' ')[0] : first(current.from_agent)} is woken to read it.</span>
                   </div>
                 </div>
               </>

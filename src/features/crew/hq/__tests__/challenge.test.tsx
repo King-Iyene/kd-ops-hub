@@ -91,7 +91,7 @@ vi.mock('../../useCrew', () => {
   };
 });
 vi.mock('../../components/PauseToggle', () => ({ usePausedAgents: () => ({ data: [] }), PauseToggle: () => null }));
-vi.mock('../hooks', () => ({ useWakeQueue: () => ({ data: [{ id: 'w', agent_id: 'a2', status: 'pending', created_at: new Date().toISOString(), fired_at: null, error: null }] }) }));
+vi.mock('../hooks', () => ({ useCrewAllAgents: () => ({ data: team }), useWakeQueue: () => ({ data: [{ id: 'w', agent_id: 'a2', status: 'pending', created_at: new Date().toISOString(), fired_at: null, error: null }] }) }));
 vi.mock('@/features/office/AvatarFace', () => ({ AvatarFace: () => null }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('../../components/ApprovalsTab', () => ({ ApprovalsTab: () => null }));
@@ -134,5 +134,16 @@ describe('challenged proposals on screen', () => {
     expect(screen.getByText('Margaret answered your challenge')).toBeTruthy();
     expect(screen.getByText('Salaries are due on the 25th.')).toBeTruthy();
     expect(screen.queryByText(/Waiting for Margaret/)).toBeNull();
+  });
+});
+
+describe('challenges together with people who left the team', () => {
+  it('both are kept out of the stack: a question from someone who left, and a proposal that is with the agent', () => {
+    const p = proposal('p1');
+    const p3 = proposal('p3', 'a1', 100);
+    const oldQuestion = msg({ id: 'old', from_agent: 'gone', to_owner: true, kind: 'question', body: 'Old?', created_at: at(500) });
+    const built = buildDecisions({ activeIds: new Set(['a1', 'a2']), proposals: [p, p3], messages: [oldQuestion, challengeMsg(p, 'Why?', 30)], orders: [], dismissed: new Set(), snoozed: {}, now: NOW });
+    expect(built.items.map((i) => i.id)).toEqual(['p3']);
+    expect(built.withAgent.map((w) => w.proposal.id)).toEqual(['p1']);
   });
 });

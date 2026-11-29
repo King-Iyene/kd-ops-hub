@@ -112,6 +112,8 @@ const ORDER_RANK = 1;
 const QUESTION_RANK = 3;
 
 export interface BuildInput {
+  /** Ids of the agents on the team now. A question from anyone else (someone who left) does not wait for the owner. Omit while the team is still loading. */
+  activeIds?: ReadonlySet<string>;
   proposals: CrewProposal[];
   messages: CrewMessage[];
   orders: CrewOrder[];
@@ -130,7 +132,7 @@ export function buildDecisions(i: BuildInput): { items: DecisionItem[]; snoozedC
     if (c.state === 'with_agent') { withAgent.push({ proposal: p, challenge: c.challenge }); continue; }   // asked the agent: not waiting for the owner
     all.push({ kind: 'proposal', id: p.id, at: p.created_at, rank: proposalRank(p.risk), proposal: p });
   }
-  for (const m of i.messages) if (isQuestion(m) && questionState(m, i.messages, i.dismissed).state === 'open') all.push({ kind: 'question', id: m.id, at: m.created_at, rank: QUESTION_RANK, message: m });
+  for (const m of i.messages) if (isQuestion(m) && (!i.activeIds || i.activeIds.has(m.from_agent!)) && questionState(m, i.messages, i.dismissed).state === 'open') all.push({ kind: 'question', id: m.id, at: m.created_at, rank: QUESTION_RANK, message: m });
   for (const o of i.orders) if (o.status === 'challenged') all.push({ kind: 'order', id: o.id, at: o.responded_at ?? o.created_at, rank: ORDER_RANK, order: o });
   const asleep = (id: string) => (i.snoozed[id] ?? 0) > i.now;
   const items = all.filter((x) => i.includeSnoozed || !asleep(x.id)).sort((a, b) => a.rank - b.rank || ms(a.at) - ms(b.at));
@@ -382,3 +384,34 @@ export function challengeState(p: Pick<CrewProposal, 'summary' | 'agent_id' | 'c
 
 /** The owner's own words, without the prefix. */
 export const challengeText = (c: CrewMessage, summary: string) => c.body.slice(challengePrefix(summary).length).trim();
+// ── People who left the team ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Who took over when the merged agents left (used when the database has no successor_id yet). */
+export const SUCCESSOR_SLUG: Record<string, string> = { fpa: 'controller', revenue: 'controller', payroll: 'controller', treasury: 'controller', tasks_head: 'people_head', product_head: 'people_head', compliance_head: 'finance_head' };
+
+type Person = Pick<CrewAgent, 'id' | 'slug' | 'active'> & { successor_id?: string | null };
+
+/** The active colleague who now handles a retired agent's work: the recorded successor (following a chain of departures), else the known merge. */
+export function successorOf(agent: Person | undefined, all: ReadonlyMap<string, Person>): Person | undefined {
+  if (!agent || agent.active) return undefined;
+  let cur: Person | undefined = agent;
+  const seen = new Set<string>();
+  for (let i = 0; i < 6 && cur && !cur.active && !seen.has(cur.id); i++) {
+    seen.add(cur.id);
+    const slug: string | undefined = SUCCESSOR_SLUG[cur.slug];
+    cur = (cur.successor_id ? all.get(cur.successor_id) : undefined) ?? (slug ? [...all.values()].find((a) => a.slug === slug) : undefined);
+  }
+  return cur && cur.active ? cur : undefined;
+}
+
+/** Messages to the owner from agents who have left: questions still open, and anything unread. They are history, not something waiting on him. */
+export function retiredMail(messages: CrewMessage[], activeIds: ReadonlySet<string>, dismissed: ReadonlySet<string>): CrewMessage[] {
+  return messages
+    .filter((m) => m.to_owner && m.from_agent && !activeIds.has(m.from_agent) && (isQuestion(m) ? questionState(m, messages, dismissed).state === 'open' : !m.read_at))
+    .sort((a, b) => ms(b.created_at) - ms(a.created_at));
+}
+
+/** What is sent to the successor when the owner answers a question that was put to someone who has left. */
+export function successorAnswer(oldName: string, question: string, answer: string): string {
+  const q = question.replace(/\s+/g, ' ').trim();
+  return `About ${oldName}'s question (${oldName} has left the team, you handle this now): "${q.length > 160 ? q.slice(0, 160) + '…' : q}" My answer: ${answer.trim()}`;
+}
