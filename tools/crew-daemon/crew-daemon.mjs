@@ -9,7 +9,7 @@
 // Start with Windows: powershell -File install-startup.ps1
 // Needs:    Node 20 or newer, and the `claude` command signed in (Claude Code).
 
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -158,7 +158,22 @@ const ZOHO_MAIL = 'mcp__claude_ai_Zoho_Mail__';
 const ZOHO_MAIL_TOOLS = ['ZohoMCP_listProducts', 'ZohoMCP_getFeatures', 'ZohoMCP_listTools', 'ZohoMCP_getSchema', 'ZohoMCP_executeTool'].map((t) => ZOHO_MAIL + t);
 const ZOHO_WRITE_OP = { 'drive.create': 'ZohoWorkdrive_Upload_File', 'drive.update': 'ZohoWorkdrive_Upload_New_Version' };   // no Zoho trash: that operation shares a call with permanent delete
 
-const readToolsFor = (slug) => [...DRIVE_READ_TOOLS, ...ZOHO_WD_TOOLS, ...(INFRA_SLUGS.has(slug) ? FINANCE_READ_TOOLS : []), ...(MAIL_SLUGS.has(slug) ? ZOHO_MAIL_TOOLS : [])];
+// Arthur (engineering_head) reads the code to plan: a READ-ONLY copy of the repo at origin/main, refreshed before each of his runs. He only gets Read, Glob and Grep on it (never Edit, Write or Bash).
+const REPO_RO_DIR = cfg.ENGINEER_READONLY_DIR || join(ENGINEER_WORK_ROOT, 'repo-readonly');
+function repoReadOnly() {
+  try {
+    if (!existsSync(join(REPO_RO_DIR, '.git'))) {
+      mkdirSync(dirname(REPO_RO_DIR), { recursive: true });
+      execFileSync('git', ['-C', ENGINEER_REPO, 'fetch', '-q', 'origin', 'main'], { stdio: 'ignore', windowsHide: true, timeout: 60000 });
+      execFileSync('git', ['-C', ENGINEER_REPO, 'worktree', 'add', '--detach', '-f', REPO_RO_DIR, 'origin/main'], { stdio: 'ignore', windowsHide: true, timeout: 120000 });
+    } else {
+      execFileSync('git', ['-C', REPO_RO_DIR, 'fetch', '-q', 'origin', 'main'], { stdio: 'ignore', windowsHide: true, timeout: 60000 });
+      execFileSync('git', ['-C', REPO_RO_DIR, 'checkout', '-q', '--detach', '--force', 'origin/main'], { stdio: 'ignore', windowsHide: true, timeout: 60000 });
+    }
+    return REPO_RO_DIR;
+  } catch (e) { log(`could not refresh the read-only repo copy: ${e.message}`.slice(0, 220)); return existsSync(join(REPO_RO_DIR, '.git')) ? REPO_RO_DIR : null; }
+}
+const readToolsFor = (slug) => [...(slug === 'engineering_head' ? ['Read', 'Glob', 'Grep'] : []), ...DRIVE_READ_TOOLS, ...ZOHO_WD_TOOLS, ...(INFRA_SLUGS.has(slug) ? FINANCE_READ_TOOLS : []), ...(MAIL_SLUGS.has(slug) ? ZOHO_MAIL_TOOLS : [])];
 const DRIVE_WRITE_TOOL ={ 'drive.create': 'create_file', 'drive.update': 'update_file', 'drive.trash': 'trash_file' };
 
 // Weekly self-reviews and meetings never need Drive, mail or Zoho: leaving the connector tools out of those runs saves about half of a run's base cost (measured: about 38k to 20k cached tokens)
@@ -196,6 +211,7 @@ async function runTask(task) {
 }
 
 function runTaskInner(task) {
+  const roDir = task.slug === 'engineering_head' ? repoReadOnly() : null;
   const key = keyFor(task.slug);
   if (!key) { log(`no key for ${task.slug}: skipped task ${task.id}`); return Promise.resolve(); }
   const model = task.role === 'cfo' ? MODEL_CFO : MODEL_TEAM;
@@ -204,7 +220,7 @@ function runTaskInner(task) {
   log(`start ${task.slug} (${task.source}) ${String(task.reason).slice(0, 80).replace(/\s+/g, ' ')}`);
   return new Promise((resolve) => {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
-    const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', '--effort', task.role === 'cfo' ? EFFORT_CFO : EFFORT_TEAM, ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), '--settings', HOOKS_FILE], {
+    const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', '--effort', task.role === 'cfo' ? EFFORT_CFO : EFFORT_TEAM, ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), ...(roDir ? ['--add-dir', roDir] : []), '--settings', HOOKS_FILE], {
       cwd: WORK_DIR,
       env: { ...process.env, CREW_KEY: key, CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
