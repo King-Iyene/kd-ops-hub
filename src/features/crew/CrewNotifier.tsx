@@ -40,7 +40,7 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
   const { headline, rest } = splitBanner(b.body);
   const overflowing = open || headline.length > 110 || rest.length > 0;
   return (
-    <div className="pointer-events-auto overflow-hidden rounded-2xl border-2 border-sky-400 bg-slate-900 text-white shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
+    <div className="pointer-events-auto overflow-hidden rounded-3xl border border-white/25 bg-slate-900/55 text-white shadow-[0_24px_70px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-sky-300/30 backdrop-blur-2xl backdrop-saturate-150">
       <div className="flex gap-4 p-4">
         {b.agent ? <AvatarFace avatar={agentAvatar(b.agent)} size={56} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
@@ -50,11 +50,11 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
           {!rest && overflowing ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:underline">{open ? <><ChevronUp className="h-3 w-3" aria-hidden />Show less</> : <><ChevronDown className="h-3 w-3" aria-hidden />Show more</>}</button> : null}
           {b.more > 0 ? <p className="mt-1 text-xs text-slate-400">and {b.more} more message{b.more > 1 ? 's' : ''}</p> : null}
         </div>
-        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded text-slate-400 hover:bg-slate-700"><X className="mx-auto h-4 w-4" /></button>
+        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded-full text-slate-300 hover:bg-white/10"><X className="mx-auto h-4 w-4" /></button>
       </div>
-      <div className="flex gap-2 border-t border-slate-700 bg-slate-800 px-4 py-2.5">
-        <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="rounded-md bg-sky-500 px-4 py-2 text-sm font-bold text-white hover:bg-sky-400">Open and reply</button>
-        <button type="button" onClick={onDismiss} className="rounded-md px-4 py-2 text-sm text-slate-300 hover:bg-slate-700">Dismiss</button>
+      <div className="flex gap-2 border-t border-white/15 bg-white/5 px-4 py-2.5">
+        <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="rounded-xl bg-sky-500/90 px-4 py-2 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] hover:bg-sky-400">Open and reply</button>
+        <button type="button" onClick={onDismiss} className="rounded-xl px-4 py-2 text-sm text-slate-200 hover:bg-white/10">Dismiss</button>
       </div>
     </div>
   );
