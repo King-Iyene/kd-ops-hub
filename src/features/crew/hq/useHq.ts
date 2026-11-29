@@ -1,9 +1,9 @@
 // One composed view of everything that waits on the owner, shared by Today, Decisions, the command bar and the quick inbox, so they can never disagree.
 import { useMemo } from 'react';
-import type { CrewAgent, CrewMessage } from '../crewDb';
+import type { CrewAgent, CrewMessage, CrewProposal } from '../crewDb';
 import { useCrewAgents, useCrewInbox, useCrewOrders, useCrewProposals } from '../useCrew';
 import { useCrewAllAgents } from './hooks';
-import { buildDecisions, isQuestion, questionState, retiredMail, successorOf, type DecisionItem, type QuestionState } from './logic';
+import { buildDecisions, challengeState, isQuestion, questionState, retiredMail, successorOf, type ChallengeState, type DecisionItem, type QuestionState } from './logic';
 import { useDismissed, useSnoozed } from './store';
 
 export interface HqData {
@@ -29,6 +29,9 @@ export interface HqData {
   /** Questions the owner has dealt with (answered or dismissed), newest first. */
   closedQuestions: { message: CrewMessage; state: QuestionState }[];
   stateOf: (q: CrewMessage) => QuestionState;
+  /** Pending proposals the owner challenged and the agent has not answered: with the agent, not waiting for the owner. */
+  withAgent: { proposal: CrewProposal; challenge: CrewMessage }[];
+  challengeOf: (p: CrewProposal) => ChallengeState;
 }
 
 export function useHqData(includeSnoozed = false): HqData {
@@ -58,7 +61,8 @@ export function useHqData(includeSnoozed = false): HqData {
       agents, byId, activeIds, messages,
       retired: known ? retiredMail(messages, activeIds, dismissed) : [],
       successor: (a) => successorOf(a, byId) as CrewAgent | undefined, items: built.items, snoozedCount: built.snoozedCount,
-      proposalsWaiting: (waiting.data ?? []).length,
+      proposalsWaiting: (waiting.data ?? []).length - built.withAgent.length,
+      withAgent: built.withAgent, challengeOf: (p) => challengeState(p, messages),
       questionsOpen: qs.filter((m) => (!known || activeIds.has(m.from_agent!)) && stateOf(m).state === 'open').length,
       ordersChallenged: (orders.data ?? []).filter((o) => o.status === 'challenged').length,
       updates: messages.filter((m) => m.to_owner && m.from_agent && !m.read_at && m.kind !== 'question' && (!known || activeIds.has(m.from_agent))),
@@ -79,7 +83,7 @@ export function useHqAttention(enabled: boolean) {
     const current = (m: CrewMessage) => active.size === 0 || (m.from_agent !== null && active.has(m.from_agent));   // people who have left do not count as waiting
     const open = msgs.filter((m) => isQuestion(m) && current(m) && questionState(m, msgs, dismissed).state === 'open').length;
     const updates = msgs.filter((m) => m.to_owner && m.from_agent && !m.read_at && m.kind !== 'question' && current(m)).length;
-    const decisions = (waiting.data ?? []).length;
+    const decisions = (waiting.data ?? []).filter((p) => challengeState(p, msgs).state !== 'with_agent').length;   // a challenged one is with the agent
     return { questions: open, updates, decisions, total: open + updates + decisions };
   }, [inbox.data, waiting.data, team.data, dismissed]);
 }

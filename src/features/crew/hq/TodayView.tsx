@@ -125,7 +125,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
       <Brief data={data} onSend={actions} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-live="polite">
-        <Tile label="Decisions waiting" value={decisions} sub={decisions ? 'Proposals and challenged orders' : 'Nothing to approve'} tone={decisions ? 'risk' : 'ok'} onClick={() => onNavigate('decisions')} />
+        <Tile label="Decisions waiting" value={decisions} sub={(decisions ? 'Proposals and challenged orders' : 'Nothing to approve') + (data.withAgent.length ? ` · ${data.withAgent.length} with the agents` : '')} tone={decisions ? 'risk' : 'ok'} onClick={() => onNavigate('decisions')} />
         <Tile label="Questions" value={data.questionsOpen} sub={data.questionsOpen ? 'Agents waiting for your answer' : 'No one is waiting on you'} tone={data.questionsOpen ? 'warn' : 'ok'} onClick={() => onNavigate('decisions')} />
         <Tile label="Agents working" value={`${busy.length}/${data.agents.length}`} sub={busy.length ? busy.slice(0, 3).map((a) => a.name.split(' ')[0]).join(', ') + (busy.length > 3 ? '…' : '') : 'The team is idle'} tone={busy.length ? 'signal' : undefined} onClick={() => onNavigate('agents')} />
         <Tile label="Hand-offs stuck" value={stuck.length} sub={stuck.length ? 'Unanswered for over 30 minutes' : 'Nothing stuck between agents'} tone={stuck.length ? 'risk' : 'ok'} onClick={() => onNavigate('work', { sub: 'handoffs' })} />
@@ -139,7 +139,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
         action={data.items.length > 3 ? <Btn tone="soft" onClick={() => onNavigate('decisions')}>See all {data.items.length}</Btn> : undefined}>
         {top.length === 0 ? <EmptyState title="All clear">When an agent needs a decision or an answer it will show here first.</EmptyState> : (
           <div className="grid gap-4 xl:grid-cols-1">
-            {top.map((i) => <DecisionCard key={i.id} item={i} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} compact onOpen={() => onNavigate('decisions', { focus: i.id })} />)}
+            {top.map((i) => <DecisionCard key={i.id} item={i} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} compact onOpen={() => onNavigate('decisions', { focus: i.id })} />)}
           </div>
         )}
       </Section>
