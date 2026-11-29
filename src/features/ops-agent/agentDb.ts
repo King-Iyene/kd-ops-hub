@@ -159,6 +159,7 @@ export interface ChatReply { ok: boolean; thread_id?: string; reply?: string; to
 export const CONNECTION_KINDS: { kind: ConnectionKind; label: string; help: string }[] = [
   { kind: 'slack', label: 'Slack', help: 'Posts to a channel through an incoming webhook.' },
   { kind: 'cliq', label: 'Zoho Cliq', help: 'Posts to a Cliq channel through the Cliq API (sign in with Zoho) or through a webhook address.' },
+  { kind: 'zoho_office', label: 'Zoho Sheet, Docs and Meeting', help: 'Lets the Crew agents read Zoho Sheets, Docs and meetings, and create a Doc after you approve it. It sends nothing.' },
   { kind: 'discord', label: 'Discord', help: 'Posts to a channel through a webhook.' },
   { kind: 'teams', label: 'Microsoft Teams', help: 'Posts to a channel through a workflow webhook.' },
   { kind: 'gchat', label: 'Google Chat', help: 'Posts to a space through a webhook.' },

@@ -252,6 +252,19 @@ export function useSetStandingPermission() {
   );
 }
 
+/** Which agents may use Zoho Sheet, Docs and Meeting (by slug). Owner-only (the database hides it from everyone else). */
+export function useOfficeToolSlugs() {
+  return useSupabaseQuery<string[]>([...KEY, 'office-tool-slugs'], async () => {
+    const r = await cdb.from('crew_office_tool_slugs').select('slug').order('slug');
+    return { data: ((r.data ?? []) as { slug: string }[]).map((x) => x.slug), error: r.error } as never;
+  }, { staleTime: 15_000 });
+}
+
+export function useSetOfficeToolSlugs() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, string[]>((slugs) => cdb.rpc('crew_set_office_agents', { p_slugs: slugs }) as never, { onSuccess: refresh });
+}
+
 /** The owner picks the one Zoho Cliq connection the team agents post through (every standing permission follows). */
 export function useSetCliqConnection() {
   const refresh = useRefresh();

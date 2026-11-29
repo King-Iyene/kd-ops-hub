@@ -8,6 +8,7 @@ import { useCrewAgents, useCrewProposals, useDecideProposal, useMarkDone } from 
 import { approveLabel, describeAction, riskOrder } from '../orgChart';
 import { Avatar, Empty, RiskBadge } from './shared';
 import { AppChangeView } from './AppChangeView';
+import { DocCreateView } from './DocCreateView';
 import { agentName, ago } from '../helpers';
 
 type Group = 'waiting' | 'carry_out' | 'history';
@@ -53,13 +54,14 @@ function ProposalCard({ p, agents, group }: { p: CrewProposal; agents: CrewAgent
             {p.remind_count > 0 && group === 'waiting' ? <span className="text-amber-600">· reminded {p.remind_count}×</span> : null}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{describeAction(p.action)}</span>
+            <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{describeAction(p.action, p.payload)}</span>
             <RiskBadge risk={p.risk} />
             {p.requires_approver === 'manager_or_owner' && p.status === 'pending' ? <span className="text-xs text-muted-foreground">low risk: the CFO may clear it</span> : null}
           </div>
           <p className="mt-2 text-sm font-medium">{p.summary}</p>
           {p.rationale ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{p.rationale}</p> : null}
           <AppChangeView proposal={p} />
+          <DocCreateView proposal={p} />
 
           {p.endorsements.length > 0 ? (
             <ul className="mt-2 space-y-1 text-xs">

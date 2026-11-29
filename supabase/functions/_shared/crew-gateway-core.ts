@@ -5,6 +5,8 @@
 // so a bug or a clever prompt in here still cannot widen what an agent may do. There is NO operation that writes a finance record,
 // deletes anything, pays anyone or touches GitHub/Vercel/Supabase: the agent can only put a proposal in the queue.
 
+import { meetingArgs, parseResourceId } from './zoho-office-core.ts';
+
 export type Json = Record<string, unknown>;
 
 export class GatewayError extends Error {
@@ -18,7 +20,7 @@ export type Plan = RpcPlan | ReadPlan;
 
 export const OPS = [
   'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -264,6 +266,23 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
     // read-only: the last messages (at most 40, from the last 48 hours) of the channel the agent holds a standing permission for. The database decides (permission on,
     // connection connected, 6 reads an hour, logged for the owner); the gateway then reads and cleans the messages.
     case 'cliq_read': return { fn: 'crew_cliq_read_reserve', args: { p_agent: agentId, p_limit: int(a, 'limit', 1, 40, 20) } };
+    // read-only Zoho Office: a native Zoho Sheet (sheet_read), a Zoho Writer document (doc_read), meetings and who attended (zoho_meetings). The database decides (an active
+    // agent, a connected Zoho connection, an hourly limit, logged for the owner); the gateway then reads and cleans. Nothing is written, no link is opened.
+    case 'sheet_read':
+    case 'doc_read': {
+      const raw = text(a, 'resource', 600, false) ?? text(a, 'resource_id', 600, false) ?? text(a, 'file_id', 600, false) ?? text(a, 'url', 600, false);
+      const id = parseResourceId(raw);
+      if (!id) throw new GatewayError('resource must be the WorkDrive file id or the link of the file');
+      if (op === 'sheet_read') text(a, 'worksheet', 100, false);
+      return { fn: 'crew_office_read_reserve', args: { p_agent: agentId, p_kind: op === 'sheet_read' ? 'sheet' : 'doc', p_resource: id } };
+    }
+    case 'zoho_meetings': {
+      const ma = meetingArgs({ when: oneOf(a, 'when', ['upcoming', 'past'] as const, 'upcoming'), days: a.days, session_id: a.session_id });
+      if (a.session_id !== undefined && a.session_id !== null && ma.sessionId === null) throw new GatewayError('session_id must be the meeting key (digits)');
+      return { fn: 'crew_office_read_reserve', args: { p_agent: agentId, p_kind: 'meeting', p_resource: ma.sessionId } };
+    }
+    // creating the Zoho Writer document the OWNER approved (called by the daemon's executor, with the agent's own key): the database re-checks everything
+    case 'doc_create_approved': return { fn: 'crew_doc_create_reserve', args: { p_agent: agentId, p_proposal: uuid(a, 'proposal_id') } };
     // what one finished run used (the daemon reports it with the agent's own key): token counts and, when known, the API-equivalent cost. All bounded; never breaks a run.
     case 'log_usage': {
       const BIG = 1_000_000_000;

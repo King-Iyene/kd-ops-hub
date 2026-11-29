@@ -12,7 +12,7 @@ import { Section } from '../settings/shared';
 import { useAgentToast } from '../settings/useAgentToast';
 import { formatEst, relativeTime } from '../time';
 import { supportsMentions } from '../connectionTemplate';
-import { isZohoAuthorized, needsZohoSignIn } from '../zohoOAuth';
+import { isZohoApi, isZohoAuthorized, needsZohoSignIn } from '../zohoOAuth';
 import { ApiKeysCard } from './ApiKeysCard';
 import { ConnectionDialog } from './ConnectionDialog';
 import { PasteIntoZoho } from './ZohoSetupPanels';
@@ -26,6 +26,7 @@ const SHORT: Record<string, string> = {
 const detail = (c: AgentConnection) => {
   if (c.kind === 'email') return c.config.to ?? '';
   if (c.kind === 'cliq' && c.config.mode === 'api') return `${c.config.channel ? `#${c.config.channel} on ` : ''}cliq.zoho.${c.config.dc ?? 'com'}`;
+  if (c.kind === 'zoho_office') return `sheet, docs and meeting on zoho.${c.config.dc ?? 'com'}`;
   if (c.config.host) return c.config.host;
   try { return c.config.url ? new URL(c.config.url).host : ''; } catch { return ''; }
 };
@@ -45,7 +46,7 @@ function Card({ c, outbox, testing, onTest, onEdit, onDelete }: { c: AgentConnec
   const failed = outbox.filter((o) => o.status === 'failed').length;
   const lastSent = c.last_sent_at ?? outbox.find((o) => o.status === 'sent')?.sent_at ?? null;
   const zohoPending = needsZohoSignIn(c);
-  const zohoDone = c.kind === 'cliq' && c.config.mode === 'api' && isZohoAuthorized(c);
+  const zohoDone = isZohoApi(c) && isZohoAuthorized(c);
   const lastFailure = outbox.find((o) => o.status === 'failed')?.error ?? null;
   return (
     <li className="space-y-2.5 rounded-xl border bg-card p-3.5" data-testid="connection-row" data-preset={preset.id}>
