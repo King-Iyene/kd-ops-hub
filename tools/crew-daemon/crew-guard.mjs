@@ -9,7 +9,7 @@
 //    only git (pushing only arthur/<slug> branches, never forced), gh pr create/view/checks, npm/npx test and lint, the Crew gateway call, and the
 //    file tools inside that worktree. No .env or key files, no web, no other tools.
 
-import { resolve, sep } from 'node:path';
+import { posix, resolve, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const READ = /^ZohoWorkdrive_(Get_|Fetch_|Search_Records$|File_Property$|File_Query$|Recent_Files$|My_Folder_Files$|Sub_Folders$|Shared_With_Me_|Breadcrumbs_Of_File$|Favorite_Files$|Labeled_Files$|Suggested_Files$|List_Team_Groups$|Download_Server_File$)/;
@@ -57,10 +57,13 @@ export function tokenize(cmd) {
   return out;
 }
 
-const norm = (p) => resolve(String(p)).split(sep).join('/').toLowerCase();
+// A Windows worktree (C:/...) must be judged with Windows path rules even when this code runs elsewhere (CI runs on Linux), otherwise '..' and drive letters resolve wrongly.
+const pathMod = (root) => (/^[a-zA-Z]:[\\/]/.test(String(root)) ? win32 : posix);
+const norm = (p, m) => m.resolve(String(p)).split(m.sep).join('/').toLowerCase();
 /** True when the path stays inside the worktree. */
 export function insideRoot(root, p) {
-  const r = norm(root), x = norm(resolve(root, String(p)));
+  const m = pathMod(root);
+  const r = norm(root, m), x = norm(m.resolve(root, String(p)), m);
   return x === r || x.startsWith(r + '/');
 }
 const badPath = (root, p) => {
@@ -148,7 +151,7 @@ export function engineerDecision(toolName, input, env = process.env) {
       if (typeof p !== 'string') return 'The safety gate could not read the file path.';
       const why = badPath(root, p);
       if (why) return `${why}.`;
-      if (toolName !== 'Read' && /(^|\/)\.git(\/|$)/.test(norm(resolve(root, p)).slice(norm(root).length))) return 'Never edit the .git folder.';
+      if (toolName !== 'Read' && /(^|\/)\.git(\/|$)/.test(norm(pathMod(root).resolve(root, p), pathMod(root)).slice(norm(root, pathMod(root)).length))) return 'Never edit the .git folder.';
       return null;
     }
     case 'Glob': case 'Grep': {
