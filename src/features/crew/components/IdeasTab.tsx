@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ClampedText } from './ClampedText';
 import { Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,7 +48,7 @@ function IdeaCard({ idea }: { idea: CrewIdea }) {
       {open ? (
         <div className="mt-2 space-y-2 text-xs">
           {idea.supporters.map((s, i) => <p key={i}><span className="font-medium">{agentName(agents.data, s.agent)}</span> ({s.department}): {s.note}</p>)}
-          {idea.spec ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3">{idea.spec}</pre> : null}
+          {idea.spec ? <div className="rounded-md bg-muted p-3"><ClampedText text={idea.spec} lines={8} /></div> : null}
         </div>
       ) : null}
       {idea.owner_note ? <p className="mt-2 text-xs text-muted-foreground">Your note: {idea.owner_note}</p> : null}

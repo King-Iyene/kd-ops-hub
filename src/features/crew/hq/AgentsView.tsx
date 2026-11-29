@@ -6,6 +6,7 @@ import { ago } from '../helpers';
 import { buildOrgTree, type OrgNode } from '../orgChart';
 import { useLatestRuns } from './hooks';
 import { usePausedIds } from './pause';
+import { AgentRunsLine } from './AgentLimits';
 import { UsageChip, UsageStrip, UsageView } from './UsageView';
 import { cn } from '@/lib/utils';
 import { Btn, Chip, EmptyState, Eyebrow, Face, HqCard, LoadingRows, StatusLine } from './ui';
@@ -82,6 +83,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                         {leads.length ? <><span>· Leads</span>{leads.slice(0, 3).map((l) => <Chip key={l.id}>{l.name.split(' ')[0]}</Chip>)}{leads.length > 3 ? <span>+{leads.length - 3}</span> : null}</> : null}
                       </p>
                       <p><UsageChip agentId={a.id} /></p>
+                      <AgentRunsLine agentId={a.id} />
                       <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>{last ? `Last run ${ago(last)}` : 'No runs yet'}</span>
                         <Btn tone="soft" className="min-h-8 px-3 py-1" onClick={() => onOpen(a, 'messages')}><MessageSquare className="h-3.5 w-3.5" />Message</Btn>

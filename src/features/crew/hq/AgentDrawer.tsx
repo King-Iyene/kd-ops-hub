@@ -1,7 +1,7 @@
 // An agent's profile drawer: who they are, what they may do, their messages, their memory, and how their recent runs went.
 // Every long text wraps (min-w-0 and overflow-wrap), so nothing is cut off at the right edge.
 import { useMemo, useState } from 'react';
-import { Brain, Copy, KeyRound, Send } from 'lucide-react';
+import { Brain, Copy, KeyRound } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -15,7 +15,9 @@ import { useAgentAccess, useSelfReviews } from './hooks';
 import { actionLabel, PICKUP_LABEL, pickup } from './logic';
 import { PauseToggle } from '../components/PauseToggle';
 import { usePausedIds } from './pause';
-import { PickupChip } from './Receipts';
+import { ClampedText } from '../components/ClampedText';
+import { ChatThread } from './ChatThread';
+import { AgentLimitBox } from './AgentLimits';
 import { UsageChip } from './UsageView';
 import { Btn, Chip, EmptyState, Eyebrow, Face, LoadingRows, Prose, StatusLine } from './ui';
 import type { HqData } from './useHq';
@@ -55,7 +57,7 @@ function Overview({ agent }: { agent: CrewAgent }) {
       {p ? (
         <section className="grid grid-cols-2 gap-2 text-sm">
           <div className="min-w-0 rounded-xl bg-muted/60 p-3"><Eyebrow>Model</Eyebrow><p className="mt-1 font-semibold [overflow-wrap:anywhere]">{p.model}</p>{p.advisor_model ? <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">advisor {p.advisor_model}</p> : null}</div>
-          <div className="min-w-0 rounded-xl bg-muted/60 p-3"><Eyebrow>Limits</Eyebrow><p className="mt-1 font-semibold">{p.max_runs_per_day === null ? 'No run limit' : `${p.max_runs_per_day} runs/day`}</p><p className="text-xs text-muted-foreground">{p.max_pending} proposals waiting at most</p></div>
+          <AgentLimitBox agentId={agent.id} privateMax={p.max_runs_per_day} maxPending={p.max_pending} />
         </section>
       ) : null}
       {p ? (
@@ -70,7 +72,7 @@ function Overview({ agent }: { agent: CrewAgent }) {
             {!a && access.isLoading ? <li className="text-xs text-muted-foreground">Loading…</li> : null}
           </ul>
           <details className="pt-1 text-sm"><summary className="cursor-pointer text-xs font-semibold text-muted-foreground">Instructions this agent follows</summary>
-            <p className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-muted/60 p-3 text-xs [overflow-wrap:anywhere]">{p.instructions}</p>
+            <div className="mt-2 rounded-xl bg-muted/60 p-3"><ClampedText text={p.instructions} lines={6} textClassName="text-xs" /></div>
           </details>
         </section>
       ) : null}
@@ -90,31 +92,14 @@ function Overview({ agent }: { agent: CrewAgent }) {
 function Messages({ agent, data, paused }: { agent: CrewAgent; data: HqData; paused: boolean }) {
   const actions = useHqActions(data.agents);
   const wakes = useWakeQueue();
-  const [text, setText] = useState('');
   const first = agent.name.split(' ')[0];
-  const thread = useMemo(() => data.messages.filter((m) => (m.from_agent === agent.id && m.to_owner) || (m.from_agent === null && m.to_agent === agent.id)).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-30), [data.messages, agent.id]);
+  const thread = useMemo(() => data.messages.filter((m) => (m.from_agent === agent.id && m.to_owner) || (m.from_agent === null && m.to_agent === agent.id)).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-200), [data.messages, agent.id]);
   const lastMine = [...thread].reverse().find((m) => m.from_agent === null);
-  const send = () => { if (text.trim()) actions.send(agent.id, text.trim(), 'message', () => setText('')); };
+  const p = pickup(agent, wakes.data, lastMine?.created_at ?? new Date().toISOString(), paused);
   return (
-    <div className="space-y-3">
-      {thread.length === 0 ? <EmptyState title={`Nothing with ${first} yet`}>Say what you need: they answer, and push back if you are wrong.</EmptyState> : (
-        <ol className="space-y-2" aria-label={`Messages with ${first}`}>
-          {thread.map((m) => (
-            <li key={m.id} className={cn('max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm', m.from_agent === null ? 'ml-auto bg-[hsl(var(--hq-signal)/0.13)]' : 'bg-muted')}>
-              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{m.from_agent === null ? 'You' : first} · {ago(m.created_at)}{m.kind !== 'message' && m.from_agent ? ` · ${m.kind}` : ''}</p>
-            </li>
-          ))}
-        </ol>
-      )}
-      <div className="rounded-2xl bg-muted/50 p-2">
-        {paused ? <p className="mb-2 px-1 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null}
-        <Textarea aria-label={`Message ${first}`} value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={`Tell ${first} what to do, or ask…`} className="bg-background" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }} />
-        <div className="mt-2 flex flex-wrap items-center gap-2"><Btn tone="go" onClick={send} disabled={!text.trim() || actions.sending}><Send className="h-4 w-4" />Send</Btn><span className="text-[11px] text-muted-foreground">Ctrl+Enter sends</span>
-          {lastMine && pickup(agent, wakes.data, lastMine.created_at, paused) !== 'idle' ? <PickupChip agent={agent} sentAt={lastMine.created_at} paused={paused} /> : null}
-        </div>
-      </div>
-    </div>
+    <ChatThread key={agent.id} firstName={first} thread={thread} pickup={p} sending={actions.sending} placeholder={`Tell ${first} what to do, or ask…`}
+      onSend={(text, clear) => actions.send(agent.id, text, 'message', clear)}
+      notice={paused ? <p className="mb-1.5 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null} />
   );
 }
 
@@ -122,7 +107,7 @@ function NoteRow({ n, onRetire }: { n: CrewNote; onRetire: () => void }) {
   const [sure, setSure] = useState(false);
   return (
     <li className="flex items-start gap-2 rounded-xl bg-muted/60 p-2.5 text-sm">
-      <div className="min-w-0 flex-1"><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{n.body}</p><p className="mt-1 text-[11px] text-muted-foreground">{SOURCE_LABEL[n.source] ?? n.source} · {ago(n.created_at)} · confidence {n.confidence}/5</p></div>
+      <div className="min-w-0 flex-1"><ClampedText text={n.body} lines={5} /><p className="mt-1 text-[11px] text-muted-foreground">{SOURCE_LABEL[n.source] ?? n.source} · {ago(n.created_at)} · confidence {n.confidence}/5</p></div>
       {sure ? <span className="flex shrink-0 gap-1"><Btn tone="danger" className="min-h-8 px-2 py-1 text-xs" onClick={onRetire}>Retire</Btn><Btn className="min-h-8 px-2 py-1 text-xs" onClick={() => setSure(false)}>Keep</Btn></span>
         : <Btn className="min-h-8 shrink-0 px-2 py-1 text-xs" onClick={() => setSure(true)} aria-label="Retire this note">Retire</Btn>}
     </li>
@@ -186,7 +171,7 @@ function Activity({ agent }: { agent: CrewAgent }) {
               <li key={r.id} className="relative">
                 <span className="hq-dot absolute -left-[21px] top-1.5" data-tone={r.ok === false ? 'risk' : r.ok ? 'ok' : 'signal'} aria-hidden />
                 <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Chip tone={r.ok === false ? 'risk' : r.ok ? 'ok' : 'signal'}>{r.ok === false ? 'failed' : r.ok ? 'ok' : 'open'}</Chip>{r.kind} · {ago(r.started_at)}</p>
-                {r.summary ? <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{r.summary}</p> : null}
+                {r.summary ? <ClampedText text={r.summary} lines={5} className="mt-1" textClassName="text-sm" /> : null}
               </li>
             ))}
           </ol>
@@ -210,7 +195,7 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
   const paused = !!agent && pausedIds.has(agent.id);
   return (
     <Sheet open={!!agent} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+      <SheetContent side="right" className="flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
         {agent ? (
           <>
             <SheetHeader className="space-y-3 border-b border-border p-5 text-left">
@@ -228,7 +213,7 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
                 {TABS.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={cn('hq-focus shrink-0 rounded-lg px-3 py-1.5 text-sm font-bold transition', tab === t.key ? 'bg-[hsl(var(--hq-signal)/0.13)] text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground hover:bg-muted')}>{t.label}</button>)}
               </div>
             </SheetHeader>
-            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-5" role="tabpanel">
+            <div className={cn('min-h-0 min-w-0 flex-1', tab === 'messages' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto overflow-x-hidden p-5')} role="tabpanel">
               {tab === 'overview' ? <Overview agent={agent} /> : null}
               {tab === 'messages' ? <Messages agent={agent} data={data} paused={paused} /> : null}
               {tab === 'memory' ? <Memory agent={agent} data={data} /> : null}
