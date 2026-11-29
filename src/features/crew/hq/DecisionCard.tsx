@@ -12,6 +12,7 @@ import { useHotkeys } from './hotkeys';
 import { LeftChips } from './RetiredGroup';
 import { actionLabel, approveText, changeView, needsConfirm, nextStep, questionLabel, successorOf, tomorrowAt8, type DecisionItem, type QuestionState } from './logic';
 import { riskTone } from './tones';
+import { MessageFlow } from './FlowTrail';
 import { Btn, Chip, Eyebrow, Face, HqCard, Kbd, Prose } from './ui';
 
 const compactSize = 40;
@@ -174,6 +175,7 @@ function QuestionBody({ m, agent, byId, actions, paused, compact, hotkeys, state
       <Who agent={agent} byId={byId} paused={isPaused} at={m.created_at} chips={<><Chip tone="signal">Question for you</Chip><Chip tone={state.state === 'open' ? 'warn' : 'ok'}>{questionLabel(state, ago)}</Chip></>} />
       <Prose text={m.body} lines={compact ? 4 : 10} className={cn('mt-3', !compact && '[&_p]:text-base')} />
       {isPaused ? <p className="mt-2 text-xs text-muted-foreground">{who} is paused: an answer waits and is read when they are resumed.</p> : null}
+      <MessageFlow message={m} byId={byId} />
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick answers">
         {QUICK.map((t) => <button key={t} type="button" disabled={actions.sending} onClick={() => actions.answer(m, t)} className="hq-focus rounded-full border border-[hsl(var(--hq-signal)/0.45)] px-3.5 py-1.5 text-sm font-bold text-[hsl(var(--hq-signal-ink))] transition hover:bg-[hsl(var(--hq-signal)/0.12)] disabled:opacity-50">{t}</button>)}
       </div>

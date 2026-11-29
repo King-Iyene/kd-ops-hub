@@ -6,6 +6,8 @@ import { ago } from '../helpers';
 import { buildOrgTree, type OrgNode } from '../orgChart';
 import { useLatestRuns } from './hooks';
 import { usePausedIds } from './pause';
+import { UsageChip, UsageStrip, UsageView } from './UsageView';
+import { cn } from '@/lib/utils';
 import { Btn, Chip, EmptyState, Eyebrow, Face, HqCard, LoadingRows, StatusLine } from './ui';
 import type { HqData } from './useHq';
 
@@ -25,7 +27,10 @@ function Branch({ node, onOpen, paused, depth }: { node: OrgNode; onOpen: (a: Cr
   );
 }
 
-export function AgentsView({ data, onOpen }: { data: HqData; onOpen: (a: CrewAgent, tab?: 'messages') => void }) {
+export type AgentsSub = 'team' | 'usage';
+const SUBS: { key: AgentsSub; label: string }[] = [{ key: 'team', label: 'Team' }, { key: 'usage', label: 'Token usage' }];
+
+export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen: (a: CrewAgent, tab?: 'messages') => void; sub: AgentsSub; onSub: (s: AgentsSub) => void }) {
   const paused = usePausedIds();
   const runs = useLatestRuns();
   const [q, setQ] = useState('');
@@ -35,6 +40,14 @@ export function AgentsView({ data, onOpen }: { data: HqData; onOpen: (a: CrewAge
   if (data.loading) return <LoadingRows rows={3} label="Loading the team" />;
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="The team">
+          {SUBS.map((s) => <button key={s.key} type="button" role="tab" aria-selected={sub === s.key} onClick={() => onSub(s.key)} className={cn('hq-focus rounded-lg px-3 py-1.5 text-sm font-bold transition', sub === s.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{s.label}</button>)}
+        </div>
+        <UsageStrip onOpen={sub === 'usage' ? undefined : () => onSub('usage')} />
+      </div>
+      {sub === 'usage' ? <UsageView data={data} /> : (
+      <>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <HqCard flat className="h-fit p-4">
           <Eyebrow>Who reports to whom</Eyebrow>
@@ -68,6 +81,7 @@ export function AgentsView({ data, onOpen }: { data: HqData; onOpen: (a: CrewAge
                         <span>Reports to</span>{boss ? <Chip>{boss.name.split(' ')[0]}</Chip> : <Chip tone="signal">You</Chip>}
                         {leads.length ? <><span>· Leads</span>{leads.slice(0, 3).map((l) => <Chip key={l.id}>{l.name.split(' ')[0]}</Chip>)}{leads.length > 3 ? <span>+{leads.length - 3}</span> : null}</> : null}
                       </p>
+                      <p><UsageChip agentId={a.id} /></p>
                       <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>{last ? `Last run ${ago(last)}` : 'No runs yet'}</span>
                         <Btn tone="soft" className="min-h-8 px-3 py-1" onClick={() => onOpen(a, 'messages')}><MessageSquare className="h-3.5 w-3.5" />Message</Btn>
@@ -81,6 +95,8 @@ export function AgentsView({ data, onOpen }: { data: HqData; onOpen: (a: CrewAge
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

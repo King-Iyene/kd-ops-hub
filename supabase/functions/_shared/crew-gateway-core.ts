@@ -18,7 +18,7 @@ export type Plan = RpcPlan | ReadPlan;
 
 export const OPS = [
   'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -63,7 +63,8 @@ const STATUSES = ['offline', 'idle', 'working', 'thinking', 'waiting_approval', 
 const NOTE_KINDS = ['lesson', 'rule', 'fact', 'preference', 'mistake'] as const;
 const NOTE_SOURCES = ['proposal_outcome', 'owner_feedback', 'self_review', 'order_veto', 'ci_result', 'other'] as const;
 const MSG_KINDS = ['message', 'reply', 'report', 'alert', 'challenge', 'reminder', 'brief', 'question'] as const;
-const MISTAKE_KINDS = ['wrong_proposal', 'duplicate', 'wrong_numbers', 'missed_deadline', 'ignored_order', 'other'] as const;
+const USAGE_KINDS = ['routine', 'executor', 'sweep', 'meeting', 'other'] as const;
+const MISTAKE_KINDS =['wrong_proposal', 'duplicate', 'wrong_numbers', 'missed_deadline', 'ignored_order', 'other'] as const;
 const IDEA_STATUSES = ['open', 'triaged', 'approved', 'building', 'shipped', 'rejected', 'merged'] as const;
 const FILTER_OPS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'is_null', 'not_null'] as const;
 
@@ -263,6 +264,21 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
     // read-only: the last messages (at most 40, from the last 48 hours) of the channel the agent holds a standing permission for. The database decides (permission on,
     // connection connected, 6 reads an hour, logged for the owner); the gateway then reads and cleans the messages.
     case 'cliq_read': return { fn: 'crew_cliq_read_reserve', args: { p_agent: agentId, p_limit: int(a, 'limit', 1, 40, 20) } };
+    // what one finished run used (the daemon reports it with the agent's own key): token counts and, when known, the API-equivalent cost. All bounded; never breaks a run.
+    case 'log_usage': {
+      const BIG = 1_000_000_000;
+      const cost = a.cost_usd;
+      if (cost !== undefined && cost !== null && (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0 || cost >= 1000)) throw new GatewayError('cost_usd must be a number from 0 to 999.99');
+      return {
+        fn: 'crew_log_usage',
+        args: {
+          p_agent: agentId, p_model: text(a, 'model', 80, false) ?? 'unknown', p_kind: oneOf(a, 'kind', USAGE_KINDS, 'other'),
+          p_input: int(a, 'input_tokens', 0, BIG, 0), p_output: int(a, 'output_tokens', 0, BIG, 0),
+          p_cache_read: int(a, 'cache_read_tokens', 0, BIG, 0), p_cache_write: int(a, 'cache_write_tokens', 0, BIG, 0),
+          p_cost: typeof cost === 'number' ? Math.round(cost * 1e6) / 1e6 : null, p_turns: int(a, 'turns', 0, 10_000, 0), p_duration_ms: int(a, 'duration_ms', 0, 86_400_000, 0),
+        },
+      };
+    }
     case 'mistakes': return { fn: 'crew_team_mistakes', args: { p_agent: agentId } };
     case 'my_approved': return { fn: 'crew_my_approved', args: { p_agent: agentId } };
     case 'report_done': return { fn: 'crew_report_done', args: { p_agent: agentId, p_proposal: uuid(a, 'proposal_id'), p_result: obj(a, 'result', 8000) } };
