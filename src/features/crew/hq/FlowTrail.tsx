@@ -1,6 +1,7 @@
 // The flow of a request, drawn as a short vertical trail: face -> face, what was said in one line, what became of it, and when.
 // Vertical on purpose: it reads the same on a phone and a desktop. Opened on demand ("See the flow"), so nothing is fetched until it is wanted.
 import { useMemo, useState } from 'react';
+import { ClampedText } from '../components/ClampedText';
 import { ArrowRight, GitBranch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CrewAgent, CrewMessage } from '../crewDb';
@@ -38,7 +39,7 @@ function Step({ s, last, byId }: { s: FlowStep; last: boolean; byId: Map<string,
           {state ? <Chip tone={s.wake === 'failed' ? 'risk' : s.wake === 'queued' ? 'warn' : 'neutral'}>{state}</Chip> : null}
           <span className="text-xs text-muted-foreground">{ago(s.at)}</span>
         </p>
-        {s.text ? <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">{s.text}</p> : null}
+        {s.text ? <ClampedText text={s.text} lines={3} className="mt-0.5" textClassName="text-xs text-muted-foreground" /> : null}
       </div>
     </li>
   );

@@ -24,7 +24,7 @@ export function UsageChip({ agentId, className }: { agentId: string; className?:
   return (
     <Chip tone={c.today.tokens > 0 ? 'signal' : 'neutral'} className={className} title={`Tokens in and out. Today: ${c.today.tokens.toLocaleString()} over ${c.today.runs} runs. Last 7 days: ${c.week.tokens.toLocaleString()} over ${c.week.runs} runs.`}>
       <Coins className="h-3 w-3" aria-hidden />
-      <span className="hq-num">{fmtTokens(c.today.tokens)} today · {fmtTokens(c.week.tokens)} 7d</span>
+      <span className="hq-num">{fmtTokens(c.today.tokens)} tokens today · {fmtTokens(c.week.tokens)} 7d</span>
     </Chip>
   );
 }

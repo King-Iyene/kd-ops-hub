@@ -1,5 +1,6 @@
 // DECISIONS: one decision at a time, large, with single-key shortcuts; or a compact list. Questions, proposals and challenged orders share the stack.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ClampedText } from '../components/ClampedText';
 import { ChevronLeft, ChevronRight, History, Keyboard, List, Layers } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -130,7 +131,7 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
                     <li key={m.id} className="flex items-start gap-3">
                       {a ? <Face agent={a} size={28} paused={paused.has(a.id)} /> : null}
                       <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{m.body}</p>
+                        <ClampedText text={m.body} lines={3} textClassName="text-sm" />
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Chip tone={state.state === 'answered' ? 'ok' : 'neutral'}>{questionLabel(state, ago)}</Chip>{a && state.state === 'answered' ? <PickupChip agent={a} sentAt={state.at} paused={paused.has(a.id)} /> : null}</p>
                       </div>
                     </li>

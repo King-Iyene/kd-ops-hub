@@ -1,5 +1,6 @@
 // "Sent: Hale is on it": what the owner just wrote, and whether the agent has picked it up (queued, working, woken), so it is clear the agent wakes.
 import { useEffect, useState } from 'react';
+import { ClampedText } from '../components/ClampedText';
 import { X } from 'lucide-react';
 import type { CrewAgent } from '../crewDb';
 import { ago } from '../helpers';
@@ -25,7 +26,7 @@ function Line({ r, agent, paused, byId }: { r: Receipt; agent?: CrewAgent; pause
       {agent ? <Face agent={agent} size={28} paused={paused} /> : null}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">Sent: {firstName(agent)} is on it <span className="font-normal text-muted-foreground">· {ago(r.at)}</span></p>
-        <p className="line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.text}</p>
+        <ClampedText text={r.text} lines={3} textClassName="text-xs text-muted-foreground" />
         <p className="mt-1.5">{agent ? <PickupChip agent={agent} sentAt={r.at} paused={paused} /> : null}</p>
         {agent ? <ReceiptFlow agentId={agent.id} sentAt={r.at} text={r.text} byId={byId} /> : null}
       </div>

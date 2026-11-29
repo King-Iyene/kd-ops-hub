@@ -415,3 +415,11 @@ export function successorAnswer(oldName: string, question: string, answer: strin
   const q = question.replace(/\s+/g, ' ').trim();
   return `About ${oldName}'s question (${oldName} has left the team, you handle this now): "${q.length > 160 ? q.slice(0, 160) + '…' : q}" My answer: ${answer.trim()}`;
 }
+
+/** The pop-up banner: the first line is the headline, the rest is the preview. A single short line is all headline. */
+export function splitBanner(body: string): { headline: string; rest: string } {
+  const text = body.trim();
+  const nl = text.indexOf('\n');
+  if (nl < 0) return { headline: text, rest: '' };
+  return { headline: text.slice(0, nl).trim(), rest: text.slice(nl + 1).trim() };
+}

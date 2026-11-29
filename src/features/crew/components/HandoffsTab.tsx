@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ClampedText } from './ClampedText';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AvatarFace } from '@/features/office/AvatarFace';
@@ -87,7 +88,7 @@ export function HandoffsTab() {
                   : <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold', age > WAITING_SLOW_MS ? 'bg-red-500/20 text-red-700 dark:text-red-300' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300')}>Waiting for {h.to?.name.split(' ')[0] ?? 'them'}</span>
               ) : null}
             </div>
-            <p className="mt-3 line-clamp-5 whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">{h.m.body}</p>
+            <ClampedText text={h.m.body} lines={5} className="mt-3" textClassName="text-[14px] leading-relaxed text-foreground" />
           </div>
         );
       })}
