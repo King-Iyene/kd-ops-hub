@@ -1,6 +1,6 @@
 // SETTINGS: the existing Cliq, office-viewer and daemon-key cards, plus a read-only look at what each agent is standing-permitted to do.
 import { useCrewPrivate } from '../useCrew';
-import { CliqSettings } from '../components/CliqSettings';
+import { CliqHub } from '../components/CliqHub';
 import { DaemonKeys } from '../components/DaemonKeys';
 import { OfficeViewers } from '../components/OfficeViewers';
 import { actionLabel } from './logic';
@@ -38,7 +38,7 @@ function StandingPermissions({ data }: { data: HqData }) {
 export function SettingsView({ data }: { data: HqData }) {
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      <div className="min-w-0 space-y-5"><CliqSettings /><OfficeViewers /></div>
+      <div className="min-w-0 space-y-5"><CliqHub /><OfficeViewers /></div>
       <div className="min-w-0 space-y-5"><StandingPermissions data={data} /><DaemonKeys /></div>
     </div>
   );
