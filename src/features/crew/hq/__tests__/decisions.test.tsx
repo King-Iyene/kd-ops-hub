@@ -5,7 +5,8 @@ import type { CrewAgent, CrewMessage, CrewProposal } from '../../crewDb';
 const NOW = Date.now();
 const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOString();
 const agent = (id: string, slug: string, name: string): CrewAgent => ({ id, slug, name, title: 'Head of ' + slug, role: slug, department: 'Finance', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true });
-const team = [agent('a1', 'cfo', 'Hale King'), agent('a2', 'ops_head', 'Henry Ashford')];
+const team = [agent('a1', 'cfo', 'Hale King'), agent('a2', 'ops_head', 'Henry Ashford'), agent('a3', 'controller', 'Joan Hart')];
+const sophie: CrewAgent = { ...agent('r1', 'fpa', 'Sophie Bell'), active: false };
 const proposal = (id: string, risk: CrewProposal['risk'], minutesAgo: number, action = 'advice.finance'): CrewProposal => ({
   id, agent_id: 'a1', action, base_id: null, table_id: null, summary: `Summary ${id}`, rationale: 'Because it matters.', evidence: {}, payload: {}, risk, status: 'pending', requires_approver: 'owner', endorsements: [],
   decision_note: null, result: {}, error: null, remind_count: 0, created_at: at(minutesAgo), decided_at: null, executed_at: null,
@@ -22,7 +23,7 @@ vi.mock('../../useCrew', () => {
   };
 });
 vi.mock('../../components/PauseToggle', () => ({ usePausedAgents: () => ({ data: [] }), PauseToggle: () => null }));
-vi.mock('../hooks', () => ({ useWakeQueue: () => ({ data: undefined }) }));
+vi.mock('../hooks', () => ({ useWakeQueue: () => ({ data: undefined }), useCrewAllAgents: () => ({ data: [...team, sophie] }) }));
 vi.mock('@/features/office/AvatarFace', () => ({ AvatarFace: () => null }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('../../components/ApprovalsTab', () => ({ ApprovalsTab: () => null }));
@@ -126,5 +127,46 @@ describe('questions are honest about being answered', () => {
     expect(screen.getByText('Nothing waiting for you')).toBeTruthy();
     fireEvent.click(screen.getByText(/Questions you have dealt with/));
     expect(screen.getByText('Dismissed')).toBeTruthy();
+  });
+});
+
+describe('questions from people who have left the team', () => {
+  const old = () => msg({ id: 'oldq', from_agent: 'r1', to_owner: true, kind: 'question', body: 'Which vendor do we keep?', created_at: at(500) });
+
+  it('are not waiting for the owner: not in the stack, not an "An executive" card, and the answer can never go to the retired agent', () => {
+    state.messages = [old()];
+    render(<DecisionsView />);
+    expect(screen.getByText('Nothing waiting for you')).toBeTruthy();
+    expect(screen.queryByText('An executive')).toBeNull();
+    expect(screen.getByText('From people who have left (1)')).toBeTruthy();
+    expect(screen.queryByText('Waiting for your answer')).toBeNull();
+  });
+
+  it('show the real name, a "left the team" chip and who handles it now, and the answer is sent to the successor with the old question quoted', () => {
+    state.messages = [old()];
+    render(<DecisionsView />);
+    fireEvent.click(screen.getByText('From people who have left (1)'));
+    expect(screen.getAllByText('Sophie Bell').length).toBeGreaterThan(0);
+    expect(screen.getByText('Left the team')).toBeTruthy();
+    expect(screen.getByText('Now handled by Joan')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Send this answer to Joan/ }));
+    fireEvent.change(screen.getByLabelText('Your answer, sent to Joan'), { target: { value: 'Keep Acme.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send to Joan' }));
+    expect(state.say).toHaveBeenCalledTimes(1);
+    const sent = state.say.mock.calls[0][0] as { agentId: string; body: string };
+    expect(sent.agentId).toBe('a3');   // Joan, never the retired id r1
+    expect(sent.body).toContain("Sophie Bell's question");
+    expect(sent.body).toContain('Which vendor do we keep?');
+    expect(sent.body).toContain('Keep Acme.');
+  });
+
+  it('Dismiss removes it from the group without sending anything', () => {
+    state.messages = [old()];
+    render(<DecisionsView />);
+    fireEvent.click(screen.getByText('From people who have left (1)'));
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss/ }));
+    expect(state.say).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem('crew-dismissed-questions') ?? '[]')).toEqual(['oldq']);
+    expect(screen.queryByText(/From people who have left/)).toBeNull();
   });
 });

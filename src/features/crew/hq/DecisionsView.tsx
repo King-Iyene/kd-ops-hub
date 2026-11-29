@@ -10,6 +10,7 @@ import { DecisionCard, DecisionRow } from './DecisionCard';
 import { useHotkeys } from './hotkeys';
 import { questionLabel, resolveSelection, stepIndex } from './logic';
 import { PickupChip, SentReceipts } from './Receipts';
+import { RetiredGroup } from './RetiredGroup';
 import { useHqData } from './useHq';
 import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows } from './ui';
@@ -113,6 +114,8 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
           <div className="flex flex-wrap items-center gap-3">
             {data.snoozedCount > 0 || includeSnoozed ? <button type="button" onClick={() => setIncludeSnoozed(!includeSnoozed)} className="hq-focus rounded text-xs font-semibold text-[hsl(var(--hq-signal-ink))] hover:underline">{includeSnoozed ? 'Hide' : 'Show'} the {data.snoozedCount || ''} you snoozed</button> : null}
           </div>
+
+          <RetiredGroup data={data} actions={actions} />
 
           {handledQuestions.length ? (
             <details className="rounded-2xl border border-border bg-card p-4">
