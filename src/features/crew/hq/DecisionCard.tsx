@@ -11,6 +11,7 @@ import type { HqActions } from './actions';
 import { useHotkeys } from './hotkeys';
 import { actionLabel, approveText, changeView, needsConfirm, nextStep, questionLabel, tomorrowAt8, type DecisionItem, type QuestionState } from './logic';
 import { riskTone } from './tones';
+import { MessageFlow } from './FlowTrail';
 import { Btn, Chip, Eyebrow, Face, HqCard, Kbd, Prose } from './ui';
 
 const compactSize = 40;
@@ -161,7 +162,7 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
 }
 
 // ── a question ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-function QuestionBody({ m, agent, actions, paused, compact, hotkeys, stateOf }: { m: CrewMessage; agent?: CrewAgent } & Common) {
+function QuestionBody({ m, agent, byId, actions, paused, compact, hotkeys, stateOf }: { m: CrewMessage; agent?: CrewAgent } & Common) {
   const [mode, setMode] = useState<null | 'answer' | 'snooze'>(null);
   const state = stateOf(m);
   const who = agent?.name.split(' ')[0] ?? 'They';
@@ -173,6 +174,7 @@ function QuestionBody({ m, agent, actions, paused, compact, hotkeys, stateOf }: 
       <Who agent={agent} paused={isPaused} at={m.created_at} chips={<><Chip tone="signal">Question for you</Chip><Chip tone={state.state === 'open' ? 'warn' : 'ok'}>{questionLabel(state, ago)}</Chip></>} />
       <Prose text={m.body} lines={compact ? 4 : 10} className={cn('mt-3', !compact && '[&_p]:text-base')} />
       {isPaused ? <p className="mt-2 text-xs text-muted-foreground">{who} is paused: an answer waits and is read when they are resumed.</p> : null}
+      <MessageFlow message={m} byId={byId} />
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Quick answers">
         {QUICK.map((t) => <button key={t} type="button" disabled={actions.sending} onClick={() => actions.answer(m, t)} className="hq-focus rounded-full border border-[hsl(var(--hq-signal)/0.45)] px-3.5 py-1.5 text-sm font-bold text-[hsl(var(--hq-signal-ink))] transition hover:bg-[hsl(var(--hq-signal)/0.12)] disabled:opacity-50">{t}</button>)}
       </div>

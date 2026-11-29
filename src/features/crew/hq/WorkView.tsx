@@ -10,13 +10,14 @@ import { ago } from '../helpers';
 import { useCrewChannel, useCrewIdeas, useCrewMeetings, useCrewOrders, useCrewProposals } from '../useCrew';
 import { useHqActions } from './actions';
 import { DecisionCard } from './DecisionCard';
+import { FlowView } from './FlowTrail';
 import { buildLanes, computeHandoffs, LANES, type LaneKey, type Navigate, type WorkCard } from './logic';
 import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Face, Eyebrow, LoadingRows, Prose } from './ui';
 import type { HqData } from './useHq';
 
-export type WorkSub = 'board' | 'orders' | 'ideas' | 'handoffs';
-const SUBS: { key: WorkSub; label: string }[] = [{ key: 'board', label: 'Board' }, { key: 'orders', label: 'Orders' }, { key: 'ideas', label: 'Ideas' }, { key: 'handoffs', label: 'Hand-offs' }];
+export type WorkSub = 'board' | 'orders' | 'ideas' | 'handoffs' | 'flow';
+const SUBS: { key: WorkSub; label: string }[] = [{ key: 'board', label: 'Board' }, { key: 'orders', label: 'Orders' }, { key: 'ideas', label: 'Ideas' }, { key: 'handoffs', label: 'Hand-offs' }, { key: 'flow', label: 'Flow' }];
 const LANE_TONE: Record<LaneKey, 'neutral' | 'signal' | 'warn' | 'ok'> = { planned: 'neutral', progress: 'signal', waiting: 'warn', done: 'ok' };
 const KIND_LABEL: Record<WorkCard['kind'], string> = { order: 'Order', proposal: 'Proposal', meeting: 'Meeting', handoff: 'Hand-off', idea: 'Idea' };
 const PER_LANE = 25;
@@ -175,6 +176,7 @@ export function WorkView({ data, sub, onSub, onNavigate }: { data: HqData; sub: 
       {sub === 'board' ? <Board data={data} onNavigate={onNavigate} /> : null}
       {sub === 'orders' ? <OrdersTab /> : null}
       {sub === 'ideas' ? <IdeasTab /> : null}
+      {sub === 'flow' ? <FlowView data={data} /> : null}
       {sub === 'handoffs' ? <div className="rounded-2xl border border-border bg-card p-4"><HandoffsTab /></div> : null}
     </div>
   );

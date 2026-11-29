@@ -16,6 +16,7 @@ import { actionLabel, PICKUP_LABEL, pickup } from './logic';
 import { PauseToggle } from '../components/PauseToggle';
 import { usePausedIds } from './pause';
 import { PickupChip } from './Receipts';
+import { UsageChip } from './UsageView';
 import { Btn, Chip, EmptyState, Eyebrow, Face, LoadingRows, Prose, StatusLine } from './ui';
 import type { HqData } from './useHq';
 import { useWakeQueue } from './hooks';
@@ -219,6 +220,7 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
                   <SheetTitle className="text-xl [overflow-wrap:anywhere]">{agent.name}</SheetTitle>
                   <SheetDescription className="[overflow-wrap:anywhere]">{agent.title}</SheetDescription>
                   <StatusLine agent={agent} paused={paused} />
+                  <p className="mt-1"><UsageChip agentId={agent.id} /></p>
                 </div>
               </div>
               {paused ? <Chip tone="warn" className="self-start">Paused: never woken; messages wait until resumed</Chip> : agent.status === 'offline' ? <Chip className="self-start">{STATUS_LABEL.offline}</Chip> : null}
