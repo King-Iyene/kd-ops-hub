@@ -10,6 +10,7 @@ import { ago } from '../helpers';
 import { useCrewChannel, useCrewIdeas, useCrewMeetings, useCrewOrders, useCrewProposals } from '../useCrew';
 import { useHqActions } from './actions';
 import { DecisionCard } from './DecisionCard';
+import { IdeaReply } from './IdeaReply';
 import { FlowView } from './FlowTrail';
 import { buildLanes, computeHandoffs, LANES, type LaneKey, type Navigate, type WorkCard } from './logic';
 import { usePausedIds } from './pause';
@@ -96,6 +97,7 @@ function DetailSheet({ d, data, onClose, onNavigate }: { d: Detail | null; data:
                   <p className="flex flex-wrap gap-2"><Chip>{d.idea.status}</Chip><Chip>{d.idea.priority} priority</Chip><span className="text-xs text-muted-foreground">{d.idea.support_count} need it</span></p>
                   <Prose text={d.idea.problem} lines={8} />
                   {d.idea.proposal ? <Prose text={'Build: ' + d.idea.proposal} lines={6} /> : null}
+                  <IdeaReply idea={d.idea} />
                   <Btn tone="soft" onClick={() => onNavigate('work', { sub: 'ideas' })}>Open in Ideas</Btn>
                 </div>
               ) : null}

@@ -226,6 +226,9 @@ export interface AgentCtx {
   away?: number;
   /** why each agent has a reason to walk (see world/intents.ts): to the owner, or over to a colleague */
   intents?: Record<string, { wantsOwner: boolean; itemIds?: string[]; title?: string; visit?: { to: string; key: string } }>;
+  /** where the huddle bell stands, and (for the agent who rings it, while the huddle is due) today's huddle key */
+  bell?: { x: number; y: number };
+  huddle?: { key: string };
 }
 
 /** What an agent is doing, from its public status: the same rule for everybody. Working or thinking means staying in the chair. */
@@ -344,6 +347,11 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
       a.dest = undefined;
       setRoute(a, ctx, a.home.x, a.home.y);
       a.thinkAt = now + routeSeconds(a) + SIT_SECONDS.min + ctx.rand() * SIT_SECONDS.spread;
+    } else if (ctx.huddle && ctx.bell && a.trip?.key !== 'bell:' + ctx.huddle.key) {
+      // huddle time: over to the bell to ring it (a purposeful trip: always allowed), then back to the chair
+      const t = nearestOpenTile(ctx.solid, ctx.bell.x, ctx.bell.y, [], 3);
+      a.trip = { key: 'bell:' + ctx.huddle.key, to: 'bell' };
+      if (t) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 8; } else a.thinkAt = now + 10;
     } else if (visitTarget(a, intent, ctx)) {
       // it wrote to a colleague a moment ago: over to them, a good chat, then back (always allowed, even when others are away)
       const pal = visitTarget(a, intent, ctx)!;

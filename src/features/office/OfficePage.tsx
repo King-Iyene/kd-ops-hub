@@ -718,6 +718,8 @@ function OfficeRoom() {
   useEffect(() => { if (agentChat && isSuper) setChatOpen(true); }, [agentChat, isSuper]);
   const crewAttention = useCrewAttention(isSuper);
   const agentIntents = useOfficeIntents(isSuper && template === 'team');
+  // huddle time: the head of people rang the bell in the Executive Wing
+  const onHuddle = useCallback(() => { playRing(0.35); toast({ title: 'Huddle time', description: 'The people team rang the bell.' }); }, [toast]);
   useEffect(() => { setMailboxUnread(crewAttention.unreadCount); }, [crewAttention.unreadCount]);
   const chatAgents = useMemo(() => (isSuper ? agentInfos.map((a) => ({ id: a.id, name: a.name, title: a.title, status: a.status, avatar: agentAvatar(a), unread: crewAttention.unread.filter((m) => m.from_agent === a.id).length })) : undefined), [agentInfos, isSuper, crewAttention.unread]);
   const chatCtx = useRef({ open: false, conv: ALL });
@@ -1622,7 +1624,7 @@ function OfficeRoom() {
         >
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
-            vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isSuper} agentIntents={agentIntents} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
+            vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isSuper} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
             onZone={onZone} onPortal={onPortal} canEnter={(id) => canEnterRoom(id, lockedRef.current, admitted.current)} onBlocked={onBlocked}
             jump={jump} follow={follow} followOnce={followOnce} onFollowEnd={() => setFollow(null)}
             editArea={scope ? { x: scope.x, y: scope.y, w: scope.w, h: scope.h } : null}

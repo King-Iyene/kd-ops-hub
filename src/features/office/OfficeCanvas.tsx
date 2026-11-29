@@ -13,6 +13,7 @@ import { lightning, rainFor, seasonFor, skyState, type SeasonMode, type TimeMode
 import { ambient, soundLevel } from './ambient';
 import { drawSciFiGlow } from './world/scifi';
 import type { AgentIntent } from './world/intents';
+import { BELL, HUDDLE, huddleDue } from './world/huddle';
 import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
 import { applyPetCmd, applyPetSnap, goHome, initPet, petBus, stableAuthority, type AuthorityState, petCmdFor, petRegistry, petSnap, playTick, stepPet, type PetCmd, type PetSnap, type PetState } from './world/pets';
 
@@ -27,6 +28,8 @@ interface Props {
   isOwner?: boolean;
   /** why executives walk (owner only): who has something for him, and who is off to talk to a colleague */
   agentIntents?: Record<string, AgentIntent>;
+  /** the head of people has rung the huddle bell (once a day): play the sound and tell everyone */
+  onHuddle?: () => void;
   /** an agent's character was clicked */
   onAgentClick?: (id: string) => void;
   /** the office being shown (people announced in a different office are hidden) */
@@ -619,6 +622,8 @@ export function OfficeCanvas(props: Props) {
     let fpsFrames = 0;
     let fpsAt = 0;
     let lastAgentT = 0;
+    // the daily huddle bell: a clock rule checked once a second
+    let huddleKey: string | null = null, huddleCheckAt = 0, huddleRung: string | null = null, bellUntil = 0;
     // speech bubbles of the executives this frame: red "needs you" (with the item on hover) and grey "talking to"
     const agentBubbles: { x: number; y: number; kind: 'needs' | 'chat'; text: string }[] = [];
     const frame = (now: number) => {
@@ -1046,6 +1051,8 @@ export function OfficeCanvas(props: Props) {
         const spots = meetingSpots(solid, ordered.length);
         const walk = deskWalkable(solid);
         const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest })) };
+        if (now - huddleCheckAt > 1000) { huddleCheckAt = now; huddleKey = huddleDue(new Date(), huddleRung); }
+        (ctxA as { bell?: { x: number; y: number } }).bell = BELL;
         const seenIds = new Set<string>();
         ordered.forEach((a, i) => {
           seenIds.add(a.id);
@@ -1054,7 +1061,15 @@ export function OfficeCanvas(props: Props) {
           if (!s) { s = initAgentSim(a.id, home, nowS); agentSims.set(a.id, s); }
           s.home = home;
           ctxA.meetingSpot = spots[i];
+          (ctxA as { huddle?: { key: string } }).huddle = a.slug === HUDDLE.ringerSlug && huddleKey ? { key: huddleKey } : undefined;
           stepAgent(s, dtA, nowS, a.status, ctxA);
+          // at the bell: ring it once, play the sound and tell everyone
+          if (s.trip?.to === 'bell' && !s.moving && Math.hypot(BELL.x - s.x, BELL.y - s.y) < 2.6 && s.trip.key !== 'bell:' + huddleRung) {
+            huddleRung = s.trip.key.slice(5);
+            bellUntil = Date.now() + 4000;
+            p.onHuddle?.();
+          }
+          if (s.trip?.to === 'bell' && Date.now() < bellUntil && !s.moving) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Huddle time' });
           // a small bubble while it is at the owner (!) or talking to a colleague it came to see
           const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
           if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'needs', text: 'Needs you: ' + (ctxA.intents?.[a.id]?.title ?? 'something is waiting') });
@@ -1192,6 +1207,19 @@ export function OfficeCanvas(props: Props) {
           ctx.fillStyle = '#fff';
           ctx.fillText(b.text, bx, by - 41);
         }
+        ctx.restore();
+      }
+
+      // the huddle bell on the lounge floor: it swings while it rings
+      if (p.agents && p.agents.length > 0) {
+        const ringing = Date.now() < bellUntil;
+        ctx.save();
+        ctx.translate(BELL.x * TILE, BELL.y * TILE - 6);
+        if (ringing) ctx.rotate(Math.sin(now / 55) * 0.35);
+        ctx.font = '20px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🔔', 0, 0);
         ctx.restore();
       }
 
