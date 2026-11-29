@@ -12,7 +12,7 @@ export function QuickTell({ agents, actions }: { agents: CrewAgent[]; actions: H
   const go = () => { if (text.trim() && target) actions.send(target, text.trim(), 'message', () => setText('')); };
   if (agents.length === 0) return null;
   return (
-    <div className="rounded-2xl border border-white/15 bg-white/5 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl">
+    <div className="rounded-2xl border border-white/20 bg-card/70 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl">
       <Eyebrow className="mb-2">Tell someone something</Eyebrow>
       <div className="flex flex-wrap gap-2">
         <select value={target} onChange={(e) => setTo(e.target.value)} aria-label="Who to tell" className="h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-background/40 px-2 text-sm backdrop-blur-md">

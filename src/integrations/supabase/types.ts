@@ -6185,6 +6185,30 @@ export type Database = {
           },
         ]
       }
+      crew_auto_policy: {
+        Row: {
+          actions: string[]
+          enabled: boolean
+          id: boolean
+          max_per_agent_day: number
+          updated_at: string
+        }
+        Insert: {
+          actions?: string[]
+          enabled?: boolean
+          id?: boolean
+          max_per_agent_day?: number
+          updated_at?: string
+        }
+        Update: {
+          actions?: string[]
+          enabled?: boolean
+          id?: boolean
+          max_per_agent_day?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       crew_cliq_posts: {
         Row: {
           agent_id: string
@@ -30494,6 +30518,7 @@ export type Database = {
       }
       crew_revoke_prompt: { Args: { p_profile: string }; Returns: undefined }
       crew_revoke_tokens: { Args: { p_slug: string }; Returns: number }
+      crew_rewake_unread: { Args: never; Returns: number }
       crew_row_from_values: {
         Args: { p_table: string; p_values: Json }
         Returns: Json

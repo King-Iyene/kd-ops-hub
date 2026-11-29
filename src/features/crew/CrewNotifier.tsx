@@ -40,7 +40,7 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
   const { headline, rest } = splitBanner(b.body);
   const overflowing = open || headline.length > 110 || rest.length > 0;
   return (
-    <div className="pointer-events-auto overflow-hidden rounded-3xl border border-white/25 bg-slate-900/55 text-white shadow-[0_24px_70px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-sky-300/30 backdrop-blur-2xl backdrop-saturate-150">
+    <div className="pointer-events-auto overflow-hidden rounded-3xl border border-white/30 bg-slate-900/90 text-white shadow-[0_24px_70px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-sky-300/30 backdrop-blur-2xl backdrop-saturate-150">
       <div className="flex gap-4 p-4">
         {b.agent ? <AvatarFace avatar={agentAvatar(b.agent)} size={56} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
