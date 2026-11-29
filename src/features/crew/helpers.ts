@@ -14,7 +14,7 @@ export function agentName(agents: CrewAgent[] | undefined, id: string | null): s
   return agents?.find((a) => a.id === id)?.name ?? 'Unknown agent';
 }
 
-const KIND_WORDS: Record<string, string> = { tracking_followup: 'tracking follow-ups', announcement: 'announcements' };
+const KIND_WORDS: Record<string, string> = { tracking_followup: 'tracking follow-ups', announcement: 'announcements', task_followup: 'task follow-ups' };
 
 /** The plain-words sentence on the standing-permission card: who may post what, where, how many a day, and that it is all logged. */
 export function standingSentence(a: { first: string; channel: string | null; max: number; kinds: string[] }): string {

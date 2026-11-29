@@ -8,12 +8,13 @@
 //   _Crew · KD Ops_                            (a quiet footer)
 // People named as "@Full Name" in the words are tagged by the sender where they have a Cliq id; the rest stay plain names.
 
-export type PostKind = 'tracking_followup' | 'announcement';
-export const POST_KINDS: readonly PostKind[] = ['tracking_followup', 'announcement'];
+export type PostKind = 'tracking_followup' | 'announcement' | 'task_followup';
+export const POST_KINDS: readonly PostKind[] = ['tracking_followup', 'announcement', 'task_followup'];
 
 export const POST_LOOK: Record<PostKind, { emoji: string; label: string }> = {
   tracking_followup: { emoji: '📋', label: 'Operations follow-up' },
   announcement: { emoji: '📢', label: 'Announcement' },
+  task_followup: { emoji: '📌', label: 'Task follow-up' },
 };
 
 export const POST_FOOTER = '_Crew · KD Ops_';
@@ -37,14 +38,24 @@ export function viaName(connectionName: string): string {
   return n || 'Cliq';
 }
 
-export interface TeamPost { kind: string; text: string; agentName: string; via: string }
+export interface TeamPost {
+  kind: string; text: string; agentName: string; via: string;
+  /** The people the database chose to tag (task follow-ups): each is named as @Full Name in the post even when the executive forgot to. */
+  mentions?: { name: string }[];
+}
 
 /** The headline (the sender wraps it in bold) and the body of the post. */
 export function formatTeamPost(p: TeamPost): { title: string; text: string } {
   const look = POST_LOOK[(POST_KINDS as readonly string[]).includes(p.kind) ? (p.kind as PostKind) : 'announcement'];
+  let words = cleanTeamText(p.text);
+  // A task follow-up must reach the people the database chose: any that the words do not name are named on a line of their own.
+  if (p.kind === 'task_followup') {
+    const missing = (p.mentions ?? []).map((m) => m.name).filter((n) => n && !words.includes(`@${n}`));
+    if (missing.length > 0) words = `For ${missing.map((n) => `@${n}`).join(' and ')}:\n${words}`;
+  }
   return {
     title: `${look.emoji} ${look.label}`,
-    text: [`Sent by ${firstWord(p.agentName)} (AI) via ${viaName(p.via)}`, cleanTeamText(p.text), '', POST_FOOTER].join('\n'),
+    text: [`Sent by ${firstWord(p.agentName)} (AI) via ${viaName(p.via)}`, words, '', POST_FOOTER].join('\n'),
   };
 }
 

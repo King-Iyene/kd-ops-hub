@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useSupabaseMutation, useSupabaseQuery } from '@/queries/useSupabaseQuery';
-import { cdb, type CliqConnection, type CliqPostLogRow, type StandingPermission, type CrewAgent, type CrewAgentPrivate, type CrewIdea, type CrewMeeting, type CrewMeetingMember, type CrewMistake, type CrewSettings, type CrewKnowledge, type CrewMessage, type CrewNote, type CrewOrder, type CrewProposal, type CrewRun, type ProposalStatus, type VisitorThread } from './crewDb';
+import { cdb, type CliqConnection, type CliqPostLogRow, type CliqReadLogRow, type StandingPermission, type CrewAgent, type CrewAgentPrivate, type CrewIdea, type CrewMeeting, type CrewMeetingMember, type CrewMistake, type CrewSettings, type CrewKnowledge, type CrewMessage, type CrewNote, type CrewOrder, type CrewProposal, type CrewRun, type ProposalStatus, type VisitorThread } from './crewDb';
 
 /** Every hook here only reads on mount. A write happens from a button, never from a render. */
 const KEY = ['crew'] as const;
@@ -253,6 +253,11 @@ export function useStandingPermissions() {
 /** The latest posts agents made (or tried to make) under a standing permission. */
 export function useCliqPostLog() {
   return useSupabaseQuery<CliqPostLogRow[]>([...KEY, 'cliq-post-log'], () => cdb.from('crew_cliq_posts').select('*').order('created_at', { ascending: false }).limit(30) as never, { staleTime: 10_000, refetchInterval: 30_000 });
+}
+
+/** The latest looks agents took at the permitted channel (op cliq_read). */
+export function useCliqReadLog() {
+  return useSupabaseQuery<CliqReadLogRow[]>([...KEY, 'cliq-read-log'], () => cdb.from('crew_cliq_reads').select('*').order('created_at', { ascending: false }).limit(15) as never, { staleTime: 10_000, refetchInterval: 30_000 });
 }
 
 export function useSetStandingPermission() {
