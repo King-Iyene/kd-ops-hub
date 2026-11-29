@@ -9,13 +9,14 @@ import { ago } from '../helpers';
 import { useHqActions } from './actions';
 import { DecisionCard, DecisionRow } from './DecisionCard';
 import { useHotkeys } from './hotkeys';
-import { questionLabel, resolveSelection, stepIndex } from './logic';
+import { questionLabel, resolveSelection, stepIndex, type Navigate } from './logic';
 import { PickupChip, SentReceipts } from './Receipts';
 import { WithAgentGroup } from './WithAgentGroup';
 import { RetiredGroup } from './RetiredGroup';
 import { useHqData } from './useHq';
 import { usePausedIds } from './pause';
-import { Btn, Chip, EmptyState, ErrorState, Face, Kbd, LoadingRows } from './ui';
+import { useDensity } from './store';
+import { Btn, Chip, DensityToggle, EmptyState, ErrorState, Face, Kbd, LoadingRows } from './ui';
 
 const SHORTCUTS: [string, string][] = [
   ['J', 'Next decision'], ['K', 'Previous decision'], ['A', 'Approve (high risk and deletes ask you to press it twice)'], ['R', 'Reject, with a reason; or "Not needed" on a question'],
@@ -33,7 +34,8 @@ function Help({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-export function DecisionsView({ focusId, initialSub }: { focusId?: string | null; initialSub?: 'now' | 'history' }) {
+export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: string | null; initialSub?: 'now' | 'history'; onNavigate?: Navigate }) {
+  const { density, setDensity } = useDensity();
   const [includeSnoozed, setIncludeSnoozed] = useState(false);
   const data = useHqData(includeSnoozed);
   const actions = useHqActions(data.agents);
@@ -75,6 +77,7 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
               <button type="button" aria-pressed={mode === 'stack'} onClick={() => setMode('stack')} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold', mode === 'stack' ? 'bg-card shadow-sm' : 'text-muted-foreground')}><Layers className="h-4 w-4" aria-hidden />Stack</button>
               <button type="button" aria-pressed={mode === 'list'} onClick={() => setMode('list')} className={cn('hq-focus inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-bold', mode === 'list' ? 'bg-card shadow-sm' : 'text-muted-foreground')}><List className="h-4 w-4" aria-hidden />List</button>
             </div>
+            {mode === 'list' ? <DensityToggle value={density} onChange={setDensity} /> : null}
             <Btn tone="ghost" onClick={() => setHelpOpen(true)} aria-label="Keyboard shortcuts"><Keyboard className="h-4 w-4" /><span className="hidden sm:inline">Shortcuts</span><Kbd>?</Kbd></Btn>
           </div>
         ) : null}
@@ -85,7 +88,7 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
           {data.error ? <ErrorState message={data.error} /> : null}
           {data.loading ? <LoadingRows label="Loading decisions" /> : null}
           {!data.loading && !data.error && total === 0 ? (
-            <EmptyState title="Nothing waiting for you">When an agent needs a decision or an answer it lands here, most urgent first.{data.snoozedCount ? ` ${data.snoozedCount} snoozed.` : ''}</EmptyState>
+            <EmptyState title="Nothing waiting for you" action={onNavigate ? <Btn tone="soft" onClick={() => onNavigate('work')}>See what the team is doing</Btn> : undefined}>{data.snoozedCount ? `${data.snoozedCount} snoozed.` : 'New decisions land here, most urgent first.'}</EmptyState>
           ) : null}
 
           {total > 0 && mode === 'stack' && item ? (
@@ -107,7 +110,7 @@ export function DecisionsView({ focusId, initialSub }: { focusId?: string | null
 
           {total > 0 && mode === 'list' ? (
             <ul className="space-y-2" aria-label="Decisions waiting">
-              {data.items.map((i) => <li key={i.id}><DecisionRow item={i} byId={data.byId} selected={i.id === sel.id} onSelect={() => { setSelected(i.id); setMode('stack'); }} /></li>)}
+              {data.items.map((i) => <li key={i.id}><DecisionRow item={i} byId={data.byId} compact={density === 'compact'} selected={i.id === sel.id} onSelect={() => { setSelected(i.id); setMode('stack'); }} /></li>)}
             </ul>
           ) : null}
 

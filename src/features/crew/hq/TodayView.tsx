@@ -14,7 +14,7 @@ import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
 import { useShortcutHint } from './store';
 import { UpdateCard } from './UpdateCard';
-import { STATUS_WORD } from './tones';
+import { STATUS_WORD, statusTone } from './tones';
 import type { HqData } from './useHq';
 
 function greeting(d = new Date()) { const h = d.getHours(); return h < 5 ? 'Working late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
@@ -69,19 +69,13 @@ export function ShortcutHint({ onShow }: { onShow: () => void }) {
   const { show, dismiss } = useShortcutHint();
   if (!show) return null;
   return (
-    <aside aria-label="Keyboard tips" className="flex items-start gap-3 rounded-2xl border border-[hsl(var(--hq-signal)/0.3)] bg-[hsl(var(--hq-signal)/0.08)] p-4">
-      <Keyboard className="mt-0.5 h-5 w-5 shrink-0 text-[hsl(var(--hq-signal-ink))]" aria-hidden />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-bold">Tip: you can run this from the keyboard</p>
-        <p className="mt-1 text-muted-foreground">
-          <Kbd>J</Kbd> <Kbd>K</Kbd> move between decisions, <Kbd>A</Kbd> approves, <Kbd>R</Kbd> rejects, <Kbd>?</Kbd> lists them all. <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> or <Kbd>/</Kbd> opens the command bar: type <span className="font-semibold text-foreground">tell hale …</span> to message someone.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Btn tone="go" onClick={() => { dismiss(); onShow(); }}>Show me the decisions</Btn>
-          <Btn tone="ghost" onClick={dismiss}>Got it, hide this</Btn>
-        </div>
-      </div>
-      <button type="button" onClick={dismiss} aria-label="Dismiss the tip" className="hq-focus rounded-lg p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
+    <aside aria-label="Keyboard tips" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[hsl(var(--hq-signal)/0.3)] bg-[hsl(var(--hq-signal)/0.08)] px-4 py-3">
+      <Keyboard className="h-5 w-5 shrink-0 text-[hsl(var(--hq-signal-ink))]" aria-hidden />
+      <p className="min-w-0 flex-1 basis-60 text-sm"><span className="font-bold">Tip: you can run this from the keyboard.</span> <span className="text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> move, <Kbd>A</Kbd> approves, <Kbd>R</Kbd> rejects, <Kbd>?</Kbd> lists the rest.</span></p>
+      <span className="flex items-center gap-2">
+        <Btn tone="go" className="min-h-8 px-3 py-1" onClick={() => { dismiss(); onShow(); }}>Show me the decisions</Btn>
+        <button type="button" onClick={dismiss} aria-label="Dismiss the tip" className="hq-focus rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
+      </span>
     </aside>
   );
 }
@@ -99,7 +93,7 @@ function Pulse({ agents, onOpen }: { agents: CrewAgent[]; onOpen: (a: CrewAgent)
             <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} className="hq-focus hq-card hq-card-flat hq-interactive flex w-[9.5rem] flex-col items-center gap-2 p-3 text-center">
               <Face agent={a} size={48} paused={isPaused} />
               <span className="min-w-0 max-w-full"><span className="block truncate text-sm font-bold">{a.name.split(' ')[0]}</span><span className="block truncate text-[11px] text-muted-foreground">{a.title}</span></span>
-              {isPaused ? <Chip>Paused</Chip> : <Chip tone={a.status === 'idle' ? 'ok' : a.status === 'waiting_approval' ? 'warn' : a.status === 'offline' ? 'neutral' : a.status === 'meeting' ? 'meet' : 'signal'}>{STATUS_WORD[a.status] ?? a.status}</Chip>}
+              {isPaused ? <Chip>Paused</Chip> : <Chip tone={statusTone(a.status)}>{STATUS_WORD[a.status] ?? a.status}</Chip>}
               <span className="text-[11px] text-muted-foreground">{last ? `Last run ${ago(last)}` : 'No runs yet'}</span>
             </button>
           </li>
@@ -122,15 +116,15 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
   return (
     <div className="space-y-8">
       {data.error ? <ErrorState message={data.error} /> : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite">
+        <Tile label="Decisions" value={decisions} sub={(decisions ? 'Proposals and challenged orders' : 'Nothing to approve') + (data.withAgent.length ? ` · ${data.withAgent.length} with the agents` : '')} tone={decisions ? 'risk' : 'ok'} onClick={() => onNavigate('decisions')} />
+        <Tile label="Questions" value={data.questionsOpen} sub={data.questionsOpen ? 'Agents waiting for your answer' : 'No one is waiting on you'} tone={data.questionsOpen ? 'warn' : 'ok'} onClick={() => onNavigate('decisions')} />
+        <Tile label="Working now" value={`${busy.length}/${data.agents.length}`} sub={busy.length ? busy.slice(0, 3).map((a) => a.name.split(' ')[0]).join(', ') + (busy.length > 3 ? '…' : '') : 'The team is idle'} tone={busy.length ? 'signal' : undefined} onClick={() => onNavigate('agents')} />
+        <Tile label="Stuck hand-offs" value={stuck.length} sub={stuck.length ? 'Unanswered for over 30 minutes' : 'Nothing stuck between agents'} tone={stuck.length ? 'risk' : 'ok'} onClick={() => onNavigate('work', { sub: 'handoffs' })} />
+      </div>
+
       <ShortcutHint onShow={() => onNavigate('decisions')} />
       <Brief data={data} onSend={actions} />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-live="polite">
-        <Tile label="Decisions waiting" value={decisions} sub={(decisions ? 'Proposals and challenged orders' : 'Nothing to approve') + (data.withAgent.length ? ` · ${data.withAgent.length} with the agents` : '')} tone={decisions ? 'risk' : 'ok'} onClick={() => onNavigate('decisions')} />
-        <Tile label="Questions" value={data.questionsOpen} sub={data.questionsOpen ? 'Agents waiting for your answer' : 'No one is waiting on you'} tone={data.questionsOpen ? 'warn' : 'ok'} onClick={() => onNavigate('decisions')} />
-        <Tile label="Agents working" value={`${busy.length}/${data.agents.length}`} sub={busy.length ? busy.slice(0, 3).map((a) => a.name.split(' ')[0]).join(', ') + (busy.length > 3 ? '…' : '') : 'The team is idle'} tone={busy.length ? 'signal' : undefined} onClick={() => onNavigate('agents')} />
-        <Tile label="Hand-offs stuck" value={stuck.length} sub={stuck.length ? 'Unanswered for over 30 minutes' : 'Nothing stuck between agents'} tone={stuck.length ? 'risk' : 'ok'} onClick={() => onNavigate('work', { sub: 'handoffs' })} />
-      </div>
 
       <Section title="Team pulse" hint="Every agent, live. Click one for their profile.">
         {data.agents.length === 0 ? <EmptyState title="No agents yet" /> : <Pulse agents={data.agents} onOpen={onOpenAgent} />}
@@ -138,7 +132,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
 
       <Section title="Most urgent" hint={top.length ? 'The first three of your stack, most urgent first.' : undefined}
         action={data.items.length > 3 ? <Btn tone="soft" onClick={() => onNavigate('decisions')}>See all {data.items.length}</Btn> : undefined}>
-        {top.length === 0 ? <EmptyState title="All clear">When an agent needs a decision or an answer it will show here first.</EmptyState> : (
+        {top.length === 0 ? <EmptyState title="All clear" action={<Btn tone="soft" onClick={() => onNavigate('work')}>See what the team is doing</Btn>}>Nothing needs you right now.</EmptyState> : (
           <div className="grid gap-4 xl:grid-cols-1">
             {top.map((i) => <DecisionCard key={i.id} item={i} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} compact onOpen={() => onNavigate('decisions', { focus: i.id })} />)}
           </div>

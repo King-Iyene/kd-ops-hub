@@ -84,7 +84,7 @@ export function HqShell() {
   const body = useMemo(() => {
     switch (view) {
       case 'today': return <TodayView data={data} onNavigate={navigate} onOpenAgent={openAgent} />;
-      case 'decisions': return <DecisionsView focusId={focus} initialSub={sub === 'history' ? 'history' : undefined} />;
+      case 'decisions': return <DecisionsView focusId={focus} initialSub={sub === 'history' ? 'history' : undefined} onNavigate={navigate} />;
       case 'work': return <WorkView data={data} sub={pick(sub, WORK_SUBS, 'board')} onSub={(s) => navigate('work', { sub: s })} onNavigate={navigate} />;
       case 'agents': return <AgentsView data={data} onOpen={openAgent} sub={pick(sub, AGENT_SUBS, 'team')} onSub={(s) => navigate('agents', { sub: s })} />;
       case 'meetings': return <MeetingsView topic={topic} sub={pick(sub, MEET_SUBS, 'meetings')} onSub={(s) => navigate('meetings', { sub: s })} />;
@@ -95,6 +95,8 @@ export function HqShell() {
 
   return (
     <div className="crew-hq -m-1 md:m-0">
+      <a href="#hq-content" className="hq-skip" onClick={(e) => { e.preventDefault(); document.getElementById('hq-content')?.focus(); }}>Skip to Crew HQ content</a>
+      <p className="sr-only" role="status" aria-live="polite">{data.items.length} decision{data.items.length === 1 ? '' : 's'} waiting for you{live ? `, ${live} meeting${live === 1 ? '' : 's'} live` : ''}</p>
       <div className="flex gap-5">
         {/* the rail: icons and labels, collapsible; a bottom bar on a phone (below) */}
         <nav aria-label="Crew HQ sections" onKeyDown={onNavKey} className={cn('hidden shrink-0 transition-[width] duration-200 md:block', expanded ? 'w-52' : 'w-[4.25rem]')}>
@@ -124,13 +126,13 @@ export function HqShell() {
         <div className="min-w-0 flex-1 pb-24 md:pb-6">
           <header className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="min-w-0 lg:w-72 lg:shrink-0">
-              <h1 className="text-2xl font-bold tracking-tight">{NAV[view].label}</h1>
-              <p className="text-sm text-muted-foreground">{NAV[view].blurb}</p>
+              <h1 className="hq-title">{NAV[view].label}</h1>
+              <p className="hq-meta mt-0.5 text-sm">{NAV[view].blurb}</p>
             </div>
             <CommandBar ref={bar} agents={data.agents} decisions={data.items} messages={data.messages} actions={actions} onNavigate={navigate} onOpenAgent={openAgent} />
           </header>
           <LimitBanner className="mb-4" onOpen={() => navigate('agents', { sub: 'usage' })} />
-          <section aria-label={NAV[view].label} key={view + (sub ?? '')} className="hq-rise outline-none">{body}</section>
+          <section id="hq-content" tabIndex={-1} aria-label={NAV[view].label} key={view + (sub ?? '')} className="hq-rise outline-none">{body}</section>
         </div>
       </div>
 

@@ -50,3 +50,12 @@ export function useShortcutHint() {
   const dismiss = useCallback(() => hintStore.set(true), []);
   return { show: !dismissed, dismiss };
 }
+
+/** Comfortable or compact lists. */
+export type Density = 'comfortable' | 'compact';
+export const densityStore = makeStore<Density>('crew-hq-density', (raw) => (raw === 'compact' ? 'compact' : 'comfortable'), 'comfortable', (v) => v);
+export function useDensity() {
+  const density = useSyncExternalStore(densityStore.subscribe, densityStore.get, densityStore.get);
+  const setDensity = useCallback((d: Density) => densityStore.set(d), []);
+  return { density, setDensity };
+}
