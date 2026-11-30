@@ -8,6 +8,8 @@ BEGIN
   -- not signed in: cannot be switched to (this was the bug)
   BEGIN PERFORM public.crew_use_claude_account(a1); o := o || 'FAIL_switched_unsigned; '; EXCEPTION WHEN OTHERS THEN o := o || 'unsigned_refused=' || (SQLERRM LIKE '%sign this account in first%') || '; '; END;
   -- Sign in pressed: the daemon is told, once, with the email
+  -- adding the account already asked for the sign-in (no button needed)
+  o := o || 'add_requests_signin=' || ((public.crew_claude_accounts_status() -> 'accounts' -> 0 ->> 'login_pending')::boolean) || '; ';
   PERFORM public.crew_request_claude_login(a1);
   r := public.crew_claude_sync(cfo, '[{"profile":"ndi-account","signed_in":false}]'::jsonb);
   o := o || 'login_request_reaches_daemon=' || ((r -> 'login_requests') @> '[{"profile":"ndi-account","email":"ndi@example.org"}]'::jsonb) || '; ';

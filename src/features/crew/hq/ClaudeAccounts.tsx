@@ -26,6 +26,7 @@ export function ClaudeAccountsCard() {
   const { toast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);   // what the last button press did, in plain words (a toast can be missed)
   const key = accountKey(name);
   const accounts = q.data?.accounts ?? [];
   const active = q.data?.active ?? null;
@@ -51,7 +52,13 @@ export function ClaudeAccountsCard() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Btn tone="soft" disabled={login.isPending || !!a.login_pending} aria-label={`Sign in ${a.name}`}
-                onClick={() => login.mutate(a.id, { onSuccess: () => toast({ title: 'Look at your PC: Claude’s login page is opening', description: a.email ? `Log in with ${a.email}.` : 'Log in with the account’s email.' }), onError: fail })}>{a.signed_in ? 'Sign in again' : 'Sign in'}</Btn>
+                onClick={() => {
+                  setNote({ ok: true, text: `Sending the sign-in request for ${a.name}…` });
+                  login.mutate(a.id, {
+                    onSuccess: () => { setNote({ ok: true, text: `Sent. Claude’s login page should open on your PC within about 30 seconds${a.email ? ` (log in with ${a.email})` : ''}. If it does not, the Crew daemon on the PC is not running the new version.` }); toast({ title: 'Look at your PC: Claude’s login page is opening' }); },
+                    onError: (e) => { setNote({ ok: false, text: `Could not send the request: ${e instanceof Error ? e.message : String(e)}` }); fail(e); },
+                  });
+                }}>{a.signed_in ? 'Sign in again' : 'Sign in'}</Btn>
               {active !== a.id ? <Btn tone="soft" disabled={use.isPending || !a.signed_in} aria-label={`Use ${a.name}`} title={a.signed_in ? undefined : 'Sign this account in first'}
                 onClick={() => use.mutate(a.id, { onSuccess: () => toast({ title: `The agents will use ${a.name} from the next task` }), onError: fail })}>Use this</Btn> : null}
               <Btn tone="ghost" disabled={remove.isPending} aria-label={`Remove ${a.name}`} onClick={() => remove.mutate(a.id, { onError: fail })}>Remove</Btn>
@@ -60,6 +67,7 @@ export function ClaudeAccountsCard() {
           </li>
         ))}
       </ul>
+      {note ? <p role="status" className={note.ok ? 'mt-2 text-xs text-muted-foreground' : 'mt-2 text-xs font-semibold text-destructive'}>{note.text}</p> : null}
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-0 text-xs text-muted-foreground">New account name
           <input aria-label="New account name" className="mt-0.5 block w-44 max-w-full rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="for example Second" />
@@ -68,7 +76,7 @@ export function ClaudeAccountsCard() {
           <input aria-label="Email for the new account" type="email" className="mt-0.5 block w-56 max-w-full rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
         </label>
         <Btn tone="soft" disabled={add.isPending || name.trim().length < 2 || key.length < 2}
-          onClick={() => add.mutate({ name: name.trim(), profile: key, email }, { onSuccess: () => { toast({ title: `${name.trim()} added: now press Sign in` }); setName(''); setEmail(''); }, onError: fail })}>Add</Btn>
+          onClick={() => add.mutate({ name: name.trim(), profile: key, email }, { onSuccess: () => { toast({ title: `${name.trim()} added: its sign-in opens on your PC` }); setNote({ ok: true, text: `${name.trim()} added. Claude’s login page should open on your PC within about 30 seconds: log in there.` }); setName(''); setEmail(''); }, onError: fail })}>Add</Btn>
       </div>
     </section>
   );
