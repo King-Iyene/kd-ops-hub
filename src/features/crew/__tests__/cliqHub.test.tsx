@@ -185,7 +185,7 @@ describe('the Cliq page: the connection, the team, and nothing for the owner', (
     expect(screen.getByTestId('connection-status').textContent).toBe('Connected');
     expect(screen.getByTestId('posts-as').textContent).toContain('Zoho Cliq Operations');
     expect(screen.getByTestId('posts-as').textContent).toContain('#kdsoperations');
-    expect(screen.getByTestId('posts-as').textContent).toContain('Sent by');
+    expect(screen.getByTestId('posts-as').textContent).toContain('Sent via KDOffice');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -5,7 +5,7 @@ import type { HqActions } from '../actions';
 import { CommandBar } from '../CommandBar';
 
 const agent = (id: string, slug: string, name: string): CrewAgent => ({ id, slug, name, title: 'Head', role: slug, department: 'Finance', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#000', active: true });
-const team = [agent('a1', 'cfo', 'Hale King'), agent('a2', 'ops_head', 'Henry Ashford')];
+const team = [agent('a1', 'cfo', 'Hale Stone'), agent('a2', 'ops_head', 'Henry Ashford')];
 
 function setup() {
   const send = vi.fn();

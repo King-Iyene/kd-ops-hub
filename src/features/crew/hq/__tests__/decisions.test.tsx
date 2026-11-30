@@ -5,7 +5,7 @@ import type { CrewAgent, CrewMessage, CrewProposal } from '../../crewDb';
 const NOW = Date.now();
 const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOString();
 const agent = (id: string, slug: string, name: string): CrewAgent => ({ id, slug, name, title: 'Head of ' + slug, role: slug, department: 'Finance', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true });
-const team = [agent('a1', 'cfo', 'Hale King'), agent('a2', 'ops_head', 'Henry Ashford'), agent('a3', 'controller', 'Joan Hart')];
+const team = [agent('a1', 'cfo', 'Hale Stone'), agent('a2', 'ops_head', 'Henry Ashford'), agent('a3', 'controller', 'Joan Hart')];
 const sophie: CrewAgent = { ...agent('r1', 'fpa', 'Sophie Bell'), active: false };
 const proposal = (id: string, risk: CrewProposal['risk'], minutesAgo: number, action = 'advice.finance'): CrewProposal => ({
   id, agent_id: 'a1', action, base_id: null, table_id: null, summary: `Summary ${id}`, rationale: 'Because it matters.', evidence: {}, payload: {}, risk, status: 'pending', requires_approver: 'owner', endorsements: [],

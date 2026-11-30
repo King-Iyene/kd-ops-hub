@@ -11,7 +11,7 @@ const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOStri
 const agent = (id: string, name: string, slug = id, status: CrewAgent['status'] = 'idle'): CrewAgent => ({
   id, slug, name, title: 'Head', role: 'x', department: 'Finance', company: 'All', reports_to: null, status, activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#000', active: true,
 });
-const team = [agent('a1', 'Hale King', 'cfo'), agent('a2', 'Henry Ashford', 'ops_head'), agent('a3', 'Margaret Doyle', 'people_head'), agent('a4', 'Charles Bennett', 'finance_head')];
+const team = [agent('a1', 'Hale Stone', 'cfo'), agent('a2', 'Henry Ashford', 'ops_head'), agent('a3', 'Margaret Doyle', 'people_head'), agent('a4', 'Charles Bennett', 'finance_head')];
 
 const msg = (o: Partial<CrewMessage> & { id: string }): CrewMessage => ({
   thread_id: 't', from_agent: null, to_agent: null, to_owner: false, kind: 'message', body: '', ref_proposal: null, ref_order: null, created_at: at(10), read_at: null, ...o,

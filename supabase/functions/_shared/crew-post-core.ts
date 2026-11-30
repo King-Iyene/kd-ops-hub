@@ -3,7 +3,7 @@
 // The rules about WHETHER a post may go out (permission on, daily cap, kinds, the text rules, who may be tagged, one reminder a day per person) live in the
 // database (crew_cliq_post_reserve) so nothing can get around them. This file only shapes the message that is posted after the database said yes:
 //   *📋 Operations follow-up*                 (bold headline with an emoji for the kind; the sender adds the asterisks around the title)
-//   Sent by Henry (AI) via Operations          (so the team does not think the person whose Zoho sign-in is used wrote it)
+//   Sent via KDOffice                          (so the team does not think the person whose Zoho sign-in is used wrote it; signed as KDOffice, never tagged "(AI)")
 //   @Full Name ... the words the executive wrote
 //   _Crew · KD Ops_                            (a quiet footer)
 // People named as "@Full Name" in the words are tagged by the sender where they have a Cliq id; the rest stay plain names.
@@ -20,6 +20,8 @@ export const POST_LOOK: Record<PostKind | 'test', { emoji: string; label: string
 };
 
 export const POST_FOOTER = '_Crew · KD Ops_';
+/** The first line of every team post: signed as sent via KDOffice (the KDOffice charter), not tagged "(AI)" and not under an agent's name. */
+export const SIGNATURE = 'Sent via KDOffice';
 
 const INVISIBLE = new RegExp(`[${String.fromCharCode(0x2063, 0x200b, 0x200c, 0x200d, 0x2060, 0xfeff)}]`, 'g');
 
@@ -31,8 +33,6 @@ export function cleanTeamText(text: unknown, max = 700): string {
     .replace(/(^|[\s(])_+|_+(?=[\s).,!?:;]|$)/gm, '$1')
     .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').slice(0, max).trim();
 }
-
-const firstWord = (name: string): string => cleanTeamText(name, 80).split(/\s+/)[0] || 'Crew';
 
 /** "Zoho Cliq Operations" -> "Operations": the channel's plain name for the "via" line. */
 export function viaName(connectionName: string): string {
@@ -57,7 +57,7 @@ export function formatTeamPost(p: TeamPost): { title: string; text: string } {
   }
   return {
     title: `${look.emoji} ${look.label}`,
-    text: [`Sent by ${firstWord(p.agentName)} (AI) via ${viaName(p.via)}`, words, '', POST_FOOTER].join('\n'),
+    text: [SIGNATURE, words, '', POST_FOOTER].join('\n'),
   };
 }
 

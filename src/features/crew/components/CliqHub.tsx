@@ -39,7 +39,7 @@ function Connection({ connections, current, anyRows }: { connections: CliqConnec
         </select>
       </label>
       {chosen ? (
-        <p className="mt-2 text-xs" data-testid="posts-as">Posts go out from the Zoho account signed in on &ldquo;{chosen.name}&rdquo;, in #{chosen.config.channel}. Each one starts with &ldquo;Sent by&rdquo; the agent&rsquo;s first name and (AI), so the team knows who wrote it.</p>
+        <p className="mt-2 text-xs" data-testid="posts-as">Posts go out from the Zoho account signed in on &ldquo;{chosen.name}&rdquo;, in #{chosen.config.channel}. Each one starts with &ldquo;Sent via KDOffice&rdquo;, so the team does not think the person whose Zoho account is used wrote it.</p>
       ) : <p className="mt-2 text-xs text-muted-foreground">Choose the connection the team agents post through. Only connections that sign in with Zoho and have a channel are listed.</p>}
       {chosen && !connected && (
         <p role="alert" className="mt-2 text-xs text-destructive">This connection is not signed in. Open <a className="underline" href="/agent/connections">Agent &gt; Connections</a> and press Reconnect to Zoho, or the posts will fail.</p>

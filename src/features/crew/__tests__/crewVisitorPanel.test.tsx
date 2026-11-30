@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CrewAgent, CrewMessage } from '../crewDb';
 
 const agent = (id: string, slug: string, name: string, title: string): CrewAgent => ({ id, slug, name, title, role: 'cfo', department: 'Executive', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true });
-const team = [agent('a1', 'cfo', 'Hale King', 'CFO'), agent('a2', 'controller', 'Roland Ashby', 'Controller')];
+const team = [agent('a1', 'cfo', 'Hale Stone', 'CFO'), agent('a2', 'controller', 'Roland Ashby', 'Controller')];
 const line = (id: string, over: Partial<CrewMessage>): CrewMessage => ({ id, thread_id: 't', from_agent: null, to_agent: 'a1', to_owner: false, kind: 'message', body: '', ref_proposal: null, ref_order: null, created_at: '2026-11-28T10:00:00Z', read_at: null, viewer_chat: true, from_profile: 'p1', to_profile: null, ...over });
 
 const state = vi.hoisted(() => ({ owner: false, thread: { messages: [] as unknown[], waiting: false }, rows: [] as unknown[], say: vi.fn() }));
@@ -24,9 +24,9 @@ describe('CrewVisitorPanel', () => {
     state.owner = false; state.thread = { messages: [{ id: 'l1', mine: true, body: 'How is cash?', at: '2026-11-28T10:00:00Z' }, { id: 'l2', mine: false, body: 'Ask the owner for details.', at: '2026-11-28T10:01:00Z' }], waiting: false };
     render(<CrewVisitorPanel open onOpenChange={() => {}} />);
     expect(screen.getByText('You can ask questions. Only the owner can give orders or approve anything.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Hale King/ }));
-    expect(screen.getByRole('log', { name: /Conversation with Hale King/ }).textContent).toContain('Ask the owner for details.');
-    fireEvent.change(screen.getByLabelText(/Your question for Hale King/), { target: { value: 'What is the runway?' } });
+    fireEvent.click(screen.getByRole('button', { name: /Hale Stone/ }));
+    expect(screen.getByRole('log', { name: /Conversation with Hale Stone/ }).textContent).toContain('Ask the owner for details.');
+    fireEvent.change(screen.getByLabelText(/Your question for Hale Stone/), { target: { value: 'What is the runway?' } });
     fireEvent.click(screen.getByRole('button', { name: /Ask/ }));
     expect(state.say).toHaveBeenCalledWith({ agentId: 'a1', body: 'What is the runway?' }, expect.anything());
     expect(screen.queryByText(/approve this/i)).toBeNull();

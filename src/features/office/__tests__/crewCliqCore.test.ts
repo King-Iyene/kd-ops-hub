@@ -5,7 +5,7 @@ import {
 } from '../../../../supabase/functions/_shared/crew-cliq-core';
 import { OWN_MARK } from '../../../../supabase/functions/_shared/agent-cliq-monitor-core';
 
-const P: ProposalLine = { code: 'a1b2c3', agent_name: 'Hale King', agent_title: 'Chief Financial Officer', action: 'record.update', summary: 'Correct the March rent amount', risk: 'medium' };
+const P: ProposalLine = { code: 'a1b2c3', agent_name: 'Hale Stone', agent_title: 'Chief Financial Officer', action: 'record.update', summary: 'Correct the March rent amount', risk: 'medium' };
 
 describe('crew cliq: parseCommand', () => {
   it('reads approve and reject with a 6 to 8 character code, any case', () => {
@@ -111,7 +111,7 @@ describe('crew cliq: whose message counts', () => {
 });
 
 describe('crew cliq: the team and the owner look-up', () => {
-  const team = [{ slug: 'cfo', name: 'Hale King' }, { slug: 'finance_head', name: 'Charles Bennett' }, { slug: 'treasury', name: 'Hannah Brooks' }, { slug: 'ops', name: 'Hannah Lee' }];
+  const team = [{ slug: 'cfo', name: 'Hale Stone' }, { slug: 'finance_head', name: 'Charles Bennett' }, { slug: 'treasury', name: 'Hannah Brooks' }, { slug: 'ops', name: 'Hannah Lee' }];
 
   it('finds an executive by slug or first name, and says when it is none or many', () => {
     expect(resolveAgent('cfo', team)).toEqual({ ok: true, slug: 'cfo' });
@@ -192,8 +192,8 @@ describe('crew cliq: formatProposal', () => {
 
 describe('crew cliq: replies', () => {
   it('says what happened after a decision', () => {
-    expect(formatDecision('reject', { status: 'rejected', agent: 'Hale King' }).title).toBe('❌ Rejected');
-    expect(formatDecision('reject', { status: 'rejected', agent: 'Hale King' }).text).toMatch(/^Hale has been told/);
+    expect(formatDecision('reject', { status: 'rejected', agent: 'Hale Stone' }).title).toBe('❌ Rejected');
+    expect(formatDecision('reject', { status: 'rejected', agent: 'Hale Stone' }).text).toMatch(/^Hale has been told/);
     expect(formatDecision('approve', { status: 'executed', summary: 'Fix rent' }).title).toBe('✅ Approved and done');
     expect(formatDecision('approve', { status: 'approved' }).text).toContain('carry it out in the app');
     expect(formatDecision('approve', { status: 'failed', error: 'the table no longer exists' }).text).toContain('the table no longer exists');
@@ -201,7 +201,7 @@ describe('crew cliq: replies', () => {
   });
 
   it('says who the message went to', () => {
-    expect(formatSaid('Hale King')).toEqual({ title: '📨 Sent to Hale', text: expect.stringContaining('Hale reads it') });
+    expect(formatSaid('Hale Stone')).toEqual({ title: '📨 Sent to Hale', text: expect.stringContaining('Hale reads it') });
   });
 
   it('passes the database sentence through as plain text and falls back when there is none', () => {

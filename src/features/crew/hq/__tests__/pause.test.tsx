@@ -4,7 +4,7 @@ import type { CrewAgent } from '../../crewDb';
 import type { HqData } from '../useHq';
 
 const agent = (id: string, slug: string, name: string, status: CrewAgent['status'] = 'idle'): CrewAgent => ({ id, slug, name, title: 'Head of ' + slug, role: slug, department: 'Marketing', company: 'All', reports_to: null, status, activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true });
-const team = [agent('a1', 'cfo', 'Hale King', 'working'), agent('a2', 'marketing_head', 'Charlotte Reeves')];
+const team = [agent('a1', 'cfo', 'Hale Stone', 'working'), agent('a2', 'marketing_head', 'Charlotte Reeves')];
 
 vi.mock('../../components/PauseToggle', () => ({
   usePausedAgents: () => ({ data: [{ id: 'a1', paused: false }, { id: 'a2', paused: true }] }),
@@ -45,7 +45,7 @@ describe('a paused agent looks paused', () => {
     expect(card.textContent).toContain('Paused');
     expect(card.textContent).toContain('Paused: will read messages when resumed');
     // the agent that is not paused is untouched
-    const hale = screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Hale King') && li.querySelector('[data-testid="face"]')).pop()!;
+    const hale = screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Hale Stone') && li.querySelector('[data-testid="face"]')).pop()!;
     expect(hale.querySelector('[data-testid="face"]')?.getAttribute('data-dim')).toBe('false');
     expect(hale.textContent).not.toContain('Paused');
   });

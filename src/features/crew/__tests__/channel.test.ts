@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mentionsIn } from '../components/ChannelTab';
 
-const team = [{ id: 'cfo', name: 'Hale King' }, { id: 'comp', name: 'Joan Prescott' }, { id: 'fin', name: 'Charles Bennett' }];
+const team = [{ id: 'cfo', name: 'Hale Stone' }, { id: 'comp', name: 'Joan Prescott' }, { id: 'fin', name: 'Charles Bennett' }];
 
 describe('the team channel: tagging people', () => {
   it('finds each executive tagged by first name, once, whatever the case', () => {

@@ -43,26 +43,28 @@ describe('gateway op cliq_post', () => {
 });
 
 describe('how a team post looks in Cliq', () => {
-  it('has a headline with an emoji, a "sent by" line naming the AI and the channel, the words, and a quiet footer', () => {
+  it('has a headline with an emoji, a "Sent via KDOffice" line (no agent name, never tagged AI), the words, and a quiet footer', () => {
     const m = formatTeamPost({ kind: 'tracking_followup', text: '@Sam Doe good morning, please start your timer when you can.', agentName: 'Henry Ashford', via: 'Zoho Cliq Operations' });
     expect(m.title).toBe('📋 Operations follow-up');
-    expect(m.text.split('\n')).toEqual(['Sent by Henry (AI) via Operations', '@Sam Doe good morning, please start your timer when you can.', '', POST_FOOTER]);
+    expect(m.text.split('\n')).toEqual(['Sent via KDOffice', '@Sam Doe good morning, please start your timer when you can.', '', POST_FOOTER]);
     const a = formatTeamPost({ kind: 'announcement', text: 'Team meeting at 3 today.', agentName: 'Henry Ashford', via: 'Operations' });
     expect(a.title).toBe('📢 Announcement');
-    expect(a.text.split('\n')[0]).toBe('Sent by Henry (AI) via Operations');
+    expect(a.text.split('\n')[0]).toBe('Sent via KDOffice');
+    // the charter: signed as sent via KDOffice, never tagged AI and never under the agent's name
+    for (const t of [m.text, a.text]) { expect(t).not.toMatch(/\(AI\)|\bAI\b/); expect(t).not.toContain('Henry'); }
   });
 
   it('shows the test post of the owner with its own marked headline, tagging nobody', () => {
     const m = formatTeamPost({ kind: 'test', text: 'TEST POST: this only shows how a post from Crew looks here. Nothing is needed from anyone.', agentName: 'Margaret Doyle', via: 'Zoho Cliq Operations' });
     expect(m.title).toBe('🧪 Test post');
-    expect(m.text.split(String.fromCharCode(10))[0]).toBe('Sent by Margaret (AI) via Operations');
+    expect(m.text.split(String.fromCharCode(10))[0]).toBe('Sent via KDOffice');
     expect(m.text).toContain('TEST POST');
   });
 
   it('shows a task follow-up as "Task follow-up" and names the people the database chose even when the words forgot to', () => {
     const forgot = formatTeamPost({ kind: 'task_followup', text: 'Where does this task stand?', agentName: 'Margaret Doyle', via: 'Zoho Cliq Operations', mentions: [{ name: 'Sam Doe' }, { name: 'Ann Lee' }] });
     expect(forgot.title).toBe('📌 Task follow-up');
-    expect(forgot.text.split('\n')).toEqual(['Sent by Margaret (AI) via Operations', 'For @Sam Doe and @Ann Lee:', 'Where does this task stand?', '', POST_FOOTER]);
+    expect(forgot.text.split('\n')).toEqual(['Sent via KDOffice', 'For @Sam Doe and @Ann Lee:', 'Where does this task stand?', '', POST_FOOTER]);
     const named = formatTeamPost({ kind: 'task_followup', text: '@Sam Doe and @Ann Lee where is this?', agentName: 'Margaret Doyle', via: 'Operations', mentions: [{ name: 'Sam Doe' }, { name: 'Ann Lee' }] });
     expect(named.text.split('\n')[1]).toBe('@Sam Doe and @Ann Lee where is this?');
     expect(formatTeamPost({ kind: 'announcement', text: 'Hi', agentName: 'Henry Ashford', via: 'Operations', mentions: [{ name: 'Sam Doe' }] }).text).not.toContain('For @');

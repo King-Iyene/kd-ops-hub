@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CrewAgent, CrewProposal } from '../../crewDb';
 
 const NOW = Date.now();
-const agent: CrewAgent = { id: 'a1', slug: 'cfo', name: 'Hale King', title: 'CFO', role: 'cfo', department: 'Executive', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true };
+const agent: CrewAgent = { id: 'a1', slug: 'cfo', name: 'Hale Stone', title: 'CFO', role: 'cfo', department: 'Executive', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true };
 const proposal = (id: string, minutesAgo: number): CrewProposal => ({
   id, agent_id: 'a1', action: 'advice.finance', base_id: null, table_id: null, summary: `Summary ${id}`, rationale: 'Because.', evidence: {}, payload: {}, risk: 'medium', status: 'pending', requires_approver: 'owner', endorsements: [],
   decision_note: null, result: {}, error: null, remind_count: 0, created_at: new Date(NOW - minutesAgo * 60_000).toISOString(), decided_at: null, executed_at: null,

@@ -120,7 +120,7 @@ export function promptFor(task) {
     '',
     'Steps: 1) {"op":"begin_run","kind":"routine"} and stop if allowed is false. 2) {"op":"whoami"}: read your persona and rules and follow them. 3) {"op":"inbox"}.',
     '4) Do the task below. If the owner wrote to you, answer him with op message, kind "reply". If a colleague wrote to you, answer that colleague (op message, "to": their slug). Report to your manager as your rules say. Ask the owner the questions you still need answered, as your rules say.',
-    '5) {"op":"log_run","kind":"routine","ok":true,"summary":"<one line>"} and finish. Be brief: you are one of 15 and tokens cost money.',
+    '5) {"op":"log_run","kind":"routine","ok":true,"summary":"<one line>"} and finish. Be brief: you are one of 8 and tokens cost money.',
     '',
     `TASK (${task.source}):`,
     reason,

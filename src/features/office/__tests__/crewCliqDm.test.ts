@@ -92,7 +92,7 @@ describe('crew cliq dm: a direct chat with oneself (everything arrives from the 
   const msg = (over: Partial<IncomingMessage>): IncomingMessage => ({ id: 'm', time: 5000, text: 'status', senderId: OWNER, senderEmail: null, ...over });
 
   it('never obeys its own posts, which all carry the owner\'s id in a chat with oneself', () => {
-    const proposal = formatProposal({ code: 'a1b2c3', agent_name: 'Hale King', agent_title: 'CFO', action: 'record.update', summary: 'Fix rent', risk: 'medium' } as ProposalLine);
+    const proposal = formatProposal({ code: 'a1b2c3', agent_name: 'Hale Stone', agent_title: 'CFO', action: 'record.update', summary: 'Fix rent', risk: 'medium' } as ProposalLine);
     // what the bot posted: the text with our mark appended, sent by the owner's own account
     const ours = `*${proposal.title}*\n${proposal.text}${OWN_MARK}`;
     expect(parseCommand(ours).kind).toBe('unknown');   // not a command by its shape either way

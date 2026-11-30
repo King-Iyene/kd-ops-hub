@@ -3,7 +3,7 @@ import { FOOTER, KIND_LOOK, clean, firstName, headline, shortLines, withFooter }
 import { formatDecision, formatError, formatHelp, formatProposal, formatSaid, formatStatus, formatWelcome, formatChannelNotice, type ProposalLine } from '../../../../supabase/functions/_shared/crew-cliq-core';
 import { OWN_MARK } from '../../../../supabase/functions/_shared/agent-cliq-monitor-core';
 
-const P: ProposalLine = { code: 'a1b2c3', agent_name: 'Hale King', agent_title: 'Chief Financial Officer', action: 'record.update', summary: 'Correct the March rent amount', risk: 'medium' };
+const P: ProposalLine = { code: 'a1b2c3', agent_name: 'Hale Stone', agent_title: 'Chief Financial Officer', action: 'record.update', summary: 'Correct the March rent amount', risk: 'medium' };
 
 describe('crew cliq look: one design for every message', () => {
   it('has an emoji and a plain-English label for every kind', () => {
@@ -16,7 +16,7 @@ describe('crew cliq look: one design for every message', () => {
   });
 
   it('builds a one-line headline: emoji, kind, first name and role', () => {
-    expect(headline('approval', 'Hale King', 'Chief Financial Officer')).toBe('✋ Approval needed: Hale, Chief Financial Officer');
+    expect(headline('approval', 'Hale Stone', 'Chief Financial Officer')).toBe('✋ Approval needed: Hale, Chief Financial Officer');
     expect(headline('question', 'Henry Ashford', 'Head of Operations')).toBe('❓ Question: Henry, Head of Operations');
     expect(headline('nonsense', 'A B', '')).toBe('💬 Message: A');
     expect(headline('alert', '', '')).toBe('🚨 Alert');
@@ -79,8 +79,8 @@ describe('crew cliq look: one design for every message', () => {
 
   it('gives every reply the same look: an emoji headline, plain lines, the footer', () => {
     const all = [
-      formatDecision('approve', { status: 'executed', summary: 'Fix rent' }), formatDecision('approve', { status: 'approved' }), formatDecision('reject', { status: 'rejected', agent: 'Hale King' }),
-      formatDecision('approve', { status: 'failed', error: 'x' }), formatSaid('Hale King'), formatError('bad'), formatHelp(), formatStatus([P]), formatStatus([]), formatWelcome(2), formatChannelNotice(),
+      formatDecision('approve', { status: 'executed', summary: 'Fix rent' }), formatDecision('approve', { status: 'approved' }), formatDecision('reject', { status: 'rejected', agent: 'Hale Stone' }),
+      formatDecision('approve', { status: 'failed', error: 'x' }), formatSaid('Hale Stone'), formatError('bad'), formatHelp(), formatStatus([P]), formatStatus([]), formatWelcome(2), formatChannelNotice(),
     ];
     for (const m of all) {
       expect(m.title).toMatch(/^\p{Extended_Pictographic}/u);

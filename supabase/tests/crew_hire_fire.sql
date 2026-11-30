@@ -1,3 +1,4 @@
+-- Since 20261506 (the KDOffice charter) only Hale (cfo) proposes agent.retire and agent.hire: the hire steps below are filed by Hale, and "managers_can_propose" is 1 (see crew_charter.sql).
 -- Run after the migration, inside something that rolls back (the block ends with an exception that carries the result).
 DO $t$
 DECLARE
@@ -31,7 +32,7 @@ BEGIN
   BEGIN PERFORM public.crew_propose(cfo, 'agent.retire', NULL, 'Let the controller go again', 'x', jsonb_build_object('agent', 'controller', 'reason', 'x')); o := o || 'FAIL duplicate; '; EXCEPTION WHEN OTHERS THEN o := o || 'ok duplicate refused; '; END;
 
   -- a hire before the person has left is refused
-  BEGIN PERFORM public.crew_propose(fh, 'agent.hire', NULL, 'Hire a controller', 'x', jsonb_build_object('name', 'Roland Ashby', 'replaces', 'controller')); o := o || 'hire_proposed_before_leaving=true (checked on approval); '; EXCEPTION WHEN OTHERS THEN o := o || 'hire refused: ' || left(SQLERRM, 60) || '; '; END;
+  BEGIN PERFORM public.crew_propose(cfo, 'agent.hire', NULL, 'Hire a controller', 'x', jsonb_build_object('name', 'Roland Ashby', 'replaces', 'controller')); o := o || 'hire_proposed_before_leaving=true (checked on approval); '; EXCEPTION WHEN OTHERS THEN o := o || 'hire refused: ' || left(SQLERRM, 60) || '; '; END;
 
   -- the owner approves the firing
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ow, 'role', 'authenticated')::text, true);
@@ -44,8 +45,8 @@ BEGIN
   BEGIN PERFORM public.crew_propose(ctrl, 'advice.note', NULL, 'Retired agent proposing', 'x', '{}'::jsonb); o := o || 'FAIL retired agent can propose; '; EXCEPTION WHEN OTHERS THEN o := o || 'ok retired agent refused; '; END;
 
   -- the replacement: a taken name is refused, a new one works
-  BEGIN PERFORM public.crew_propose(fh, 'agent.hire', NULL, 'Hire a controller', 'x', jsonb_build_object('name', 'Edmund Whitcombe', 'replaces', 'controller')); o := o || 'FAIL reused name; '; EXCEPTION WHEN OTHERS THEN o := o || 'ok reused name refused; '; END;
-  q := public.crew_propose(fh, 'agent.hire', NULL, 'Hire a new controller', 'Replaces the one who left', jsonb_build_object('name', 'Roland Ashby', 'replaces', 'controller'));
+  BEGIN PERFORM public.crew_propose(cfo, 'agent.hire', NULL, 'Hire a controller', 'x', jsonb_build_object('name', 'Edmund Whitcombe', 'replaces', 'controller')); o := o || 'FAIL reused name; '; EXCEPTION WHEN OTHERS THEN o := o || 'ok reused name refused; '; END;
+  q := public.crew_propose(cfo, 'agent.hire', NULL, 'Hire a new controller', 'Replaces the one who left', jsonb_build_object('name', 'Roland Ashby', 'replaces', 'controller'));
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ow, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   res := public.crew_decide(q, 'approve', 'welcome');

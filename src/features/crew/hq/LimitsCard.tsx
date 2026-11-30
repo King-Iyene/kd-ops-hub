@@ -96,7 +96,7 @@ export function LimitsCard({ data }: { data: HqData }) {
           <Btn tone="go" type="submit" disabled={!changed || save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Btn>
         </div>
       </form>
-      <p className="mt-2 text-xs text-muted-foreground">An agent with its own number in its profile limits keeps it. The Chief Financial Officer has 20.</p>
+      <p className="mt-2 text-xs text-muted-foreground">An agent with its own number in its profile limits keeps it. The Chief of Staff has 20.</p>
 
       <div className="mt-4">
         <Eyebrow>Runs today</Eyebrow>

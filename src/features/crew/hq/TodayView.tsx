@@ -51,7 +51,7 @@ function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeof useHq
         {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}
       </div>
       {brief ? <Prose text={brief.body} lines={5} className="mt-4 max-w-3xl [&_p]:text-[15px]" /> : (
-        <p className="mt-4 max-w-2xl text-sm text-muted-foreground">No brief yet. Your CFO writes one each morning after the stand-up; ask for one now and it will be here when they have it.</p>
+        <p className="mt-4 max-w-2xl text-sm text-muted-foreground">No brief yet. Your Chief of Staff writes one each morning after the stand-up; ask for one now and it will be here when they have it.</p>
       )}
       {author ? (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">

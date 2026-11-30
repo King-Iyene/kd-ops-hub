@@ -97,7 +97,7 @@ describe('how the agents look', () => {
   });
 
   it('shows only the first name', () => {
-    expect(firstName('Hale King')).toBe('Hale');
+    expect(firstName('Hale Stone')).toBe('Hale');
     expect(firstName('  Isabel   Carter ')).toBe('Isabel');
     expect(firstName('Solo')).toBe('Solo');
   });

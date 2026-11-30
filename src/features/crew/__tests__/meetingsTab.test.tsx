@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CrewAgent, CrewMeeting, CrewMessage } from '../crewDb';
 
 const agent = (id: string, slug: string, name: string, title: string): CrewAgent => ({ id, slug, name, title, role: 'cfo', department: 'Executive', company: 'All', reports_to: null, status: 'idle', activity: '', last_seen_at: null, office_x: null, office_y: null, color: '#6366f1', active: true });
-const team = [agent('a1', 'cfo', 'Hale King', 'CFO'), agent('a2', 'controller', 'Roland Ashby', 'Controller'), agent('a3', 'ops_head', 'Ada Okoye', 'Head of Operations')];
+const team = [agent('a1', 'cfo', 'Hale Stone', 'CFO'), agent('a2', 'controller', 'Roland Ashby', 'Controller'), agent('a3', 'ops_head', 'Ada Okoye', 'Head of Operations')];
 const base = { brief: 'Salaries are due on the 28th', chair_agent: 'a1', called_by: null, round: 1, max_rounds: 2, round_started_at: '2026-11-28T10:00:00Z', summarising_at: null, created_at: '2026-11-28T10:00:00Z', closed_at: null, minutes: null };
 const open: CrewMeeting = { ...base, id: 'm-open', topic: 'Cash runway', status: 'open' };
 const closed: CrewMeeting = { ...base, id: 'm-closed', topic: 'Vendor review', status: 'closed', closed_at: '2026-11-28T10:20:00Z',
@@ -29,7 +29,7 @@ describe('MeetingsTab', () => {
     mocks.meetings = []; mocks.lines = []; mocks.members = [];
     render(<MeetingsTab />);
     expect(screen.getByRole('heading', { name: /call a meeting/i })).toBeTruthy();
-    expect((screen.getByLabelText(/Hale King/) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/Hale Stone/) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('button', { name: 'Call meeting' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/No meetings yet/)).toBeTruthy();
   });
