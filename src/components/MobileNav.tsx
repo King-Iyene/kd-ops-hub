@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { useApprovalStore } from '@/store/approvalStore';
 import { useAuthStore, useEffectiveRole } from '@/store/authStore';
+import { useCrewOwner } from '@/features/crew/useCrewOwner';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { TaskSidebarNav } from '@/components/TaskSidebarNav';
@@ -34,6 +35,7 @@ import { OpsAgentSidebarNav } from '@/components/OpsAgentSidebarNav';
 import type { Role } from '@/lib/roles';
 import {
   ALL_NAV,
+  CREW_OWNER_ONLY_TITLES,
   NAV_GROUPS,
   SIDEBAR_HUBS,
   filterNavByRoleAndPermissions,
@@ -109,7 +111,8 @@ export function MobileNav() {
     return ROLE_TABS[role ?? ''] ?? DEFAULT_TABS;
   }, [role]);
 
-  const visibleItems = filterNavByRoleAndPermissions(ALL_NAV, role, permissions);
+  const crewOwner = useCrewOwner();
+  const visibleItems = filterNavByRoleAndPermissions(ALL_NAV, role, permissions, crewOwner ? undefined : new Set(CREW_OWNER_ONLY_TITLES));
 
   const ungroupedItems = visibleItems.filter(
     (it) => !NAV_GROUPS.some((g) => (g.titles as readonly string[]).includes(it.title)),

@@ -412,12 +412,17 @@ export const SIDEBAR_HUBS: SidebarHub[] = [
  * permissions = profile.permissions JSONB (or null when in view-as
  * mode — see AppSidebar for why we suppress permissions during sim).
  */
+/** The menu entries that belong to the Crew's owner alone (the role list lets every Super Admin in; the database decides who is the owner). */
+export const CREW_OWNER_ONLY_TITLES: readonly string[] = ['Crew', 'Mailbox'];
+
 export function filterNavByRoleAndPermissions(
   items: NavItem[],
   role: Role | undefined,
   permissions: Record<string, boolean> | null | undefined,
+  hiddenTitles?: ReadonlySet<string>,
 ): NavItem[] {
   return items.filter((n) => {
+    if (hiddenTitles?.has(n.title)) return false;
     const explicitDeny = n.permission && permissions?.[n.permission] === false;
     if (explicitDeny) return false;
     const explicitGrant = n.permission && permissions?.[n.permission] === true;

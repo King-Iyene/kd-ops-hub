@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore, useEffectiveRole } from '@/store/authStore';
+import { useCrewOwner } from '@/features/crew/useCrewOwner';
 import { useCrewAttention } from '@/features/crew/useCrew';
 import { BrandLogo } from '@/components/BrandLogo';
 import { TaskSidebarNav } from '@/components/TaskSidebarNav';
@@ -30,6 +31,7 @@ import type { Role } from '@/lib/roles';
 import { useApprovalStore } from '@/store/approvalStore';
 import {
   ALL_NAV,
+  CREW_OWNER_ONLY_TITLES,
   NAV_GROUPS,
   UNGROUPED_TITLES,
   SIDEBAR_HUBS,
@@ -76,7 +78,8 @@ export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const approvalTotal = useApprovalStore((s) => s.counts.total);
-  const crewWaiting = useCrewAttention(profile?.role === 'super_admin').total;
+  const crewOwner = useCrewOwner();
+  const crewWaiting = useCrewAttention(crewOwner).total;
   const refreshApprovals = useApprovalStore((s) => s.refresh);
 
   useEffect(() => {
@@ -111,7 +114,7 @@ export function AppSidebar() {
   const permissions = isViewAs
     ? null
     : ((profile as any)?.permissions as Record<string, boolean> | null | undefined);
-  const navItems = filterNavByRoleAndPermissions(ALL_NAV, role, permissions);
+  const navItems = filterNavByRoleAndPermissions(ALL_NAV, role, permissions, crewOwner ? undefined : new Set(CREW_OWNER_ONLY_TITLES));
 
   // ─── Sidebar search ────────────────────────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState('');

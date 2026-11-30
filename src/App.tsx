@@ -15,6 +15,7 @@ const AppLayout = lazy(() => import('@/components/AppLayout'));
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RoleGuard } from '@/components/RoleGuard';
 import { TimetrackFontScope } from '@/features/timetrack/TimetrackFontScope';
+import { CrewOwnerRoute } from '@/features/crew/CrewOwnerRoute';
 import { ADMIN_ONLY_ROLES, ALL_AUTH_ROLES, APPROVER_ROLES, MANAGER_ROLES, PAYMENT_ROLES, SUPER_ADMIN_ONLY_ROLES } from '@/lib/roles';
 import { Loader as Loader2 } from 'lucide-react';
 
@@ -995,12 +996,12 @@ function AppRoutes() {
           }
         />
 
-        {/* Crew: the AI executives and their approval queue. Super Admin only (also enforced in the database). */}
+        {/* Crew: the AI executives and their approval queue. The owner only (enforced in the database too). */}
         <Route
           path="/crew"
           element={
             <RoleGuard roles={SUPER_ADMIN_ONLY_ROLES}>
-              <Crew />
+              <CrewOwnerRoute><Crew /></CrewOwnerRoute>
             </RoleGuard>
           }
         />
@@ -1010,7 +1011,7 @@ function AppRoutes() {
           path="/mailbox"
           element={
             <RoleGuard roles={SUPER_ADMIN_ONLY_ROLES}>
-              <Mailbox />
+              <CrewOwnerRoute><Mailbox /></CrewOwnerRoute>
             </RoleGuard>
           }
         />

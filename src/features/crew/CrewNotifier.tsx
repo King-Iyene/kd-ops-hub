@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { openMailbox } from './CrewMailbox';
-import { useAuthStore } from '@/store/authStore';
+import { useCrewOwner } from './useCrewOwner';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { AvatarFace } from '@/features/office/AvatarFace';
 import { agentAvatar } from '@/features/office/world/agents';
@@ -67,7 +67,7 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
  * while the app is open). Mounted once for the owner; everyone else makes no request.
  */
 export function CrewNotifier() {
-  const isSuper = useAuthStore((s) => s.profile?.role === 'super_admin');
+  const isSuper = useCrewOwner();
   const attention = useCrewAttention(isSuper);
   const agents = useCrewAgents();
   const seen = useRef<Set<string> | null>(null);

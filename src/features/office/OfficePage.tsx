@@ -79,6 +79,7 @@ import { openMailbox } from '@/features/crew/CrewMailbox';
 import { CrewVisitorButton } from '@/features/crew/components/CrewVisitorPanel';
 import { setMailboxUnread } from './world/render';
 import { useCrewAgents, useCrewAttention } from '@/features/crew/useCrew';
+import { useCrewOwner } from '@/features/crew/useCrewOwner';
 import { useOfficeIntents } from './useOfficeIntents';
 import { AgentChatPanel } from '@/features/crew/components/AgentChatPanel';
 import '@/features/crew/hq/hq.css';
@@ -165,6 +166,8 @@ function OfficeRoom() {
   }, [me, charOn, charLook]);
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
+  /** the owner of the AI executives (the database decides; another Super Admin is not the owner) */
+  const isCrewOwner = useCrewOwner();
 
   // make sure my personal office exists (the database also creates it automatically)
   const provisioned = useRef(false);
@@ -234,8 +237,8 @@ function OfficeRoom() {
       const inside = (i: Item) => i.x >= z.x && i.x < z.x + z.w && i.y >= z.y && i.y < z.y + z.h;
       list = [...list.filter((i) => !inside(i)), ...sanitizeItems(map, decor[z.id]).filter(inside)];
     }
-    return profile?.role === 'super_admin' && template === 'team' ? [...list, { id: 'crew-mailbox', t: 'mailbox' as const, x: 34, y: 15 }] : list;
-  }, [profile?.role, savedItems, decor, map, template]);
+    return isCrewOwner && template === 'team' ? [...list, { id: 'crew-mailbox', t: 'mailbox' as const, x: 34, y: 15 }] : list;
+  }, [isCrewOwner, savedItems, decor, map, template]);
 
   const { connId, multi, superseded, claim, ghosts, roster: rosterRaw, connected, peers, update, announce, setRecording, setLocked, setStatus, setRiding, isKnown, setDancing, setGhost, setShare, setMedia, setTownHall, setTownMuted, mine, sendRtc, setRtcHandler, sendDoor, setDoorHandler, sendPing, setPingHandler, sendSpeaking, peerTalking, sendEmote, emotes, sendPet, petInbox } = useOffice(meLive, space?.id ?? null);
   // everybody is called by the name on their profile, the same everywhere
@@ -715,13 +718,13 @@ function OfficeRoom() {
   const [conv, setConv] = useState<string>(ALL);
   const openChat = (c: string) => { setAgentChat(null); setConv(c); setChatOpen(true); };
   // clicking one of the executives in the Office opens the Chat window on their conversation (the owner only)
-  useEffect(() => { if (agentChat && isSuper) setChatOpen(true); }, [agentChat, isSuper]);
-  const crewAttention = useCrewAttention(isSuper);
-  const agentIntents = useOfficeIntents(isSuper && template === 'team');
+  useEffect(() => { if (agentChat && isCrewOwner) setChatOpen(true); }, [agentChat, isCrewOwner]);
+  const crewAttention = useCrewAttention(isCrewOwner);
+  const agentIntents = useOfficeIntents(isCrewOwner && template === 'team');
   // huddle time: the head of people rang the bell in the Executive Wing
   const onHuddle = useCallback(() => { playRing(0.35); toast({ title: 'Huddle time', description: 'The people team rang the bell.' }); }, [toast]);
   useEffect(() => { setMailboxUnread(crewAttention.unreadCount); }, [crewAttention.unreadCount]);
-  const chatAgents = useMemo(() => (isSuper ? agentInfos.map((a) => ({ id: a.id, name: a.name, title: a.title, status: a.status, avatar: agentAvatar(a), unread: crewAttention.unread.filter((m) => m.from_agent === a.id).length })) : undefined), [agentInfos, isSuper, crewAttention.unread]);
+  const chatAgents = useMemo(() => (isCrewOwner ? agentInfos.map((a) => ({ id: a.id, name: a.name, title: a.title, status: a.status, avatar: agentAvatar(a), unread: crewAttention.unread.filter((m) => m.from_agent === a.id).length })) : undefined), [agentInfos, isCrewOwner, crewAttention.unread]);
   const chatCtx = useRef({ open: false, conv: ALL });
   chatCtx.current = { open: chatOpen, conv };
   const onChatIncoming = (m: ChatMsg) => {
@@ -1509,9 +1512,9 @@ function OfficeRoom() {
             </div>
             <button type="button" aria-label="Invite people" title="Invite people" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-[#0089b8] text-white shadow-sm transition hover:brightness-110" onClick={() => setInviteOpen(true)}><UserPlus className="h-3.5 w-3.5" /></button>
             {/* the Crew: your AI executives. Only the owner has it; one tap opens the Command Center (to-do, agents, orders, hand-offs, team channel) */}
-            {isSuper ? <button type="button" aria-label={`Crew, ${crewAttention.total} waiting`} title="Crew: your AI executives" className="crew-hq hq-signal-btn hq-focus relative flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold shadow-sm transition" onClick={() => openMailbox()}><Bot className="h-3.5 w-3.5" />Crew{crewAttention.total > 0 ? <span className="rounded-full bg-background px-1.5 text-[10px] text-foreground">{crewAttention.total}</span> : null}</button> : null}
+            {isCrewOwner ? <button type="button" aria-label={`Crew, ${crewAttention.total} waiting`} title="Crew: your AI executives" className="crew-hq hq-signal-btn hq-focus relative flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold shadow-sm transition" onClick={() => openMailbox()}><Bot className="h-3.5 w-3.5" />Crew{crewAttention.total > 0 ? <span className="rounded-full bg-background px-1.5 text-[10px] text-foreground">{crewAttention.total}</span> : null}</button> : null}
             {/* people the owner lets into the Office: the agents, and a chat where they can ask questions (never orders or approvals) */}
-            {!isSuper && agentInfos.length > 0 ? <CrewVisitorButton /> : null}
+            {!isCrewOwner && agentInfos.length > 0 ? <CrewVisitorButton /> : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" aria-label="More" title="More" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] ring-1 ring-inset ring-white/10 hover:bg-white/[0.08]"><MoreHorizontal className="h-4 w-4" /></button>
@@ -1639,7 +1642,7 @@ function OfficeRoom() {
         >
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
-            vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isSuper} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
+            vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isCrewOwner} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
             onZone={onZone} onPortal={onPortal} canEnter={(id) => canEnterRoom(id, lockedRef.current, admitted.current)} onBlocked={onBlocked}
             jump={jump} follow={follow} followOnce={followOnce} onFollowEnd={() => setFollow(null)}
             editArea={scope ? { x: scope.x, y: scope.y, w: scope.w, h: scope.h } : null}
@@ -2063,11 +2066,11 @@ function OfficeRoom() {
       })()}
       <VisitorsDialog open={visitorsOpen} onClose={() => setVisitorsOpen(false)} meName={me.name} meId={me.id} isAdmin={isAdmin} invites={guests.invites} known={guests.known} create={guests.create} decide={guests.decide} forget={guests.forget} />
       <ChatDialog
-        agents={chatAgents} agentId={isSuper ? agentChat : null} onAgentId={setAgentChat} renderAgent={(id, back) => <AgentChatPanel agentId={id} embedded onBack={back} />}
+        agents={chatAgents} agentId={isCrewOwner ? agentChat : null} onAgentId={setAgentChat} renderAgent={(id, back) => <AgentChatPanel agentId={id} embedded onBack={back} />}
         open={chatOpen} onClose={() => { setChatOpen(false); setAgentChat(null); }} meId={me.id} spaceName={spaces?.find((x) => x.id === roomSpaceId)?.name ?? space.name}
         people={chatPeople} conv={conv} onConv={setConv} msgs={chat.msgs} unread={chat.unread} isAdmin={isAdmin} loading={chat.loading} onRead={chat.markRead} onSend={sendChat} onDelete={chat.remove} onReact={(id, e) => void chat.react(id, e)} reactions={chat.reactions} lastRead={chat.lastRead}
       />
-      <AgentProfileDialog agentId={agentProfile} isOwner={isSuper} onClose={() => setAgentProfile(null)} onMessage={(id) => { setAgentProfile(null); setAgentChat(id); }} />
+      <AgentProfileDialog agentId={agentProfile} isOwner={isCrewOwner} onClose={() => setAgentProfile(null)} onMessage={(id) => { setAgentProfile(null); setAgentChat(id); }} />
       <RecordingsDialog open={recordingsOpen} onOpenChange={setRecordingsOpen} meId={me.id} isAdmin={isAdmin} />
 
       <AvatarDialog
