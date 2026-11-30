@@ -22,6 +22,10 @@ when this PC is off or you are offline (the system only queues event tasks while
 
 **Model and effort per agent (the KDOffice charter).** Set on the dashboard: open an agent in KDOps (Crew), use the Model box (model and thinking effort) and press Save. The daemon is handed exactly that with each task, so what the screen shows is what runs. The charter's tiers are seeded: Hale and Arthur Sonnet with high effort, Charles, Charlotte, Amelia and Henry Sonnet with standard (medium) effort, Edmund and Margaret Haiku with no effort set. The settings in `crew-daemon.env` (`MODEL_CFO`, `MODEL_TEAM`, `MODEL_LIGHT`, `EFFORT_CFO`, `EFFORT_ARTHUR`, `EFFORT_TEAM`) are now only the fallback when a task does not carry them (an older database). A routine inbox sweep runs at the team effort even for Hale. After pulling this change, restart the daemon.
 
+## Arthur reads SubSync too (read-only)
+
+Besides `kd-ops-hub`, Arthur gets a read-only copy of SubSync (Read, Glob and Grep only). It is cloned straight from GitHub (`https://github.com/King-Iyene/subsync.git`, shallow) into `C:/Users/KING/crew-work/subsync-readonly` the first time he runs, and refreshed before each of his runs, so you do not need a local clone. This needs the PC's git to be signed in to GitHub (it is private). Settings (all optional): `SUBSYNC_REPO_URL`, `SUBSYNC_READONLY_DIR`. Changes to SubSync are proposals you approve; coding tasks that write a pull request are still `kd-ops-hub` only.
+
 ## Engineer tasks (Arthur writes code, you merge)
 
 Give Arthur (Head of Engineering) a coding task in KDOps. He reads the repo read-only, writes a plan and files ONE proposal (`external.github`, payload
