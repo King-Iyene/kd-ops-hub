@@ -50,14 +50,24 @@ const MODEL_LIGHT = cfg.MODEL_LIGHT || 'claude-haiku-5-5';
 const EFFORT_LIGHT = cfg.EFFORT_LIGHT || '';
 const EFFORT_ARTHUR = cfg.EFFORT_ARTHUR || 'high';
 const LIGHT_SLUGS = new Set(['controller', 'people_head']);
-/** Which model and thinking effort a task runs on. A routine inbox sweep or data pull runs at the team level even for Hale (the charter: save high effort for the hard calls). */
+/** Which model and thinking effort a task runs on. The dashboard is the source: the task carries its agent's model and effort from the database
+ *  (crew_claim_wakes). Only when a task does not carry them (an older database) does this fall back to the charter's tiers and the settings above.
+ *  A routine inbox sweep or data pull runs at the team effort even for Hale (the charter: save high effort for the hard calls). */
 export function tierFor(task) {
   const slug = task && task.slug;
-  if (task && task.role === 'sweep') return { model: MODEL_TEAM, effort: EFFORT_TEAM };
-  if (slug === 'cfo') return { model: MODEL_CFO, effort: EFFORT_CFO };
-  if (slug === 'engineering_head') return { model: MODEL_TEAM, effort: EFFORT_ARTHUR };
-  if (LIGHT_SLUGS.has(slug)) return { model: MODEL_LIGHT, effort: EFFORT_LIGHT };
-  return { model: MODEL_TEAM, effort: EFFORT_TEAM };
+  const fallback = (() => {
+    if (slug === 'cfo') return { model: MODEL_CFO, effort: EFFORT_CFO };
+    if (slug === 'engineering_head') return { model: MODEL_TEAM, effort: EFFORT_ARTHUR };
+    if (LIGHT_SLUGS.has(slug)) return { model: MODEL_LIGHT, effort: EFFORT_LIGHT };
+    return { model: MODEL_TEAM, effort: EFFORT_TEAM };
+  })();
+  const model = task && typeof task.model === 'string' && /^claude-[a-z0-9][a-z0-9.-]+$/.test(task.model) ? task.model : fallback.model;
+  // effort from the database when it is set; an unset effort means the fallback for that agent (and none at all for Haiku)
+  const dbEffort = task && typeof task.effort === 'string' && task.effort ? task.effort : null;
+  let effort = dbEffort ?? fallback.effort;
+  if (/haiku/i.test(model) && !dbEffort) effort = '';
+  if (task && task.role === 'sweep') effort = /haiku/i.test(model) ? '' : EFFORT_TEAM;
+  return { model, effort };
 }
 /** The --effort flag, or nothing when no effort is set for that tier. */
 export const effortArgs = (tier) => (tier.effort ? ['--effort', tier.effort] : []);

@@ -18,6 +18,7 @@ import { usePausedIds } from './pause';
 import { ClampedText } from '../components/ClampedText';
 import { ChatThread } from './ChatThread';
 import { AgentLimitBox } from './AgentLimits';
+import { AgentModelBox } from './AgentModel';
 import { UsageChip } from './UsageView';
 import { Btn, Chip, EmptyState, Eyebrow, Face, LoadingRows, Prose, StatusLine } from './ui';
 import type { HqData } from './useHq';
@@ -56,7 +57,7 @@ function Overview({ agent }: { agent: CrewAgent }) {
       </section>
       {p ? (
         <section className="grid grid-cols-2 gap-2 text-sm">
-          <div className="min-w-0 rounded-xl bg-muted/60 p-3"><Eyebrow>Model</Eyebrow><p className="mt-1 font-semibold [overflow-wrap:anywhere]">{p.model}</p>{p.advisor_model ? <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">advisor {p.advisor_model}</p> : null}</div>
+          <AgentModelBox agentId={agent.id} name={agent.name} model={p.model} effort={p.effort ?? null} advisor={p.advisor_model} />
           <AgentLimitBox agentId={agent.id} privateMax={p.max_runs_per_day} maxPending={p.max_pending} />
         </section>
       ) : null}

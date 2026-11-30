@@ -21,7 +21,7 @@ export function useCrewAgents() {
 }
 
 export function useCrewPrivate() {
-  return useSupabaseQuery<CrewAgentPrivate[]>(k.priv(), () => cdb.from('crew_agent_private').select('agent_id, persona, instructions, notes, model, advisor_model, allowed_actions, max_pending, max_runs_per_day') as never, { staleTime: 60_000 });
+  return useSupabaseQuery<CrewAgentPrivate[]>(k.priv(), () => cdb.from('crew_agent_private').select('agent_id, persona, instructions, notes, model, effort, advisor_model, allowed_actions, max_pending, max_runs_per_day') as never, { staleTime: 60_000 });
 }
 
 const GROUPS: Record<string, ProposalStatus[]> = {
@@ -110,6 +110,13 @@ export function useResolveOrder() {
 export function useRetireNote() {
   const refresh = useRefresh();
   return useSupabaseMutation<null, string>((id) => cdb.rpc('crew_retire_note', { p_note: id }) as never, { onSuccess: refresh });
+}
+
+/** The owner sets an agent's model and thinking effort; the daemon runs exactly that. */
+export function useSetAgentModel() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, { agentId: string; model: string; effort: string }>(
+    (v) => cdb.rpc('crew_set_agent_model', { p_agent: v.agentId, p_model: v.model, p_effort: v.effort || null }) as never, { onSuccess: refresh });
 }
 
 export function useSetKnowledge() {
