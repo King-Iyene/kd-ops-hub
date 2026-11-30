@@ -37,10 +37,19 @@ describe('the Claude accounts card', () => {
     expect((screen.getByRole('button', { name: 'Use NDI Account' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('presses Sign in to open the login on the PC', () => {
+  it('presses Sign in to open the login on the PC, and says in words what happened (a toast can be missed)', () => {
     render(<ClaudeAccountsCard />);
     fireEvent.click(screen.getByRole('button', { name: 'Sign in NDI Account' }));
     expect(mocks.login.mock.calls[0][0]).toBe('a1');
+    expect(screen.getByRole('status').textContent).toContain('Sending the sign-in request');
+    mocks.login.mock.calls[0][1].onSuccess();
+  });
+
+  it('shows the error in the card when the request cannot be sent', async () => {
+    render(<ClaudeAccountsCard />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in NDI Account' }));
+    mocks.login.mock.calls[0][1].onError(new Error('permission denied'));
+    expect(await screen.findByText(/Could not send the request: permission denied/)).toBeTruthy();
   });
 
   it('says it is waiting for the login on the PC, and that the PC has not answered when the daemon is silent', () => {
