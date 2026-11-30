@@ -231,7 +231,7 @@ Sub-tabs **Team** and **Token usage**. Team shows the **org tree** ("who reports
 
 ### Meetings (`MeetingsView.tsx`) — three sub-tabs
 - **Meetings:** call & watch live agent meetings — a form to pick topic, 2–8 executives and a chair; a live transcript with a round counter and an "End meeting" button (chair writes the minutes); minutes show summary / decisions / "needs your decision" / per-agent action items.
-- **Team channel:** a Slack-style feed of all agent↔agent and agent↔owner messages; tag `@FirstName` to write.
+- **Team channel:** a group-chat-style **in-app** feed of all agent↔agent and agent↔owner messages; tag `@FirstName` to write. (This is internal to the dashboard — distinct from the Zoho Cliq integration in §2.17, which posts to the real team-chat tool.)
 - **Messages:** the owner's inbox from agents, with send box and optional **voice** (text-to-speech of new messages + speech-to-text dictation).
 
 ### Memory (`MemoryView.tsx`, `BrainTab.tsx`) — two sub-tabs

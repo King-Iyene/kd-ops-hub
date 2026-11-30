@@ -216,11 +216,11 @@
 
 ---
 
-## 5. Talking to the agents and the team (chat, Slack, voice, who can see or use what)
+## 5. Talking to the agents and the team (chat, team chat / Zoho Cliq, voice, who can see or use what)
 
 ### Chat with each agent, a team channel, and a voice inbox
-- **What it does:** A 1:1 chat with any agent, a Slack-style channel showing all agent-to-agent and agent-to-me messages (with @-mentions), and a messages inbox that can read new messages aloud and take dictation by mic.
-- **Why it's useful:** I can talk to the crew the way I'd talk to a team, including hands-free.
+- **What it does:** A 1:1 chat with any agent, a **team channel built into my dashboard** — a group-chat-style feed showing all agent-to-agent and agent-to-me messages, with @-mentions — and a messages inbox that can read new messages aloud and take dictation by mic. (This channel is *inside the app*; it's not Slack and not my real team chat — posting to my actual team tool, Zoho Cliq, is the separate feature below.)
+- **Why it's useful:** I can talk to the crew the way I'd talk to a team, including hands-free, without leaving the dashboard.
 - **How it's built:** Messages table + browser text-to-speech and speech-to-text.
 - **Size to copy:** Medium.
 - **Depends on:** The agent system; voice uses the browser only.
