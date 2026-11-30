@@ -30011,6 +30011,7 @@ export type Database = {
       }
       crew_can_prompt: { Args: { p_profile: string }; Returns: boolean }
       crew_can_see_agents: { Args: never; Returns: boolean }
+      crew_charter_scan: { Args: never; Returns: Json }
       crew_check_table_access: {
         Args: {
           p_perm: Database["public"]["Tables"]["crew_agent_private"]["Row"]
@@ -30626,6 +30627,7 @@ export type Database = {
         Returns: string
       }
       crew_wake_tick: { Args: never; Returns: undefined }
+      crew_wake_waiting: { Args: { p_slug: string }; Returns: boolean }
       crew_withdraw: {
         Args: { p_agent: string; p_proposal: string }
         Returns: undefined
