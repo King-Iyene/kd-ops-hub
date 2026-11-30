@@ -22,6 +22,13 @@ when this PC is off or you are offline (the system only queues event tasks while
 
 **Model and effort per agent (the KDOffice charter).** Set on the dashboard: open an agent in KDOps (Crew), use the Model box (model and thinking effort) and press Save. The daemon is handed exactly that with each task, so what the screen shows is what runs. The charter's tiers are seeded: Hale and Arthur Sonnet with high effort, Charles, Charlotte, Amelia and Henry Sonnet with standard (medium) effort, Edmund and Margaret Haiku with no effort set. The settings in `crew-daemon.env` (`MODEL_CFO`, `MODEL_TEAM`, `MODEL_LIGHT`, `EFFORT_CFO`, `EFFORT_ARTHUR`, `EFFORT_TEAM`) are now only the fallback when a task does not carry them (an older database). A routine inbox sweep runs at the team effort even for Hale. After pulling this change, restart the daemon.
 
+## It updates itself
+
+Every 10 minutes the daemon fetches `origin/main`. When main has new commits it fast-forwards this repo (never a forced or merging change) and restarts itself as soon as no task is running,
+so a new model setting, a fix or a new feature reaches this PC without you doing anything. `AUTO_UPDATE=0` turns it off, `AUTO_UPDATE_MINUTES` changes the 10. It needs `git` signed in to GitHub, and
+the daemon folder inside a checkout of kd-ops-hub on the `main` branch. **One last manual step:** pull `main` once, then run `install-startup.ps1` again (it now starts `run-crew-daemon.ps1`, which starts the
+daemon again whenever it stops). After that, never again. The log says `updated to <commit>: restarting` when it happens.
+
 ## Claude accounts (switch the account the agents use)
 
 In KDOps open **Crew HQ > Usage > Claude accounts**. Add an account (a name, and the email you sign in with), press **Sign in**: within about 30 seconds this PC opens

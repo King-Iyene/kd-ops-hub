@@ -350,6 +350,33 @@ async function syncAccounts() {
   } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) log(`could not sync the Claude accounts: ${e.message}`.slice(0, 200)); }
 }
 
+// ── Auto-update: the daemon keeps itself current with main, so a change to the daemon (a model, an account, a fix) reaches this PC without anyone pulling by hand ──
+// Every AUTO_UPDATE_MINUTES (default 10) it fetches origin/main; when main has new commits it fast-forwards this repo (never a forced or merging change) and, as soon as no task is
+// running, exits with code 75 so the starter (run-crew-daemon.ps1) starts it again on the new code. AUTO_UPDATE=0 turns it off.
+const AUTO_UPDATE = String(cfg.AUTO_UPDATE ?? '1') !== '0';
+const AUTO_UPDATE_MS = Math.max(2, Number(cfg.AUTO_UPDATE_MINUTES || 10)) * 60_000;
+/** True when the newest commit of origin/main is not yet in this checkout (the two commit ids differ and the local one is an ancestor: a fast-forward). */
+export const canFastForward = (localHead, remoteHead, localIsAncestor) => !!localHead && !!remoteHead && localHead !== remoteHead && localIsAncestor === true;
+let updatedTo = null;
+function gitOut(args, timeout = 60000) { return execFileSync('git', ['-C', HERE, ...args], { encoding: 'utf8', timeout, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+async function autoUpdate() {
+  if (!AUTO_UPDATE || updatedTo) return;
+  try {
+    gitOut(['fetch', '-q', 'origin', 'main']);
+    const local = gitOut(['rev-parse', 'HEAD']);
+    const remote = gitOut(['rev-parse', 'origin/main']);
+    let ancestor = false;
+    try { execFileSync('git', ['-C', HERE, 'merge-base', '--is-ancestor', local, remote], { stdio: 'ignore', timeout: 30000, windowsHide: true }); ancestor = true; } catch { ancestor = false; }
+    if (!canFastForward(local, remote, ancestor)) return;
+    gitOut(['merge', '--ff-only', 'origin/main']);
+    updatedTo = remote.slice(0, 7);
+    log(`updated to ${updatedTo}: restarting when no task is running`);
+  } catch (e) { log(`auto-update skipped: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
+}
+function restartIfUpdated() {
+  if (updatedTo && running === 0 && logins.size === 0) { log(`restarting on ${updatedTo}`); process.exit(75); }
+}
+
 async function tick() {
   const cfoKey = keyFor('cfo');
   if (!cfoKey) { log('KEY_CFO is missing in crew-daemon.env: nothing can be collected'); return; }
@@ -590,6 +617,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   setTimeout(() => { void inboxSweep(); }, 60_000);
   setInterval(() => { void tick(); }, POLL_MS);
   setInterval(() => { void syncAccounts(); }, 30_000);
+  setInterval(() => { void autoUpdate(); }, AUTO_UPDATE_MS);
+  setTimeout(() => { void autoUpdate(); }, 20_000);
+  setInterval(restartIfUpdated, 5_000);
   setTimeout(() => { void syncAccounts(); }, 5_000);
   setInterval(() => { void executeApproved(); }, 60_000);
   void tick();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -96,5 +96,14 @@ describe('Claude accounts on the PC', () => {
     expect(accountConfigDir(null, 'C:/accounts', () => true)).toBeNull();
     expect(accountConfigDir('../evil', 'C:/accounts', () => true)).toBeNull();
     expect(accountConfigDir('A B', 'C:/accounts', () => true)).toBeNull();
+  });
+});
+
+describe('the daemon keeps itself up to date', () => {
+  it('updates only when main is ahead of this checkout in a straight line', () => {
+    expect(canFastForward('aaa', 'bbb', true)).toBe(true);
+    expect(canFastForward('aaa', 'aaa', true)).toBe(false);
+    expect(canFastForward('aaa', 'bbb', false)).toBe(false);
+    expect(canFastForward('', 'bbb', true)).toBe(false);
   });
 });
