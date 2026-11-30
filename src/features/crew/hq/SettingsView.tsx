@@ -38,9 +38,12 @@ function StandingPermissions({ data }: { data: HqData }) {
 
 export function SettingsView({ data }: { data: HqData }) {
   return (
-    <div className="grid gap-[var(--hq-gap)] xl:grid-cols-2">
+    <div className="hq-stack">
+      <DaemonSetupGuide />
+      <div className="grid gap-[var(--hq-gap)] xl:grid-cols-2">
       <div className="hq-stack min-w-0"><div className="hq-embed"><CliqHub /></div><div className="hq-embed"><OfficeViewers /></div></div>
-      <div className="hq-stack min-w-0"><StandingPermissions data={data} /><div className="hq-embed"><DaemonKeys /></div><DaemonSetupGuide /></div>
+      <div className="hq-stack min-w-0"><StandingPermissions data={data} /><div className="hq-embed"><DaemonKeys /></div></div>
+      </div>
     </div>
   );
 }

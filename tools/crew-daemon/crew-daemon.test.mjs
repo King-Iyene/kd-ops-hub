@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -105,5 +105,19 @@ describe('the daemon keeps itself up to date', () => {
     expect(canFastForward('aaa', 'aaa', true)).toBe(false);
     expect(canFastForward('aaa', 'bbb', false)).toBe(false);
     expect(canFastForward('', 'bbb', true)).toBe(false);
+  });
+});
+
+describe('a new keys file takes effect without a restart', () => {
+  it('replaces a changed agent key, adds a new one, and ignores settings that are not keys', () => {
+    const live = { KEY_CFO: 'old', KEY_OPS_HEAD: 'same', MODEL_TEAM: 'x' };
+    const changed = mergeKeys(live, { KEY_CFO: 'new', KEY_OPS_HEAD: 'same', KEY_FINANCE_HEAD: 'fresh', MODEL_TEAM: 'y' });
+    expect(changed.sort()).toEqual(['KEY_CFO', 'KEY_FINANCE_HEAD']);
+    expect(live).toEqual({ KEY_CFO: 'new', KEY_OPS_HEAD: 'same', MODEL_TEAM: 'x', KEY_FINANCE_HEAD: 'fresh' });
+  });
+  it('leaves a key that is set in the real environment alone', () => {
+    const live = { KEY_CFO: 'env' };
+    expect(mergeKeys(live, { KEY_CFO: 'file' }, { KEY_CFO: 'env' })).toEqual([]);
+    expect(live.KEY_CFO).toBe('env');
   });
 });

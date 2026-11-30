@@ -10,7 +10,7 @@
 // Needs:    Node 20 or newer, and the `claude` command signed in (Claude Code).
 
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +33,28 @@ function loadEnv(file) {
 }
 
 const cfg = { ...loadEnv(ENV_FILE), ...process.env };
+/** Copies the agent keys (KEY_...) of a freshly read keys file into the live settings; returns the names that changed. A key set in the real environment is left as it is. */
+export function mergeKeys(live, fromFile, realEnv = {}) {
+  const changed = [];
+  for (const [k, v] of Object.entries(fromFile)) {
+    if (!/^KEY_[A-Z0-9_]+$/.test(k) || k in realEnv || live[k] === v) continue;
+    live[k] = v; changed.push(k);
+  }
+  return changed;
+}
+let envSeen = 0;
+/** A new keys file (the owner downloaded fresh keys) takes effect within half a minute, with no restart. */
+function reloadKeys() {
+  try {
+    const m = statSync(ENV_FILE).mtimeMs;
+    if (m === envSeen) return;
+    const first = envSeen === 0;
+    envSeen = m;
+    if (first) return;
+    const changed = mergeKeys(cfg, loadEnv(ENV_FILE), process.env);
+    if (changed.length) log(`the keys file changed: using the new keys for ${changed.map((k) => k.slice(4).toLowerCase()).join(', ')}`);
+  } catch { /* no keys file yet: nothing to reload */ }
+}
 const GATEWAY = cfg.GATEWAY_URL || 'https://mseeurrvdcfxdmvqjjki.supabase.co/functions/v1/crew-gateway';
 const POLL_MS = Math.max(5, Number(cfg.POLL_SECONDS || 15)) * 1000;
 const MAX_PARALLEL = Math.max(1, Number(cfg.MAX_PARALLEL || 2));
@@ -616,6 +638,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   setInterval(() => { void inboxSweep(); }, 10 * 60_000);
   setTimeout(() => { void inboxSweep(); }, 60_000);
   setInterval(() => { void tick(); }, POLL_MS);
+  reloadKeys();
+  setInterval(reloadKeys, 20_000);
   setInterval(() => { void syncAccounts(); }, 30_000);
   setInterval(() => { void autoUpdate(); }, AUTO_UPDATE_MS);
   setTimeout(() => { void autoUpdate(); }, 20_000);
