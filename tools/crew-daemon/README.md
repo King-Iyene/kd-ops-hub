@@ -26,7 +26,7 @@ when this PC is off or you are offline (the system only queues event tasks while
 
 Every 10 minutes the daemon fetches `origin/main`. When main has new commits it fast-forwards this repo (never a forced or merging change) and restarts itself as soon as no task is running,
 so a new model setting, a fix or a new feature reaches this PC without you doing anything. `AUTO_UPDATE=0` turns it off, `AUTO_UPDATE_MINUTES` changes the 10. It needs `git` signed in to GitHub, and
-the daemon folder inside a checkout of kd-ops-hub on the `main` branch. **One last manual step:** pull `main` once, then run `install-startup.ps1` again (it now starts `run-crew-daemon.ps1`, which starts the
+the daemon folder inside a checkout of kd-ops-hub on the `main` branch. **One last manual step:** double-click `update-crew-daemon.cmd` in this folder (it pulls `main` and runs `install-startup.ps1`) (it now starts `run-crew-daemon.ps1`, which starts the
 daemon again whenever it stops). After that, never again. The log says `updated to <commit>: restarting` when it happens.
 
 ## Claude accounts (switch the account the agents use)
