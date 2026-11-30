@@ -40,4 +40,19 @@ describe('model tier by role (the KDOffice charter)', () => {
   it('runs a routine sweep at the team level even for Hale', () => {
     expect(tierFor({ slug: 'cfo', role: 'sweep' })).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
   });
+  it('uses the model and effort the dashboard sets (they come with the task), not its own settings', () => {
+    expect(tierFor({ slug: 'finance_head', role: 'finance_head', model: 'claude-opus-5-5', effort: 'high' })).toEqual({ model: 'claude-opus-5-5', effort: 'high' });
+    expect(tierFor({ slug: 'controller', role: 'controller', model: 'claude-sonnet-5-5', effort: 'low' })).toEqual({ model: 'claude-sonnet-5-5', effort: 'low' });
+  });
+  it('falls back for an agent whose effort is not set, and sets none for Haiku', () => {
+    expect(tierFor({ slug: 'ops_head', model: 'claude-sonnet-5-5', effort: null })).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+    expect(tierFor({ slug: 'people_head', model: 'claude-haiku-5-5', effort: null })).toEqual({ model: 'claude-haiku-5-5', effort: '' });
+    expect(effortArgs(tierFor({ slug: 'people_head', model: 'claude-haiku-5-5', effort: null }))).toEqual([]);
+  });
+  it('ignores a value that is not a Claude model id', () => {
+    expect(tierFor({ slug: 'cfo', model: 'rm -rf', effort: 'high' }).model).toBe('claude-sonnet-5-5');
+  });
+  it('keeps a sweep at the team effort even for Hale on the dashboard\'s model', () => {
+    expect(tierFor({ slug: 'cfo', role: 'sweep', model: 'claude-sonnet-5-5', effort: 'high' })).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+  });
 });

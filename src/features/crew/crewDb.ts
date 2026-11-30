@@ -33,6 +33,7 @@ export interface CrewAgentPrivate {
   instructions: string;
   notes: string;
   model: string;
+  effort?: string | null;   // low | medium | high | xhigh | max; null = not set
   advisor_model: string | null;
   allowed_actions: string[];
   max_pending: number;
