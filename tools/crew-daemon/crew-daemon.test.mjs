@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, sweepDue, tierFor } from './crew-daemon.mjs';
+import { promptFor, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -67,5 +67,15 @@ describe('the inbox sweep rhythm', () => {
   it('still supports an hourly rhythm when asked for', () => {
     expect(sweepDue(day(8).getTime(), day(10), 3 * 3600_000)).toBe(false);
     expect(sweepDue(day(8).getTime(), day(11), 3 * 3600_000)).toBe(true);
+  });
+});
+
+describe('Arthur reads SubSync too, read-only', () => {
+  it('tells only Arthur where the two read-only copies are, and that changes are proposals', () => {
+    const a = promptFor({ name: 'Arthur Hargreaves', slug: 'engineering_head', role: 'engineering_head', reason: 'audit', depth: 0 });
+    expect(a).toMatch(/kd-ops-hub at .*repo-readonly/);
+    expect(a).toMatch(/SubSync at .*subsync-readonly/);
+    expect(a).toContain('read-only');
+    expect(promptFor({ name: 'Henry Ashford', slug: 'ops_head', role: 'ops_head', reason: 'x', depth: 0 })).not.toContain('SubSync at');
   });
 });
