@@ -53,7 +53,7 @@
 | 2.23 | External trigger API token |
 | 2.24 | The dedicated Claude account |
 | 2.25 | Infrastructure & the two uptime stories |
-| **3** | **Built, not yet merged to `main`** |
+| **3** | **Recently merged to `main`** (now live) |
 | **4** | **Shared infrastructure & boundary flags** |
 
 ---
@@ -83,7 +83,7 @@ The `kd-ops-hub` repository is a **monorepo** holding more than one product. The
 Two branches exist in this repo: `main` and one active working branch. **No separate repo exists for the Office frontend vs. the agent/daemon backend** — they live together in this monorepo (`desktop-office/package.json` literally describes "the KD Squares ops site and the virtual Office as one desktop app"; the daemon is in `tools/crew-daemon/`).
 
 - **`main`** (= `origin/main`): the live, deployed state. Already contains the great majority of the Office crew — the virtual Office, Crew HQ, the daemon, the gateway, the wake/meeting/idea/memory/mistake systems, the Cliq bridge, and the full **KDOffice Operating Charter** (org chart, shared behavioural standard, approval gates).
-- **Working branch** (a Claude-session branch): **5 commits ahead of `main`**, not merged — two finished features in review plus routine type regenerations. Documented separately in **§3** so nothing reads as live when it is not.
+- **Working branch** (a Claude-session branch): held two finished features in review plus routine type regenerations. **As of 2026-11-30 these have been merged to `main` and deployed** (see **§3**); the branch otherwise matches `main`.
 
 ---
 
@@ -408,7 +408,7 @@ This is the reversible on/off switch (vs. permanent retirement, §2.11).
 
 Set **per agent on the dashboard** (not per task) via the agent drawer's Model box (`crew_set_agent_model`, owner-only; model must look like a Claude id). Dropdown: Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.2 and effort Not-set / Low / Standard / High; an advisor model can be shown. Charter tiers: Hale & Arthur Sonnet/high; Charles, Charlotte, Amelia, Henry Sonnet/medium; Edmund & Margaret Haiku/no-effort.
 
-> **State note:** the piece that makes the **daemon read this per task** (so the screen is exactly what runs) is **not-yet-merged** (§3). On `main` today the daemon falls back to its own `crew-daemon.env` tiers when a task doesn't carry a model/effort.
+> **State note:** the piece that makes the **daemon read this per task** (so the screen is exactly what runs) was recently merged and deployed (§3); a running daemon only picks it up after a restart (otherwise it falls back to its `crew-daemon.env` tiers).
 
 ## 2.17 Cliq (team-chat) integration & standing permissions (`crew_cliq_*` migrations, `crew-cliq`)
 
@@ -479,16 +479,14 @@ The platform runs on a **Claude account dedicated to KDOffice**, separate from g
 
 ---
 
-## 3. Built, not yet merged to `main`
+## 3. Recently merged to `main` (now live, as of 2026-11-30)
 
-The working branch is **5 commits ahead of `main`** with two finished features in review. **They have not been merged** (merging is an infrastructure change and needs the owner's approval), so they are listed separately:
+> **Update (2026-11-30):** these two features — which were briefly in review on a working branch — have now been **merged to `main` and deployed.** Their Supabase migrations deployed successfully via the GitHub Actions *Deploy Supabase Migrations* workflow, so they are live. They are recorded here because they are the newest additions since the bulk of the system.
 
-1. **Model & thinking effort per agent, read by the daemon** (`feature/crew-model-per-agent`; migration `20261508_crew_model_per_agent.sql` + dashboard `AgentModel.tsx` + daemon changes). Adds `crew_agent_private.effort`, an owner-only `crew_set_agent_model(agent, model, effort)`, seeds the charter tiers, and makes `crew_claim_wakes` hand each task its agent's **model and effort** so the daemon runs exactly what the dashboard shows. **State: complete, unit-tested, awaiting merge.** On `main` the daemon still falls back to `crew-daemon.env` tiers.
-2. **Hale's monthly & quarterly reports + once-a-day inbox sweep** (migration `20261509_crew_monthly_quarterly_reports.sql` + daemon `SWEEP_HOURS` default). Adds a `crew_periodic_scan` cron for a **monthly** report (1st–5th, once/25 days) and a **quarterly** report (Jan/Apr/Jul/Oct 1st–7th, once/80 days), both under the same Situational-Review enforcement, and changes the inbox sweep from every 3 hours to **once a day** (first check after 07:00). **State: complete, tested, awaiting merge.**
+1. **Model & thinking effort per agent, read by the daemon** (`feature/crew-model-per-agent`; migration `20261508_crew_model_per_agent.sql` + dashboard `AgentModel.tsx` + daemon changes). Adds `crew_agent_private.effort`, an owner-only `crew_set_agent_model(agent, model, effort)`, seeds the charter tiers, and makes `crew_claim_wakes` hand each task its agent's **model and effort** so the daemon runs exactly what the dashboard shows. **State: merged & deployed.** (Older daemon copies that haven't been restarted still fall back to `crew-daemon.env` tiers until restarted.)
+2. **Hale's monthly & quarterly reports + once-a-day inbox sweep** (migration `20261509_crew_monthly_quarterly_reports.sql` + daemon `SWEEP_HOURS` default). Adds a `crew_periodic_scan` cron for a **monthly** report (1st–5th, once/25 days) and a **quarterly** report (Jan/Apr/Jul/Oct 1st–7th, once/80 days), both under the same Situational-Review enforcement, and changes the inbox sweep from every 3 hours to **once a day** (first check after 07:00). **State: merged & deployed.**
 
-Two further commits are routine `chore: regenerate Supabase types from live schema`.
-
-> I have **not** merged these. If you want them live, that's your call (then verify lint/tests/build and the deploy, per the repo's workflow rules).
+Verified before/at merge: production `npm run build` ✓, the features' unit tests (daemon + `agentModel`) ✓ (28/28), lint on changed files ✓, and the migrations' *Deploy Supabase Migrations* runs ✓.
 
 ---
 
