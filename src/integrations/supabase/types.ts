@@ -6366,6 +6366,33 @@ export type Database = {
           },
         ]
       }
+      crew_daemon_health: {
+        Row: {
+          commit: string | null
+          host: string | null
+          id: boolean
+          keys: Json
+          reported_at: string
+          started_at: string | null
+        }
+        Insert: {
+          commit?: string | null
+          host?: string | null
+          id?: boolean
+          keys?: Json
+          reported_at?: string
+          started_at?: string | null
+        }
+        Update: {
+          commit?: string | null
+          host?: string | null
+          id?: boolean
+          keys?: Json
+          reported_at?: string
+          started_at?: string | null
+        }
+        Relationships: []
+      }
       crew_ideas: {
         Row: {
           created_at: string
@@ -30190,6 +30217,17 @@ export type Database = {
       crew_cliq_tick: { Args: never; Returns: undefined }
       crew_cliq_unmark_notified: {
         Args: { p_ids: string[] }
+        Returns: undefined
+      }
+      crew_daemon_health_status: { Args: never; Returns: Json }
+      crew_daemon_report: {
+        Args: {
+          p_agent: string
+          p_commit: string
+          p_host: string
+          p_keys: Json
+          p_started: string
+        }
         Returns: undefined
       }
       crew_decide: {
