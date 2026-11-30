@@ -382,15 +382,15 @@
 
 ---
 
-## Known gaps (things the village does NOT do yet)
+## Known gaps (things the agents do NOT do yet that I've wanted)
 
-- **Guests** — the private visitor room and invites exist, but the full "knock → let in → anonymous join" flow is still being finished. *(in progress)*
-- **Mobile layout** — the office is built for desktop; a proper phone layout and an on-screen minimap are not done yet. *(in progress)*
-- **Saved chat history in the office** — in-world chat isn't persisted long-term yet. *(in progress)*
-- **AI meeting summaries of human calls** — recordings download, but there's no automatic transcript/summary of a recorded human call yet.
-- **Big all-hands calls** — proximity calls are peer-to-peer, so very large all-in-one-room calls would need a media server (not adopted). Recording also stops if the recorder closes their tab.
-- **Separate leadership/personal offices** — everyone currently shares one HQ; per-person offices and a separate leadership space are planned, not built.
-- **Hands-off "always on"** — without the optional cloud runner, the agents need my PC running to act.
+- **The crew is tethered to my PC.** The agents only think and act while the program on my computer is running. A cloud version that would keep them going with the PC off is **built but switched off** (I never set up the token), so there's no true hands-off, 24/7 autonomy yet.
+- **They can't close the loop on outbound actions.** The agents are great at reading, deciding and *preparing* — but they can't actually send an email, reply to a client, post freely outside one allow-listed team channel, or move money. Everything that leaves the building or spends money is drafted by them and then done by a human. So it's a brilliant back office, not something that acts on the outside world on its own.
+- **No web access or live research.** Agents only see the data I've connected (my files, mail, and app database). They can't browse the internet or search for live outside information — prices, a company's details, news — so any research still comes from me.
+- **I'm the only approver — nothing moves without me.** Every change needs my yes; there's no deputy who can approve on my behalf and no "auto-approve low-risk stuff" beyond one tiny trial. If I'm away, the work just piles up waiting.
+- **I can't set up new recurring agent jobs myself.** The report and inbox rhythms (daily/weekly/monthly/quarterly, the mail sweep) are baked into the system. Adding a new "every Monday, do X" job means a code change, not a toggle on a settings page.
+- **Memory is simple notes, not smart recall.** Each agent keeps a capped list of written notes plus a shared "brain" I edit by hand. There's no clever memory that automatically surfaces the single most relevant past lesson for the situation — an agent only remembers what it thought to write down or look up.
+- **They can't fully self-organise.** Agents can hand work to each other, but they can't call their own meetings (only I convene those) and their chains are deliberately capped (no deep "A wakes B wakes C wakes D," only a few at a time), so they can't spin up a big self-directed task force.
 
 ---
 
