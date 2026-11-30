@@ -172,6 +172,13 @@
 - **Size to copy:** Large.
 - **Depends on:** A database with server-side functions.
 
+### Agents keep my ops records up to date (expenses, invoices, subscriptions)
+- **What it does:** The agents don't just read — they do the data entry for me. They can propose adding or updating records in my **own app's database** (expense tracker, invoices, subscriptions, vendors, clients, budgets), filling in the exact fields. On my approval it's written straight in, in one go (and rolls back if anything fails). The dangerous stuff is simply **not writable** — they can't mark money as paid, or touch payroll runs, payment lines or recurring payment schedules. It also won't let the same thing be entered twice.
+- **Why it's useful:** My finance and ops records stay current without me typing them in — an agent spots a new subscription or a missing expense, fills it out, and I just click yes.
+- **How it's built:** A fixed allow-list of which tables and columns are writable + a server-side function that applies an approved change in a single transaction, with duplicate guards.
+- **Size to copy:** Medium.
+- **Depends on:** My own app/database where the records live.
+
 ### Orders you give, with a right to push back
 - **What it does:** I can give an agent an order that *must* be answered. The agent can accept, mark done, or **challenge** it with evidence — then I can say "they're right, drop it," **veto** the challenge, or "do it anyway."
 - **Why it's useful:** I get real pushback when I'm about to make a mistake, but I always hold the final veto.
@@ -257,9 +264,9 @@
 - **Size to copy:** Medium.
 - **Depends on:** The gateway above.
 
-### Read-only connectors with a safety gate
-- **What it does:** When an agent reaches my files/mail/drive, a gate lets through only read operations; any create/change/delete needs my approval first and is carried out by a one-off, single-purpose session. There's no "share" or "permanent delete" anywhere; trash is recoverable.
-- **Why it's useful:** Agents can learn from my real data without ever quietly changing it.
+### Read-only **external** connectors with a safety gate
+- **What it does:** When an agent reaches my *outside* tools — Google Drive, mail, Zoho files — a gate lets through only read operations; any create/change/delete there needs my approval first and is then done by a one-off, single-purpose session. There's no "share" or "permanent delete" anywhere; trash is recoverable. *(Writing into my own app database — expenses, invoices, etc. — is a separate, also-approval-gated capability; see "Agents keep my ops records up to date" in Section 4.)*
+- **Why it's useful:** Agents can learn from my real files and mail without ever quietly changing them.
 - **How it's built:** A pre-action hook that fails closed (if it can't understand a call, it refuses).
 - **Size to copy:** Medium.
 - **Depends on:** Running your own agent runner with hooks.

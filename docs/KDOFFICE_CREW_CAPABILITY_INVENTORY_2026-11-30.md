@@ -290,7 +290,7 @@ So an agent's definition is: *who it is* (role/department/reports-to), *how it t
 
 | Category | Actions | Meaning |
 |---|---|---|
-| **KDOps app data** | `app.create/update/soft_delete` | Add/change/hide a record in a permitted KDOps source; writable columns come from `app_schema`. |
+| **KDOps app data** | `app.create/update/soft_delete` | Add/change/hide a record in a permitted KDOps source (expenses, invoices, subscriptions, vendors, clients, budgets); only an allow-listed subset of columns is writable, and dangerous sources/fields (marking money paid, payroll runs, payment lines/items, recurring schedules, people, fleet) are **not writable at all**. On approval, `crew_execute_app` applies it in one transaction (rolls back on failure), with natural-key dedupe. |
 | **Custom-DB records** | `record.create/update/soft_delete` | A row in the custom-database module (by field names; system/computed fields refused). |
 | **Finance drafts** | `draft.batch_payment/payroll_run/invoice/filing` | **Prepared, never sent or paid** — the agent completes the draft after approval; money never moves without the owner. |
 | **Infrastructure / external** | `external.github/vercel/supabase/other` | A go-ahead for an outside change. **Always owner-only** (a trigger forces `requires_approver = owner`; nobody — not even Hale — can clear one). |
