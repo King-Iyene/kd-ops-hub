@@ -5926,6 +5926,7 @@ export type Database = {
           allowed_read_bases: string[]
           allowed_sources: string[]
           allowed_write_bases: string[]
+          claude_account: string | null
           effort: string | null
           instructions: string
           max_pending: number
@@ -5943,6 +5944,7 @@ export type Database = {
           allowed_read_bases?: string[]
           allowed_sources?: string[]
           allowed_write_bases?: string[]
+          claude_account?: string | null
           effort?: string | null
           instructions?: string
           max_pending?: number
@@ -5960,6 +5962,7 @@ export type Database = {
           allowed_read_bases?: string[]
           allowed_sources?: string[]
           allowed_write_bases?: string[]
+          claude_account?: string | null
           effort?: string | null
           instructions?: string
           max_pending?: number
@@ -5976,6 +5979,13 @@ export type Database = {
             columns: ["agent_id"]
             isOneToOne: true
             referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_agent_private_claude_account_fkey"
+            columns: ["claude_account"]
+            isOneToOne: false
+            referencedRelation: "crew_claude_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -6209,6 +6219,27 @@ export type Database = {
           id?: boolean
           max_per_agent_day?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      crew_claude_accounts: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          profile: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          profile: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          profile?: string
         }
         Relationships: []
       }
@@ -7539,6 +7570,7 @@ export type Database = {
       }
       crew_settings: {
         Row: {
+          active_claude_account: string | null
           cliq_commands_enabled: boolean
           cliq_connection_id: string | null
           cliq_cursor_ms: number
@@ -7560,6 +7592,7 @@ export type Database = {
           watch_only_online: boolean
         }
         Insert: {
+          active_claude_account?: string | null
           cliq_commands_enabled?: boolean
           cliq_connection_id?: string | null
           cliq_cursor_ms?: number
@@ -7581,6 +7614,7 @@ export type Database = {
           watch_only_online?: boolean
         }
         Update: {
+          active_claude_account?: string | null
           cliq_commands_enabled?: boolean
           cliq_connection_id?: string | null
           cliq_cursor_ms?: number
@@ -7602,6 +7636,13 @@ export type Database = {
           watch_only_online?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "crew_settings_active_claude_account_fkey"
+            columns: ["active_claude_account"]
+            isOneToOne: false
+            referencedRelation: "crew_claude_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "crew_settings_cliq_connection_id_fkey"
             columns: ["cliq_connection_id"]
@@ -29957,6 +29998,10 @@ export type Database = {
             }
             Returns: Json
           }
+      crew_add_claude_account: {
+        Args: { p_name: string; p_profile: string }
+        Returns: string
+      }
       crew_add_note: {
         Args: {
           p_agent: string
@@ -29978,6 +30023,7 @@ export type Database = {
           allowed_read_bases: string[]
           allowed_sources: string[]
           allowed_write_bases: string[]
+          claude_account: string | null
           effort: string | null
           instructions: string
           max_pending: number
@@ -30028,6 +30074,7 @@ export type Database = {
         Args: { p_agent: string; p_max?: number }
         Returns: Json
       }
+      crew_claude_accounts_status: { Args: never; Returns: Json }
       crew_cliq_decide: {
         Args: { p_code: string; p_decision: string; p_note?: string }
         Returns: Json
@@ -30476,6 +30523,7 @@ export type Database = {
         }
         Returns: Json
       }
+      crew_remove_claude_account: { Args: { p_id: string }; Returns: undefined }
       crew_report_done: {
         Args: { p_agent: string; p_proposal: string; p_result?: Json }
         Returns: undefined
@@ -30546,6 +30594,10 @@ export type Database = {
         Returns: undefined
       }
       crew_say: { Args: { p_agent: string; p_body: string }; Returns: string }
+      crew_set_agent_claude_account: {
+        Args: { p_agent: string; p_id: string }
+        Returns: undefined
+      }
       crew_set_agent_model: {
         Args: { p_agent: string; p_effort?: string; p_model: string }
         Returns: undefined
@@ -30618,6 +30670,7 @@ export type Database = {
           runs: number
         }[]
       }
+      crew_use_claude_account: { Args: { p_id: string }; Returns: undefined }
       crew_viewer_questions: { Args: { p_agent: string }; Returns: Json }
       crew_viewer_say: {
         Args: { p_agent: string; p_body: string }
