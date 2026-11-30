@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -119,5 +119,13 @@ describe('a new keys file takes effect without a restart', () => {
     const live = { KEY_CFO: 'env' };
     expect(mergeKeys(live, { KEY_CFO: 'file' }, { KEY_CFO: 'env' })).toEqual([]);
     expect(live.KEY_CFO).toBe('env');
+  });
+});
+
+describe('daemon health: what a failed key check means', () => {
+  it('a 401 from the gateway is a rejected key; any other failure is only "error"', () => {
+    expect(keyState(new Error('gateway 401: {"ok":false}'))).toBe('rejected');
+    expect(keyState(new Error('gateway 500: boom'))).toBe('error');
+    expect(keyState(new Error('fetch failed'))).toBe('error');
   });
 });

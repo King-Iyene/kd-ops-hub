@@ -20,7 +20,7 @@ export type Plan = RpcPlan | ReadPlan;
 
 export const OPS = [
   'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -258,6 +258,17 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
         return { profile: o.profile, signed_in: o.signed_in === true, email: typeof o.email === 'string' ? o.email.slice(0, 120) : '' };
       });
       return { fn: 'crew_claude_sync', args: { p_agent: agentId, p_reports: reports } };
+    }
+    // the daemon reports its version, the PC's name and whether each agent's key works (Hale's key only: the database checks)
+    case 'daemon_health': {
+      const raw = isObj(a.keys) ? a.keys : {};
+      const keys: Record<string, string> = {};
+      for (const [slug, state] of Object.entries(raw).slice(0, 40)) {
+        if (!/^[a-z][a-z0-9_]{1,30}$/.test(slug)) continue;
+        keys[slug] = ['ok', 'rejected', 'missing', 'error'].includes(String(state)) ? String(state) : 'error';
+      }
+      const when = typeof a.started_at === 'string' && !Number.isNaN(Date.parse(a.started_at)) ? new Date(a.started_at).toISOString() : null;
+      return { fn: 'crew_daemon_report', args: { p_agent: agentId, p_commit: typeof a.commit === 'string' ? a.commit.replace(/[^0-9a-f]/gi, '').slice(0, 12) : '', p_host: typeof a.host === 'string' ? a.host.replace(/[^A-Za-z0-9._ -]/g, '').slice(0, 60) : '', p_started: when, p_keys: keys } };
     }
     case 'wakes': return { fn: 'crew_claim_wakes', args: { p_agent: agentId, p_max: int(a, 'max', 1, 12, 6) } };
     // meetings: read the thread, add one contribution; the chair, when asked, sends the minutes. A meeting changes nothing (the database checks membership and turns).

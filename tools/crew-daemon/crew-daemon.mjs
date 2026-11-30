@@ -10,6 +10,7 @@
 // Needs:    Node 20 or newer, and the `claude` command signed in (Claude Code).
 
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { hostname } from 'node:os';
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -399,6 +400,35 @@ function restartIfUpdated() {
   if (updatedTo && running === 0 && logins.size === 0) { log(`restarting on ${updatedTo}`); process.exit(75); }
 }
 
+// ── Daemon health: every 5 minutes report the version, the PC's name, and whether each agent's key works, so Crew HQ shows a problem (a rejected key, a PC that is off)
+// at once instead of it being found out from a stale agent message. A key check is one tiny request to the gateway and uses no Claude tokens. ──
+const STARTED_AT = new Date().toISOString();
+/** What a failed key check means. */
+export function keyState(err) {
+  const m = String(err && err.message || err);
+  if (/gateway 401/.test(m)) return 'rejected';
+  return 'error';
+}
+async function healthCheck() {
+  const cfoKey = keyFor('cfo');
+  if (!cfoKey) return;
+  try {
+    const t = await gateway(cfoKey, { op: 'team' });
+    const slugs = (Array.isArray(t?.team) ? t.team : []).map((x) => String(x.slug)).filter((s) => /^[a-z][a-z0-9_]{1,30}$/.test(s));
+    const keys = {};
+    for (const slug of slugs) {
+      const key = keyFor(slug);
+      if (!key) { keys[slug] = 'missing'; continue; }
+      try { await gateway(key, { op: 'whoami' }); keys[slug] = 'ok'; } catch (e) { keys[slug] = keyState(e); }
+    }
+    let commit = '';
+    try { commit = gitOut(['rev-parse', '--short', 'HEAD'], 15000); } catch { /* not a git checkout */ }
+    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys });
+    const bad = Object.entries(keys).filter(([, v]) => v !== 'ok').map(([k, v]) => `${k}: ${v}`);
+    if (bad.length) log(`health: ${bad.join(', ')} (see Crew HQ > Settings)`);
+  } catch (e) { log(`could not report the health: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
+}
+
 async function tick() {
   const cfoKey = keyFor('cfo');
   if (!cfoKey) { log('KEY_CFO is missing in crew-daemon.env: nothing can be collected'); return; }
@@ -639,6 +669,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   setTimeout(() => { void inboxSweep(); }, 60_000);
   setInterval(() => { void tick(); }, POLL_MS);
   reloadKeys();
+  setTimeout(() => { void healthCheck(); }, 15_000);
+  setInterval(() => { void healthCheck(); }, 5 * 60_000);
   setInterval(reloadKeys, 20_000);
   setInterval(() => { void syncAccounts(); }, 30_000);
   setInterval(() => { void autoUpdate(); }, AUTO_UPDATE_MS);

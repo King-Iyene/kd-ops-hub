@@ -3,6 +3,7 @@ import { useCrewPrivate } from '../useCrew';
 import { CliqHub } from '../components/CliqHub';
 import { DaemonKeys } from '../components/DaemonKeys';
 import { OfficeViewers } from '../components/OfficeViewers';
+import { DaemonHealthCard } from './DaemonHealth';
 import { DaemonSetupGuide } from './DaemonSetupGuide';
 import { actionLabel } from './logic';
 import { usePausedIds } from './pause';
@@ -39,6 +40,7 @@ function StandingPermissions({ data }: { data: HqData }) {
 export function SettingsView({ data }: { data: HqData }) {
   return (
     <div className="hq-stack">
+      <DaemonHealthCard />
       <DaemonSetupGuide />
       <div className="grid gap-[var(--hq-gap)] xl:grid-cols-2">
       <div className="hq-stack min-w-0"><div className="hq-embed"><CliqHub /></div><div className="hq-embed"><OfficeViewers /></div></div>

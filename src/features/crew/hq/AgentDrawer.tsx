@@ -40,6 +40,7 @@ function Overview({ agent }: { agent: CrewAgent }) {
   const { toast } = useToast();
   const issue = useIssueToken();
   const revoke = useRevokeTokens();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const p = priv.data?.find((x) => x.agent_id === agent.id);
   const a = access.data?.find((x) => x.agent_id === agent.id);
@@ -79,10 +80,12 @@ function Overview({ agent }: { agent: CrewAgent }) {
       ) : null}
       <section className="rounded-xl border border-dashed border-border p-3">
         <p className="flex items-center gap-1.5 text-xs font-semibold"><KeyRound className="h-3.5 w-3.5" aria-hidden />Access token for this agent&apos;s routine</p>
-        <p className="mt-1 text-xs text-muted-foreground">Lets the agent&apos;s scheduled session reach the gateway: read what it may read, put proposals in your queue. Shown once.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Lets the agent&apos;s scheduled session reach the gateway: read what it may read, put proposals in your queue. Shown once. <b>The agents on your PC do not need this</b>: they use the keys from Settings &rarr; Download keys for the PC. Cancelling all tokens also switches those off.</p>
         <div className="mt-2 flex flex-wrap gap-2">
+          {confirmCancel ? <p role="alert" className="w-full rounded-md bg-[hsl(var(--hq-risk)/0.12)] px-2 py-1 text-xs font-semibold text-[hsl(var(--hq-risk))]">This cancels EVERY key of {agent.name.split(' ')[0]}, including the one your PC uses to run them. They stop working on the PC until you press Download keys for the PC in Settings. Cancel them all?</p> : null}
           <Btn tone="soft" disabled={issue.isPending} onClick={() => issue.mutate({ slug: agent.slug, label: 'routine' }, { onSuccess: (t) => setToken(t), onError: (e) => toast({ title: 'No token', description: e.message, variant: 'destructive' }) })}>Make a token</Btn>
-          <Btn disabled={revoke.isPending} onClick={() => revoke.mutate(agent.slug, { onSuccess: (n) => { setToken(null); toast({ title: n > 0 ? `Cancelled ${n} token${n === 1 ? '' : 's'}` : 'No active tokens' }); }, onError: (e) => toast({ title: 'Not cancelled', description: e.message, variant: 'destructive' }) })}>Cancel all tokens</Btn>
+          <Btn disabled={revoke.isPending} onClick={() => { if (!confirmCancel) { setConfirmCancel(true); return; } setConfirmCancel(false); revoke.mutate(agent.slug, { onSuccess: (n) => { setToken(null); toast({ title: n > 0 ? `Cancelled ${n} token${n === 1 ? '' : 's'}` : 'No active tokens' }); }, onError: (e) => toast({ title: 'Not cancelled', description: e.message, variant: 'destructive' }) }); }}>{confirmCancel ? 'Yes, cancel them all' : 'Cancel all tokens'}</Btn>
+          {confirmCancel ? <Btn tone="ghost" onClick={() => setConfirmCancel(false)}>No, keep them</Btn> : null}
         </div>
         {token ? <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted p-2"><code className="min-w-0 flex-1 break-all text-xs">{token}</code><Btn onClick={() => void copy(token)} aria-label="Copy token"><Copy className="h-4 w-4" /></Btn></div> : null}
       </section>
