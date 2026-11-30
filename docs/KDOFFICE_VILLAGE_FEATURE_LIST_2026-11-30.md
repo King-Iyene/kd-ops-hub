@@ -360,11 +360,11 @@
 
 ## Top 5 I'm proudest of
 
-1. **Approve-before-anything-changes** — the crew does all the thinking and proposing, but nothing touches real data/money/code without my one-click yes. Safe by design, not by hope.
-2. **Agents walk to me with red "Needs you" flags** — I can read the whole state of play by glancing at the office, no dashboard needed, and it costs zero tokens.
-3. **One Chief of Staff who co-ordinates the rest** — I talk to one "person," who runs a real org chart behind the scenes, holds meetings, and reports on a cadence.
-4. **Two uptime stories** — dashboard always on in the cloud, agents only run when my PC (the daemon) is on. I keep control of spend and still see everything anytime.
-5. **Sandboxed engineer that turns approved tasks into pull requests** — real code changes, fully reviewable, with no way for it to ship itself.
+1. **Agents run their own meetings** — I call a meeting, pick who attends and who chairs; the agents then debate it themselves over a few rounds, and the chair writes real minutes (decisions, what needs me, action items that become follow-ups). I get one reasoned, multi-department answer instead of eight separate replies — and the meeting itself changes nothing until I approve.
+2. **A whole AI org run through one Chief of Staff** — I talk to a single agent; behind it is a real org chart (heads of finance, ops, marketing, engineering, etc.) that hands work off to each other, escalates, reports on a daily/weekly cadence, and even manages its own hire/fire on logged evidence. It behaves like a small company, not a pile of bots.
+3. **Agents physically walk to my avatar with a red "Needs you" flag** — in the 2.5D office I can read the entire state of the business at a glance: who's working, who's talking to whom, and what's waiting on me pops up as a red bubble over my character. It costs zero tokens (it's just animation reading their status).
+4. **A sandboxed "engineer" agent that ships real pull requests** — I approve a coding task and a locked-down session does it in an isolated copy of the repo, runs the tests, and opens a pull request for me to review. It physically *cannot* push to the main branch, force-push, merge, or read secret files. Real code changes, zero chance of it shipping itself.
+5. **Nothing changes without my approval — and I can replay the whole path** — agents can only read, talk and *propose*; I approve one decision at a time with a before/after preview, and for any request I can see the full hop-by-hop trail (who asked whom, who picked it up, who's sitting on it, with timestamps). Safe by construction, and fully auditable.
 
 ---
 
