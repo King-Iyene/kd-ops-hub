@@ -342,13 +342,6 @@
 - **Size to copy:** Medium.
 - **Depends on:** A Claude subscription + Claude Code installed on the PC.
 
-### A dedicated account for the village
-- **What it does:** The whole thing runs on a Claude account set aside for the village, separate from general team use, with the needed connectors attached to it.
-- **Why it's useful:** Keeps the village's usage and connections clean and separate.
-- **How it's built:** Account setup + connectors.
-- **Size to copy:** Small.
-- **Depends on:** A spare account.
-
 ### Optional cloud runner (so agents can run without my PC)
 - **What it does:** A cloud path can run the crew even when my PC is off, firing a scheduled routine. It shares the same work queue as the PC daemon, so they never double-run. *(Optional — off unless its secrets are set.)*
 - **Why it's useful:** A fallback for always-on behaviour without leaving a PC on.
