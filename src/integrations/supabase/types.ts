@@ -5926,6 +5926,7 @@ export type Database = {
           allowed_read_bases: string[]
           allowed_sources: string[]
           allowed_write_bases: string[]
+          effort: string | null
           instructions: string
           max_pending: number
           max_runs_per_day: number | null
@@ -5942,6 +5943,7 @@ export type Database = {
           allowed_read_bases?: string[]
           allowed_sources?: string[]
           allowed_write_bases?: string[]
+          effort?: string | null
           instructions?: string
           max_pending?: number
           max_runs_per_day?: number | null
@@ -5958,6 +5960,7 @@ export type Database = {
           allowed_read_bases?: string[]
           allowed_sources?: string[]
           allowed_write_bases?: string[]
+          effort?: string | null
           instructions?: string
           max_pending?: number
           max_runs_per_day?: number | null
@@ -29975,6 +29978,7 @@ export type Database = {
           allowed_read_bases: string[]
           allowed_sources: string[]
           allowed_write_bases: string[]
+          effort: string | null
           instructions: string
           max_pending: number
           max_runs_per_day: number | null
@@ -30541,6 +30545,10 @@ export type Database = {
         Returns: undefined
       }
       crew_say: { Args: { p_agent: string; p_body: string }; Returns: string }
+      crew_set_agent_model: {
+        Args: { p_agent: string; p_effort?: string; p_model: string }
+        Returns: undefined
+      }
       crew_set_cliq_connection: {
         Args: { p_connection: string }
         Returns: undefined
