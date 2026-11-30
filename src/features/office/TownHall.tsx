@@ -66,7 +66,7 @@ export function TownHallDialog({ open, onClose, canSpeak, live, mine, speaker, t
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Radio className="h-5 w-5 text-red-500" />Town hall</DialogTitle></DialogHeader>
         {live && mine ? (
           <div className="space-y-3">
-            <p className="rounded-xl bg-red-500/10 p-3 text-sm"><b>You are live.</b> Everyone in the office can hear you, wherever they are. {audience > 0 ? `${audience} ${audience === 1 ? 'person is' : 'people are'} in the office; ${Math.min(heardBy, audience)} connected to your voice so far.` : 'Nobody else is here right now.'} People in a private meeting room are not interrupted. Anyone can mute you for themselves.</p>
+            <p className="rounded-xl bg-red-500/10 p-3 text-sm"><b>You are live.</b> Everyone in the office can hear you, wherever they are. {audience > 0 ? `${audience} ${audience === 1 ? 'person is' : 'people are'} in the office; ${Math.min(heardBy, audience)} connected to your voice so far.` : 'Nobody else is here right now.'} This reaches everybody, including people in meeting rooms. Anyone can mute it for themselves.</p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={onToggleMic}>{micOn ? <><Mic className="mr-1.5 h-4 w-4" />Mute my mic</> : <><MicOff className="mr-1.5 h-4 w-4" />Unmute my mic</>}</Button>
               <Button variant="destructive" className="flex-1" onClick={() => { onEnd(); onClose(); }}>End town hall</Button>

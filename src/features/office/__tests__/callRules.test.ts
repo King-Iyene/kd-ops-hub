@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUCK, FAR, NEAR, isInitiator, parseSignal, townHallAudible, volumeFor, wantsConnection, type Spot } from '../calls/rules';
+import { DUCK, FAR, NEAR, isInitiator, parseSignal, sendsNothingTo, townHallAudible, volumeFor, wantsConnection, type Spot } from '../calls/rules';
 import { wallBetween } from '../world/world';
 
 const at = (x: number, y: number, room: string | null = null): Spot => ({ x, y, room });
@@ -75,9 +75,21 @@ describe('town hall: one person speaks to the whole office', () => {
     expect(wantsConnection(speaker, muted, false)).toBe(false);
     expect(wantsConnection(muted, speaker, false)).toBe(false);
   });
-  it('does not break into a private meeting room, but does reach the speaker\'s own room', () => {
-    expect(wantsConnection(speaker, { x: 55, y: 15, room: 'meeting-1' }, false)).toBe(false);
+  it('reaches people inside a private meeting room too: it is an announcement for everybody', () => {
+    const inMeeting: Spot = { x: 55, y: 15, room: 'meeting-1' };
+    expect(wantsConnection(speaker, inMeeting, false)).toBe(true);
+    expect(wantsConnection(inMeeting, speaker, false)).toBe(true);
+    expect(volumeFor(inMeeting, speaker)).toBe(1);
     expect(wantsConnection(speaker, { x: 40, y: 40, room: 'auditorium' }, false)).toBe(true);
+  });
+  it('a meeting room does not leak to the speaker: the audience sends nothing while somebody speaks to the office', () => {
+    const inMeeting: Spot = { x: 55, y: 15, room: 'meeting-1' };
+    const far: Spot = { x: 5, y: 60, room: null };
+    expect(sendsNothingTo(inMeeting, speaker)).toBe(true);
+    expect(sendsNothingTo(far, speaker)).toBe(true);
+    expect(sendsNothingTo(speaker, far)).toBe(false); // the speaker's voice does go out
+    expect(sendsNothingTo(far, { x: 1, y: 1, room: null })).toBe(false); // nobody speaking: normal
+    expect(sendsNothingTo(speaker, { ...far, live: true })).toBe(false); // two speakers: normal rules
   });
   it('the audience hears the speaker at full volume wherever they stand, and the speaker hears nobody (no echo)', () => {
     const far: Spot = { x: 5, y: 60, room: null };
@@ -138,10 +150,10 @@ describe('town hall: the announcement is clear, the chatter steps back', () => {
   const speaker: Spot = { x: 50, y: 33, room: 'auditorium', live: true };
   const me: Spot = { x: 5, y: 60, room: null };
   const neighbour: Spot = { x: 6, y: 60, room: null };
-  it('is audible to somebody far away in the open, not to somebody who muted it, not inside a private meeting room', () => {
+  it('is audible to somebody far away, even in a meeting room, but not to somebody who muted it', () => {
     expect(townHallAudible(me, [speaker, neighbour])).toBe(true);
     expect(townHallAudible({ ...me, townMuted: true }, [speaker])).toBe(false);
-    expect(townHallAudible({ ...me, room: 'r9' }, [speaker])).toBe(false);
+    expect(townHallAudible({ ...me, room: 'r9' }, [speaker])).toBe(true); // even from a private meeting room
     expect(townHallAudible(me, [neighbour])).toBe(false);
   });
   it('the speaker never needs it (they hear nobody)', () => {

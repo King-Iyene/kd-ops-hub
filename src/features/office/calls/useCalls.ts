@@ -4,7 +4,7 @@ import type { Who } from '../useOffice';
 import type { AvatarStyle } from '../world/types';
 import { defaultAvatar } from '../world/render';
 import { perf } from '../world/perfStats';
-import { FAR, isInitiator, parseSignal, townHallAudible, volumeFor, wantsConnection, type RtcSignal, type Spot } from './rules';
+import { FAR, isInitiator, parseSignal, sendsNothingTo, townHallAudible, volumeFor, wantsConnection, type RtcSignal, type Spot } from './rules';
 import { screenVisible, type ShareInfo, type ShareSurface } from './shareState';
 
 /**
@@ -47,6 +47,9 @@ interface Conn {
   stream: MediaStream;
   audio: HTMLAudioElement;
   videoSender: RTCRtpSender | null;
+  /** my voice on this connection, and whether I am sending nothing on it right now (the other side is speaking to the whole office) */
+  voiceSender: RTCRtpSender | null;
+  muteUp: boolean;
   /** their shared screen arrives in its own stream; `primary` is the id of their microphone/camera stream */
   primary: string | null;
   screen: MediaStream;
@@ -287,6 +290,13 @@ export function useCalls(opts: Opts) {
     return moved;
   };
 
+  /** Send (or stop sending) my voice, camera and screen on one connection. Used while the other side speaks to the whole office. */
+  const applyUpstream = (c: Conn) => {
+    const l = local.current;
+    const pairs: [RTCRtpSender | null, MediaStreamTrack | null][] = [[c.voiceSender, l.audio], [c.videoSender, l.video], [c.screenSender, l.screen?.track ?? null], [c.screenAudioSender, l.screen?.audio ?? null]];
+    for (const [sender, track] of pairs) if (sender) void sender.replaceTrack(c.muteUp ? null : track).catch(() => undefined);
+  };
+
   const create = useCallback((id: string): Conn => {
     const me = o.current.meId as string;
     const pc = new RTCPeerConnection(iceConfig());
@@ -296,7 +306,7 @@ export function useCalls(opts: Opts) {
     audio.srcObject = stream;
     if (pickRef.current.speaker) void (audio as unknown as { setSinkId?: (id: string) => Promise<void> }).setSinkId?.(pickRef.current.speaker).catch(() => undefined);
     window.setTimeout(bump, 4200); // an unnamed connection is called "Joining…" for a few seconds, then asks for a refresh
-    const c: Conn = { pc, polite: !isInitiator(me, id), making: false, ignore: false, stream, audio, videoSender: null, primary: null, screen: new MediaStream(), screenSender: null, screenAudioSender: null, screenAudio: null, pending: [], sids: new Map(), mutedSince: new Map(), sawShare: false, hooked: new Set(), born: Date.now(), connectedAt: 0, peerName: '', peerUid: '', quality: 'good', lastIn: null };
+    const c: Conn = { pc, polite: !isInitiator(me, id), making: false, ignore: false, stream, audio, videoSender: null, voiceSender: null, muteUp: false, primary: null, screen: new MediaStream(), screenSender: null, screenAudioSender: null, screenAudio: null, pending: [], sids: new Map(), mutedSince: new Map(), sawShare: false, hooked: new Set(), born: Date.now(), connectedAt: 0, peerName: '', peerUid: '', quality: 'good', lastIn: null };
     conns.current.set(id, c);
 
     pc.onicecandidate = (e) => {
@@ -366,8 +376,8 @@ export function useCalls(opts: Opts) {
     };
 
     const l = local.current;
-    if (l.stream && l.audio) pc.addTrack(l.audio, l.stream);
-    else pc.addTransceiver('audio', { direction: 'recvonly' }); // listening only: still receive their voice
+    if (l.stream && l.audio) c.voiceSender = pc.addTrack(l.audio, l.stream);
+    else c.voiceSender = pc.addTransceiver('audio', { direction: 'recvonly' }).sender; // listening only: still receive their voice
     if (l.stream && l.video) { c.videoSender = pc.addTrack(l.video, l.stream); void capVideo(c.videoSender); }
     if (l.screen) {
       c.screenSender = pc.addTrack(l.screen.track, l.screen.stream); void capScreen(c.screenSender);
@@ -397,6 +407,8 @@ export function useCalls(opts: Opts) {
     if (!c) {
       if (s.k !== 'sdp') return;
       c = create(s.f);
+      // they are speaking to the whole office: send nothing back from the very first moment
+      if (sendsNothingTo(o.current.self(), other)) { c.muteUp = true; applyUpstream(c); }
     }
     if (s.n) c.peerName = s.n;
     if (s.u) c.peerUid = s.u;
@@ -449,6 +461,8 @@ export function useCalls(opts: Opts) {
         if (want && !c && isInitiator(meId, id) && Date.now() >= (notBefore.current.get(id) ?? 0)) create(id);
         else if (!want && c) close(id);
         const cur = conns.current.get(id);
+        // somebody is speaking to the whole office and I am in the audience: nothing of mine goes to them (no voice, no meeting audio, no camera)
+        if (cur && cur.muteUp !== sendsNothingTo(mine, other)) { cur.muteUp = !cur.muteUp; applyUpstream(cur); }
         if (cur && cur.pc.connectionState !== 'connected' && Date.now() - cur.born > (o.current.watchdogMs ?? 12_000)) { resetConn(id); continue; } // stuck: start again
         if (cur && cur.connectedAt && Date.now() - cur.connectedAt > 10_000) resets.current.delete(id); // healthy for a while: forget past trouble
         if (cur) {
@@ -558,7 +572,7 @@ export function useCalls(opts: Opts) {
         if (!track) return false;
         l.stream.addTrack(track);
         l.audio = track;
-        for (const c of conns.current.values()) c.pc.addTrack(track, l.stream);
+        for (const c of conns.current.values()) { c.voiceSender = c.pc.addTrack(track, l.stream); if (c.muteUp) applyUpstream(c); }
         setMicOn(true);
         setError(null);
         return true;
@@ -596,7 +610,7 @@ export function useCalls(opts: Opts) {
       if (!track || !l.stream) return;
       l.stream.addTrack(track);
       l.video = track;
-      for (const c of conns.current.values()) { c.videoSender = c.pc.addTrack(track, l.stream); void capVideo(c.videoSender); }
+      for (const c of conns.current.values()) { c.videoSender = c.pc.addTrack(track, l.stream); void capVideo(c.videoSender); if (c.muteUp) applyUpstream(c); }
       setCamOn(true);
       setSelfCam(new MediaStream([track]));
       try { localStorage.setItem('kd:office:cam', '1'); } catch { /* fine */ }
@@ -730,6 +744,7 @@ export function useCalls(opts: Opts) {
       for (const c of conns.current.values()) {
         c.screenSender = c.pc.addTrack(track, stream); void capScreen(c.screenSender);
         if (audioTrack) c.screenAudioSender = c.pc.addTrack(audioTrack, stream);
+        if (c.muteUp) applyUpstream(c);
       }
       setSharing(true);
       setShareInfo(info);

@@ -3,6 +3,8 @@
 //  - Out in the open (open floor, lounge, personal office): you hear people within NEAR steps, quieter the further away.
 //  - Inside a meeting room: you hear everybody in that same room at any distance, and nobody outside it.
 //    People outside cannot hear you either.
+//  - A town hall (someone speaking to the whole office) reaches everybody, in the open or in a meeting room. The speaker hears nobody
+//    and receives nothing from the audience.
 
 /** Start talking to someone closer than this many tiles. */
 export const NEAR = 5;
@@ -26,9 +28,20 @@ function townHall(a: Spot, b: Spot): { speaker: Spot; listener: Spot } | null {
   return a.live ? { speaker: a, listener: b } : { speaker: b, listener: a };
 }
 
-/** Can this listener hear the town hall? Not if they switched it off, and not from inside a private room (unless it is the speaker's own room). */
-export function hearsTownHall(listener: Spot, speaker: Spot): boolean {
-  return !listener.townMuted && (!listener.room || listener.room === speaker.room);
+/**
+ * Can this listener hear the town hall? Yes, wherever they are: it is an announcement channel for everybody in the office, the
+ * same as a Gather announcement, so a meeting room does not keep it out. Only somebody who switched it off for themselves does not.
+ */
+export function hearsTownHall(listener: Spot, _speaker: Spot): boolean {
+  return !listener.townMuted;
+}
+
+/**
+ * Should I send NOTHING (voice, camera, screen) to this person? While they speak to the whole office and I am only listening,
+ * what I say or show is never for them: the speaker hears nobody, and a private meeting must not leak to their computer.
+ */
+export function sendsNothingTo(me: Spot, other: Spot): boolean {
+  return !!other.live && !me.live;
 }
 
 export function distance(a: Spot, b: Spot): number {
