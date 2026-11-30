@@ -21,7 +21,7 @@ export function useCrewAgents() {
 }
 
 export function useCrewPrivate() {
-  return useSupabaseQuery<CrewAgentPrivate[]>(k.priv(), () => cdb.from('crew_agent_private').select('agent_id, persona, instructions, notes, model, effort, advisor_model, allowed_actions, max_pending, max_runs_per_day') as never, { staleTime: 60_000 });
+  return useSupabaseQuery<CrewAgentPrivate[]>(k.priv(), () => cdb.from('crew_agent_private').select('agent_id, persona, instructions, notes, model, effort, claude_account, advisor_model, allowed_actions, max_pending, max_runs_per_day') as never, { staleTime: 60_000 });
 }
 
 const GROUPS: Record<string, ProposalStatus[]> = {
@@ -117,6 +117,30 @@ export function useSetAgentModel() {
   const refresh = useRefresh();
   return useSupabaseMutation<null, { agentId: string; model: string; effort: string }>(
     (v) => cdb.rpc('crew_set_agent_model', { p_agent: v.agentId, p_model: v.model, p_effort: v.effort || null }) as never, { onSuccess: refresh });
+}
+
+export interface ClaudeAccount { id: string; name: string; profile: string }
+export interface ClaudeAccountsStatus { active: string | null; accounts: ClaudeAccount[] }
+
+export function useClaudeAccounts() {
+  return useSupabaseQuery<ClaudeAccountsStatus>([...KEY, 'claude-accounts'], () => cdb.rpc('crew_claude_accounts_status') as never, { staleTime: 15_000, retry: 1 });
+}
+export function useAddClaudeAccount() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<string, { name: string; profile: string }>((v) => cdb.rpc('crew_add_claude_account', { p_name: v.name, p_profile: v.profile }) as never, { onSuccess: refresh });
+}
+export function useRemoveClaudeAccount() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, string>((id) => cdb.rpc('crew_remove_claude_account', { p_id: id }) as never, { onSuccess: refresh });
+}
+/** null = the PC's normal login */
+export function useUseClaudeAccount() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, string | null>((id) => cdb.rpc('crew_use_claude_account', { p_id: id }) as never, { onSuccess: refresh });
+}
+export function useSetAgentClaudeAccount() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, { agentId: string; accountId: string | null }>((v) => cdb.rpc('crew_set_agent_claude_account', { p_agent: v.agentId, p_id: v.accountId }) as never, { onSuccess: refresh });
 }
 
 export function useSetKnowledge() {

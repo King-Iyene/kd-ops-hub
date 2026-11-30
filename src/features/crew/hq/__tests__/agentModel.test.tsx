@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ mutate: vi.fn(), pending: false }));
-vi.mock('../../useCrew', () => ({ useSetAgentModel: () => ({ mutate: mocks.mutate, isPending: mocks.pending }) }));
+vi.mock('../../useCrew', () => ({
+  useSetAgentModel: () => ({ mutate: mocks.mutate, isPending: mocks.pending }),
+  useClaudeAccounts: () => ({ data: { active: null, accounts: [] } }),
+  useSetAgentClaudeAccount: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { AgentModelBox } from '../AgentModel';

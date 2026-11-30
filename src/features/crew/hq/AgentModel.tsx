@@ -3,7 +3,7 @@
 // owner presses Save, and only when something changed.
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { useSetAgentModel } from '../useCrew';
+import { useClaudeAccounts, useSetAgentClaudeAccount, useSetAgentModel } from '../useCrew';
 import { Btn, Eyebrow } from './ui';
 
 const MODEL_CHOICES: { id: string; label: string }[] = [
@@ -16,7 +16,9 @@ const EFFORT_CHOICES: { id: string; label: string }[] = [
   { id: '', label: 'Not set (default)' }, { id: 'low', label: 'Low' }, { id: 'medium', label: 'Standard (medium)' }, { id: 'high', label: 'High' },
 ];
 
-export function AgentModelBox({ agentId, name, model, effort, advisor }: { agentId: string; name: string; model: string; effort: string | null; advisor: string | null }) {
+export function AgentModelBox({ agentId, name, model, effort, advisor, account = null }: { agentId: string; name: string; model: string; effort: string | null; advisor: string | null; account?: string | null }) {
+  const accounts = useClaudeAccounts();
+  const setAccount = useSetAgentClaudeAccount();
   const [m, setM] = useState(model);
   const [e, setE] = useState(effort ?? '');
   const save = useSetAgentModel();
@@ -36,6 +38,15 @@ export function AgentModelBox({ agentId, name, model, effort, advisor }: { agent
           {EFFORT_CHOICES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
       </label>
+      {(accounts.data?.accounts.length ?? 0) > 0 ? (
+        <label className="mt-1.5 block text-xs text-muted-foreground">Claude account
+          <select aria-label={`Claude account for ${name}`} className="mt-0.5 block w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={account ?? ''}
+            onChange={(ev) => setAccount.mutate({ agentId, accountId: ev.target.value || null }, { onError: (err) => toast({ title: 'Not saved', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }) })}>
+            <option value="">Follow the account in use</option>
+            {accounts.data?.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+      ) : null}
       {advisor ? <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">advisor {advisor}</p> : null}
       <div className="mt-2 flex items-center gap-2">
         <Btn tone="soft" disabled={!changed || save.isPending} onClick={() => save.mutate({ agentId, model: m, effort: e }, {

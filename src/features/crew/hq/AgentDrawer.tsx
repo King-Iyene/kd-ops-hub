@@ -57,7 +57,7 @@ function Overview({ agent }: { agent: CrewAgent }) {
       </section>
       {p ? (
         <section className="grid grid-cols-2 gap-2 text-sm">
-          <AgentModelBox agentId={agent.id} name={agent.name} model={p.model} effort={p.effort ?? null} advisor={p.advisor_model} />
+          <AgentModelBox agentId={agent.id} name={agent.name} model={p.model} effort={p.effort ?? null} advisor={p.advisor_model} account={p.claude_account ?? null} />
           <AgentLimitBox agentId={agent.id} privateMax={p.max_runs_per_day} maxPending={p.max_pending} />
         </section>
       ) : null}

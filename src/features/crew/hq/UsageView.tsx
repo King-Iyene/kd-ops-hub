@@ -8,6 +8,7 @@ import { useUsage } from './queries';
 import { agentChip, addDays, dailySeries, dayKey, fmtChange, fmtCost, fmtTokens, hasCost, LONG_DAY, perAgent, periodTotals, SHORT_DAY, weekStart, weeklySeries, type Totals, type UsageRow } from './usage';
 import { Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, LoadingRows } from './ui';
 import { LimitsCard } from './LimitsCard';
+import { ClaudeAccountsCard } from './ClaudeAccounts';
 import type { HqData } from './useHq';
 
 const today = () => dayKey(new Date());
@@ -191,5 +192,5 @@ function UsageBody({ data }: { data: HqData }) {
 
 /** The Usage screen: the daily limit first (it is what the owner acts on), then what was used. */
 export function UsageView({ data }: { data: HqData }) {
-  return <div className="space-y-5"><LimitsCard data={data} /><UsageBody data={data} /></div>;
+  return <div className="space-y-5"><ClaudeAccountsCard /><LimitsCard data={data} /><UsageBody data={data} /></div>;
 }

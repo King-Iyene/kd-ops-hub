@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { promptFor, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -77,5 +77,18 @@ describe('Arthur reads SubSync too, read-only', () => {
     expect(a).toMatch(/SubSync at .*subsync-readonly/);
     expect(a).toContain('read-only');
     expect(promptFor({ name: 'Henry Ashford', slug: 'ops_head', role: 'ops_head', reason: 'x', depth: 0 })).not.toContain('SubSync at');
+  });
+});
+
+describe('Claude accounts on the PC', () => {
+  const has = (...files) => (f) => files.some((n) => f.replace(/\\/g, '/').endsWith(n));
+  it('uses the account folder only for a valid key that is signed in', () => {
+    expect(accountConfigDir('second', 'C:/accounts', has('second/.credentials.json'))).toBe('C:/accounts/second');
+    expect(accountConfigDir('second', 'C:/accounts', has('main/.credentials.json'))).toBeNull();
+  });
+  it('falls back to the normal login for no key, and refuses a key that could escape the folder', () => {
+    expect(accountConfigDir(null, 'C:/accounts', () => true)).toBeNull();
+    expect(accountConfigDir('../evil', 'C:/accounts', () => true)).toBeNull();
+    expect(accountConfigDir('A B', 'C:/accounts', () => true)).toBeNull();
   });
 });
