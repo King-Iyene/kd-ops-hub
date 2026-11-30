@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, tierFor } from './crew-daemon.mjs';
+import { branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -54,5 +54,18 @@ describe('model tier by role (the KDOffice charter)', () => {
   });
   it('keeps a sweep at the team effort even for Hale on the dashboard\'s model', () => {
     expect(tierFor({ slug: 'cfo', role: 'sweep', model: 'claude-sonnet-5-5', effort: 'high' })).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+  });
+});
+
+describe('the inbox sweep rhythm', () => {
+  const day = (h) => new Date(2026, 10, 30, h, 0, 0);
+  it('runs once a day by default: not again the same day, yes the next morning', () => {
+    expect(sweepDue(day(8).getTime(), day(15), 24 * 3600_000)).toBe(false);
+    expect(sweepDue(day(8).getTime(), new Date(2026, 11, 1, 7, 5), 24 * 3600_000)).toBe(true);
+    expect(sweepDue(0, day(8), 24 * 3600_000)).toBe(true);
+  });
+  it('still supports an hourly rhythm when asked for', () => {
+    expect(sweepDue(day(8).getTime(), day(10), 3 * 3600_000)).toBe(false);
+    expect(sweepDue(day(8).getTime(), day(11), 3 * 3600_000)).toBe(true);
   });
 });

@@ -478,12 +478,14 @@ async function executeApproved() {
 
 // Every few hours (daytime only) the CFO reads the owner's new company mail and tells him only what matters. Read-only: the gate refuses sending, replying, deleting or moving.
 const SWEEP_FILE = join(HERE, 'sweep-state.json');
-const SWEEP_EVERY_MS = Math.max(1, Number(cfg.SWEEP_HOURS || 3)) * 3600_000;
+// once a day by default (the first check after 7:00); SWEEP_HOURS=3 brings back the old every-3-hours rhythm
+const SWEEP_EVERY_MS = Math.max(1, Number(cfg.SWEEP_HOURS || 24)) * 3600_000;
+export const sweepDue = (last, now = new Date(), everyMs = SWEEP_EVERY_MS) => (everyMs >= 24 * 3600_000 ? new Date(last).toDateString() !== now.toDateString() : now.getTime() - last >= everyMs);
 const lastSweep = () => { try { return Number(JSON.parse(readFileSync(SWEEP_FILE, 'utf8')).at) || 0; } catch { return 0; } };
 async function inboxSweep() {
   const hour = new Date().getHours();
   if (hour < 7 || hour >= 22) return;
-  if (Date.now() - lastSweep() < SWEEP_EVERY_MS) return;
+  if (!sweepDue(lastSweep())) return;
   if (active.has('cfo') || running >= MAX_PARALLEL) return;
   const since = new Date(lastSweep() || Date.now() - 24 * 3600_000).toISOString();
   try { writeFileSync(SWEEP_FILE, JSON.stringify({ at: Date.now() })); } catch { /* it will simply run again next time */ }
