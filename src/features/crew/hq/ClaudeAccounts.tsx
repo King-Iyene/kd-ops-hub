@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useAddClaudeAccount, useClaudeAccounts, useRemoveClaudeAccount, useRequestClaudeLogin, useUseClaudeAccount, type ClaudeAccount } from '../useCrew';
+import { ago } from '../helpers';
 import { Btn, Chip, Eyebrow } from './ui';
 
 export const accountKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^[^a-z]+/, '').slice(0, 24);
@@ -38,6 +39,14 @@ export function ClaudeAccountsCard() {
       <p className="mt-1 text-sm">The agents run on the account chosen here, from the next task. Add an account, press <b>Sign in</b> (Claude&rsquo;s login opens on your PC: log in with your email), then <b>Use this</b>. No passwords or tokens are kept here.</p>
       {q.error ? <p role="alert" className="mt-2 text-xs text-destructive">Could not read the accounts.</p> : null}
       {activeAccount && !activeAccount.signed_in ? <p role="alert" className="mt-2 rounded-md bg-[hsl(var(--hq-risk)/0.12)] px-2 py-1 text-xs font-semibold text-[hsl(var(--hq-risk))]">{activeAccount.name} is chosen but is not signed in on the PC, so the agents are still on the PC&rsquo;s normal login. Press Sign in.</p> : null}
+      <label className="mt-3 block text-xs text-muted-foreground">Account the agents use
+        <select aria-label="Account the agents use" className="mt-0.5 block w-full max-w-xs rounded-md border bg-background px-2 py-1.5 text-sm font-semibold text-foreground" value={active ?? ''} disabled={use.isPending}
+          onChange={(ev) => { const id = ev.target.value || null; use.mutate(id, { onSuccess: () => toast({ title: id ? `The agents will use ${accounts.find((x) => x.id === id)?.name ?? 'that account'} from the next task` : 'The agents are back on the PC’s normal login' }), onError: fail }); }}>
+          <option value="">The PC’s normal login</option>
+          {accounts.map((a) => <option key={a.id} value={a.id} disabled={!a.signed_in && active !== a.id}>{a.name}{a.signed_in ? '' : ' (not signed in: press Sign in)'}</option>)}
+        </select>
+      </label>
+      <p className="mt-1 text-xs text-muted-foreground">If a login ever expires, the account shows Not signed in: press Sign in again and log in once more.</p>
       <ul className="mt-3 space-y-3">
         <li className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">The PC&rsquo;s normal login</span>
@@ -67,6 +76,14 @@ export function ClaudeAccountsCard() {
           </li>
         ))}
       </ul>
+      {(q.data?.recent?.length ?? 0) > 0 ? (
+        <div className="mt-3">
+          <Eyebrow>Last tasks and the account they ran on</Eyebrow>
+          <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+            {q.data?.recent?.map((r, i) => <li key={`${r.agent}-${r.at}-${i}`}><span className="font-semibold text-foreground">{r.agent.split(' ')[0]}</span> on {r.account ? (accounts.find((x) => x.profile === r.account)?.name ?? r.account) : 'the PC’s normal login'} · {ago(r.at)}</li>)}
+          </ul>
+        </div>
+      ) : null}
       {note ? <p role="status" className={note.ok ? 'mt-2 text-xs text-muted-foreground' : 'mt-2 text-xs font-semibold text-destructive'}>{note.text}</p> : null}
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-0 text-xs text-muted-foreground">New account name

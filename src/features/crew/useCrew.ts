@@ -120,7 +120,8 @@ export function useSetAgentModel() {
 }
 
 export interface ClaudeAccount { id: string; name: string; profile: string; email?: string | null; signed_in?: boolean; signed_in_as?: string | null; checked_at?: string | null; login_pending?: boolean }
-export interface ClaudeAccountsStatus { active: string | null; accounts: ClaudeAccount[] }
+export interface ClaudeRecentTask { agent: string; account: string | null; at: string }
+export interface ClaudeAccountsStatus { active: string | null; accounts: ClaudeAccount[]; recent?: ClaudeRecentTask[] }
 
 export function useClaudeAccounts() {
   return useSupabaseQuery<ClaudeAccountsStatus>([...KEY, 'claude-accounts'], () => cdb.rpc('crew_claude_accounts_status') as never,

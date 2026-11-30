@@ -22,10 +22,13 @@ BEGIN
   INSERT INTO public.crew_wake_queue (agent_id, reason, source) VALUES (ed, 'wake one', 'owner');
   t := (SELECT e FROM jsonb_array_elements(public.crew_claim_wakes(cfo, 3)) e WHERE e ->> 'slug' = 'controller' LIMIT 1);
   o := o || 'task_gets_account=' || ((t ->> 'account') = 'ndi-account') || '; ';
+  o := o || 'wake_records_account=' || ((SELECT account FROM public.crew_wake_queue WHERE agent_id = ed AND reason = 'wake one') = 'ndi-account') || '; ';
+  o := o || 'recent_shows_it=' || ((public.crew_claude_accounts_status() -> 'recent' -> 0 ->> 'account') = 'ndi-account') || '; ';
   -- signed out later: tasks fall back to the PC's normal login
   PERFORM public.crew_claude_sync(cfo, '[{"profile":"ndi-account","signed_in":false}]'::jsonb);
   INSERT INTO public.crew_wake_queue (agent_id, reason, source) VALUES (ed, 'wake two', 'owner');
   t := (SELECT e FROM jsonb_array_elements(public.crew_claim_wakes(cfo, 3)) e WHERE e ->> 'slug' = 'controller' LIMIT 1);
+  o := o || 'signed_out_records_null=' || ((SELECT account IS NULL FROM public.crew_wake_queue WHERE agent_id = ed AND reason = 'wake two')) || '; ';
   o := o || 'signed_out_falls_back=' || ((t -> 'account') = 'null'::jsonb) || '; ';
   -- only Hale's key may sync
   BEGIN PERFORM public.crew_claude_sync(ed, '[]'::jsonb); o := o || 'FAIL_other_key; '; EXCEPTION WHEN OTHERS THEN o := o || 'only_hale_syncs=' || (SQLERRM LIKE '%CFO key%') || '; '; END;

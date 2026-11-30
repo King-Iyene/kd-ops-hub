@@ -284,7 +284,7 @@ function runTaskInner(task) {
   const model = tier.model;
   running++;
   active.add(task.slug);
-  log(`start ${task.slug} (${task.source}) ${String(task.reason).slice(0, 80).replace(/\s+/g, ' ')}`);
+  log(`start ${task.slug} (${task.source}) [${tier.model}${tier.effort ? ', ' + tier.effort : ''}; ${task.account ? 'account ' + task.account : 'the PC login'}] ${String(task.reason).slice(0, 80).replace(/\s+/g, ' ')}`);
   return new Promise((resolve) => {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
     const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', ...effortArgs(tier), ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), ...roDirs.flatMap((d) => ['--add-dir', d]), '--settings', HOOKS_FILE], {

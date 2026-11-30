@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type Recent = { agent: string; account: string | null; at: string };
 type Acc = { id: string; name: string; profile: string; email?: string; signed_in?: boolean; signed_in_as?: string; checked_at?: string; login_pending?: boolean };
-const mocks = vi.hoisted(() => ({ data: { active: null as string | null, accounts: [] as Acc[] }, add: vi.fn(), use: vi.fn(), remove: vi.fn(), login: vi.fn() }));
+const mocks = vi.hoisted(() => ({ data: { active: null as string | null, accounts: [] as Acc[], recent: [] as Recent[] }, add: vi.fn(), use: vi.fn(), remove: vi.fn(), login: vi.fn() }));
 vi.mock('../../useCrew', () => ({
   useClaudeAccounts: () => ({ data: mocks.data, error: null }),
   useAddClaudeAccount: () => ({ mutate: mocks.add, isPending: false }),
@@ -17,7 +18,7 @@ import { ClaudeAccountsCard, accountKey } from '../ClaudeAccounts';
 const acc = (over: Partial<Acc> = {}): Acc => ({ id: 'a1', name: 'NDI Account', profile: 'ndi-account', email: 'ndi@example.org', signed_in: false, ...over });
 
 describe('the Claude accounts card', () => {
-  beforeEach(() => { mocks.add.mockReset(); mocks.use.mockReset(); mocks.remove.mockReset(); mocks.login.mockReset(); mocks.data = { active: null, accounts: [acc()] }; });
+  beforeEach(() => { mocks.add.mockReset(); mocks.use.mockReset(); mocks.remove.mockReset(); mocks.login.mockReset(); mocks.data = { active: null, accounts: [acc()], recent: [] }; });
 
   it('makes a safe key from a name', () => {
     expect(accountKey('My Second Account!')).toBe('my-second-account');
@@ -65,6 +66,26 @@ describe('the Claude accounts card', () => {
     expect(screen.getByText('Signed in as ndi@example.org')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Use NDI Account' }));
     expect(mocks.use.mock.calls[0][0]).toBe('a1');
+  });
+
+  it('has a dropdown to switch the account, and an account that is not signed in cannot be picked', () => {
+    mocks.data = { active: null, accounts: [acc({ signed_in: true }), acc({ id: 'a2', name: 'Second', profile: 'second', signed_in: false })], recent: [] };
+    render(<ClaudeAccountsCard />);
+    const sel = screen.getByLabelText('Account the agents use') as HTMLSelectElement;
+    const opts = Array.from(sel.options);
+    expect(opts.find((o) => o.value === 'a2')?.disabled).toBe(true);
+    expect(opts.find((o) => o.value === 'a1')?.disabled).toBe(false);
+    fireEvent.change(sel, { target: { value: 'a1' } });
+    expect(mocks.use.mock.calls[0][0]).toBe('a1');
+    fireEvent.change(sel, { target: { value: '' } });
+    expect(mocks.use.mock.calls[1][0]).toBeNull();
+  });
+
+  it('shows which account the last tasks ran on', () => {
+    mocks.data = { active: 'a1', accounts: [acc({ signed_in: true })], recent: [{ agent: 'Hale Stone', account: 'ndi-account', at: new Date().toISOString() }, { agent: 'Henry Ashford', account: null, at: new Date().toISOString() }] };
+    render(<ClaudeAccountsCard />);
+    expect(document.body.textContent).toContain('Hale on NDI Account');
+    expect(document.body.textContent).toContain('Henry on the PC’s normal login');
   });
 
   it('warns when the chosen account is not signed in (the agents are still on the normal login)', () => {
