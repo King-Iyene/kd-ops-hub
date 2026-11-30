@@ -22,6 +22,15 @@ when this PC is off or you are offline (the system only queues event tasks while
 
 **Model and effort per agent (the KDOffice charter).** Set on the dashboard: open an agent in KDOps (Crew), use the Model box (model and thinking effort) and press Save. The daemon is handed exactly that with each task, so what the screen shows is what runs. The charter's tiers are seeded: Hale and Arthur Sonnet with high effort, Charles, Charlotte, Amelia and Henry Sonnet with standard (medium) effort, Edmund and Margaret Haiku with no effort set. The settings in `crew-daemon.env` (`MODEL_CFO`, `MODEL_TEAM`, `MODEL_LIGHT`, `EFFORT_CFO`, `EFFORT_ARTHUR`, `EFFORT_TEAM`) are now only the fallback when a task does not carry them (an older database). A routine inbox sweep runs at the team effort even for Hale. After pulling this change, restart the daemon.
 
+## Claude accounts (switch the account the agents use)
+
+In KDOps open **Crew HQ > Usage > Claude accounts**. Add an account (a name, and the email you sign in with), press **Sign in**: within about 30 seconds this PC opens
+Claude's own login page for that account (it runs `claude auth login` with the account's own folder, `C:/Users/KING/crew-accounts/<key>`). Log in there with your email.
+The daemon then reports **Signed in** (it asks Claude Code with `claude auth status`), and only then can you press **Use this**: every agent runs on that account from the
+next task (or choose an account for one agent in its profile). **The PC's normal login** is the default, and your own Claude Code login is never touched. Nothing secret
+is stored in KDOps: an account is a name, an email, a folder key and a yes/no. The PC has to be on with the daemon running (restart it after updating). `ACCOUNTS_DIR`
+changes the folder. Manual alternative: `node crew-daemon.mjs --login <key>`.
+
 ## Arthur reads SubSync too (read-only)
 
 Besides `kd-ops-hub`, Arthur gets a read-only copy of SubSync (Read, Glob and Grep only). It is cloned straight from GitHub (`https://github.com/King-Iyene/subsync.git`, shallow) into `C:/Users/KING/crew-work/subsync-readonly` the first time he runs, and refreshed before each of his runs, so you do not need a local clone. This needs the PC's git to be signed in to GitHub (it is private). Settings (all optional): `SUBSYNC_REPO_URL`, `SUBSYNC_READONLY_DIR`. Changes to SubSync are proposals you approve; coding tasks that write a pull request are still `kd-ops-hub` only.
