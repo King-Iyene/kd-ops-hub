@@ -30424,6 +30424,7 @@ export type Database = {
       }
       crew_ops_followup_tick: { Args: { p_now?: string }; Returns: string }
       crew_owner_ping: { Args: never; Returns: undefined }
+      crew_periodic_scan: { Args: never; Returns: Json }
       crew_post_message: {
         Args: {
           p_agent: string
