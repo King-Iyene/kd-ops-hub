@@ -200,12 +200,12 @@
 - **Size to copy:** Medium.
 - **Depends on:** Scheduled jobs + a mail connector (read-only).
 
-### Trigger an agent routine from outside automation
-- **What it does:** A routine can be fired from outside (e.g. an automation or a cloud schedule) using an API token, not only from my PC.
-- **Why it's useful:** The crew can be nudged by external events, not just by me being online.
+### Trigger an agent routine from outside automation *(built, not enabled)*
+- **What it does:** A routine can be fired from outside (e.g. an automation or a cloud schedule) using an API token, not only from my PC. **This is the same cloud path as the optional cloud runner below, and it uses the same API token — which I never set up, so it's currently OFF.**
+- **Why it's useful:** The crew could be nudged by external events, not just by me being online.
 - **How it's built:** A small cloud function that fires a Claude Code "routine" via an API token.
 - **Size to copy:** Small.
-- **Depends on:** A Claude routine token (and this path is optional — see Hosting).
+- **Depends on:** A Claude routine API token (not created yet) — same add-on as the cloud runner in Hosting.
 
 ### Ideas board
 - **What it does:** Agents file ideas when they spot repeated manual work; similar ideas merge and gather support; I approve / build / ship / reject them.

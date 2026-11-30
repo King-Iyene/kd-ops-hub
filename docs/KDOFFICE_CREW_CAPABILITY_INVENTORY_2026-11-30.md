@@ -51,7 +51,7 @@
 | 2.21 | Reporting cadence (daily / weekly / monthly / quarterly) |
 | 2.22 | Third-party integrations |
 | 2.23 | External trigger API token |
-| 2.24 | The dedicated Claude account |
+| 2.24 | The Claude account / login |
 | 2.25 | Infrastructure & the two uptime stories |
 | **3** | **Recently merged to `main`** (now live) |
 | **4** | **Shared infrastructure & boundary flags** |
@@ -463,11 +463,11 @@ anthropic-beta: experimental-cc-routine-2026-04-01
 anthropic-version: 2023-06-01
 ```
 
-`CREW_RUNNER_ID` is a claude.ai routine id (`trig_…`); `CREW_RUNNER_TOKEN` is that routine's API token, shown once on claude.ai. **Without those secrets the cloud path does nothing** ("runner not configured yet") and leaves wakes for the PC daemon. The daemon and the cloud runner **share the one `crew_wake_queue`** and each claims a task exactly once (`FOR UPDATE SKIP LOCKED` / attempt guards), so they never double-run; a 429/5xx fire is retried on later ticks (≤4 attempts). This is an **optional add-on**, not the default.
+`CREW_RUNNER_ID` is a claude.ai routine id (`trig_…`); `CREW_RUNNER_TOKEN` is that routine's API token, shown once on claude.ai. **Without those secrets the cloud path does nothing** ("runner not configured yet") and leaves wakes for the PC daemon. **In the current deployment these secrets have not been set up, so this cloud path is OFF** — agents run only via the PC daemon. The daemon and the cloud runner **share the one `crew_wake_queue`** and each claims a task exactly once (`FOR UPDATE SKIP LOCKED` / attempt guards), so they never double-run; a 429/5xx fire is retried on later ticks (≤4 attempts). This is an **optional add-on**, not the default.
 
-## 2.24 The dedicated Claude account
+## 2.24 The Claude account / login
 
-The platform runs on a **Claude account dedicated to KDOffice**, separate from general team usage: the **PC daemon** authenticates through the local Claude Code CLI login (a Claude subscription login — no API keys), and the owner's connectors hang off that account; the **optional cloud runner** uses that account's routine API token. *(Plan tier, pricing and discount terms are intentionally out of scope.)*
+The **PC daemon** authenticates through the local **Claude Code CLI login** on the owner's machine (a Claude subscription login — **no API keys**), and the owner's connectors (Google Drive, Zoho, Vercel, Supabase) hang off whatever Claude account that login uses. The codebase only establishes "runs on your Claude login" — it does **not** itself establish a *dedicated or separate* account; whether a distinct account is used is a deployment choice on the owner's side. The **optional cloud runner** would use that account's routine API token, but that token has **not been set up**, so the cloud path is off (§2.23). *(Plan tier, pricing and discount terms are intentionally out of scope.)*
 
 ## 2.25 Infrastructure & the two uptime stories
 
