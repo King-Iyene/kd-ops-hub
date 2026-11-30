@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAR, NEAR, isInitiator, parseSignal, volumeFor, wantsConnection, type Spot } from '../calls/rules';
+import { DUCK, FAR, NEAR, isInitiator, parseSignal, townHallAudible, volumeFor, wantsConnection, type Spot } from '../calls/rules';
 import { wallBetween } from '../world/world';
 
 const at = (x: number, y: number, room: string | null = null): Spot => ({ x, y, room });
@@ -131,5 +131,29 @@ describe('who is sending, on a set-up message', () => {
   });
   it('accepts a reset request', () => {
     expect(parseSignal({ f: 'a', t: 'me', k: 'rst', d: {} }, 'me')?.k).toBe('rst');
+  });
+});
+
+describe('town hall: the announcement is clear, the chatter steps back', () => {
+  const speaker: Spot = { x: 50, y: 33, room: 'auditorium', live: true };
+  const me: Spot = { x: 5, y: 60, room: null };
+  const neighbour: Spot = { x: 6, y: 60, room: null };
+  it('is audible to somebody far away in the open, not to somebody who muted it, not inside a private meeting room', () => {
+    expect(townHallAudible(me, [speaker, neighbour])).toBe(true);
+    expect(townHallAudible({ ...me, townMuted: true }, [speaker])).toBe(false);
+    expect(townHallAudible({ ...me, room: 'r9' }, [speaker])).toBe(false);
+    expect(townHallAudible(me, [neighbour])).toBe(false);
+  });
+  it('the speaker never needs it (they hear nobody)', () => {
+    expect(townHallAudible({ ...speaker }, [me])).toBe(false);
+  });
+  it('turns the people around you right down while the speaker stays at full volume', () => {
+    expect(volumeFor(me, speaker, false, true)).toBe(1);
+    expect(volumeFor(me, neighbour, false, false)).toBe(1);
+    expect(volumeFor(me, neighbour, false, true)).toBeCloseTo(DUCK, 5);
+    expect(DUCK).toBeLessThan(0.25);
+  });
+  it('keeps far-away people silent while the hall is on (ducking never makes anybody louder)', () => {
+    expect(volumeFor(me, { x: 60, y: 60, room: null }, false, true)).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,14 @@ export function RoomNameDialog({ zone, directory, current, onClose, onSave }: {
   const [uid, setUid] = useState('');
   const [label, setLabel] = useState('');
   const [q, setQ] = useState('');
+  // Start from what the room has now, ONCE per time the dialog opens. The page that owns this dialog re-renders many times a second (people
+  // moving, the online list) and hands it a brand-new `current` object each time, so depending on that object wiped the person you had just
+  // picked a moment later and you had to press Save in a hurry.
+  const openedFor = useRef<string | null>(null);
   useEffect(() => {
+    const id = zone?.id ?? null;
+    if (id === openedFor.current) return;
+    openedFor.current = id;
     setUid(current?.uid ?? '');
     setLabel(current?.label ?? '');
     setQ('');

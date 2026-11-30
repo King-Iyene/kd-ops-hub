@@ -4,7 +4,7 @@ import type { Who } from '../useOffice';
 import type { AvatarStyle } from '../world/types';
 import { defaultAvatar } from '../world/render';
 import { perf } from '../world/perfStats';
-import { FAR, isInitiator, parseSignal, volumeFor, wantsConnection, type RtcSignal, type Spot } from './rules';
+import { FAR, isInitiator, parseSignal, townHallAudible, volumeFor, wantsConnection, type RtcSignal, type Spot } from './rules';
 import { screenVisible, type ShareInfo, type ShareSurface } from './shareState';
 
 /**
@@ -172,6 +172,8 @@ export function useCalls(opts: Opts) {
     return () => navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices);
   }, [refreshDevices]);
   const [camOn, setCamOn] = useState(false);
+  const [linked, setLinked] = useState(0);
+  const linkedRef = useRef(0);
   const [selfCam, setSelfCam] = useState<MediaStream | null>(null);
   const [mutedPeers, setMutedPeers] = useState<Set<string>>(new Set());
   const [, setVersion] = useState(0);
@@ -429,11 +431,15 @@ export function useCalls(opts: Opts) {
       if (!meId) return;
       const mine = self();
       const here = new Set<string>();
+      const ids = peerIds().filter((id) => id !== meId);
+      // while somebody speaks to the whole office and I can hear it, the voices around me step back so the announcement is clear
+      const spots = new Map<string, Spot>();
+      for (const id of ids) { const sp = lookup(id); if (sp) spots.set(id, sp); }
+      const hallOn = townHallAudible(mine, [...spots.values()]);
       // who is near comes from the movement we receive, so calls work even when the online list is behind
-      for (const id of peerIds()) {
-        if (id === meId) continue;
+      for (const id of ids) {
         here.add(id);
-        const other = lookup(id);
+        const other = spots.get(id);
         if (!other) continue;
         const c = conns.current.get(id);
         // the wall check only runs for people who are close enough to matter
@@ -446,13 +452,17 @@ export function useCalls(opts: Opts) {
         if (cur && cur.pc.connectionState !== 'connected' && Date.now() - cur.born > (o.current.watchdogMs ?? 12_000)) { resetConn(id); continue; } // stuck: start again
         if (cur && cur.connectedAt && Date.now() - cur.connectedAt > 10_000) resets.current.delete(id); // healthy for a while: forget past trouble
         if (cur) {
-          cur.audio.volume = mutedRef.current.has(id) ? 0 : volumeFor(mine, other, occ);
+          cur.audio.volume = mutedRef.current.has(id) ? 0 : volumeFor(mine, other, occ, hallOn);
           if (cur.screenAudio) cur.screenAudio.volume = cur.audio.volume;
           if (settleScreen(cur, o.current.roster.find((r) => r.id === id)?.share)) bump();
         }
       }
       for (const id of [...conns.current.keys()]) if (!here.has(id)) close(id);
       perf.rtc = conns.current.size;
+      // how many people are actually connected to me right now (the speaker of a town hall sees this: "heard by N")
+      let up = 0;
+      for (const c of conns.current.values()) if (c.pc.connectionState === 'connected') up += 1;
+      if (up !== linkedRef.current) { linkedRef.current = up; setLinked(up); }
       // while I share, re-fit what each viewer's copy may take whenever the number of viewers changes
       if (local.current.screen && conns.current.size !== capCount.current) {
         capCount.current = conns.current.size;
@@ -484,22 +494,31 @@ export function useCalls(opts: Opts) {
     o.current.setShare?.(null);
   }, []);
 
-  const join = useCallback(async () => {
-    if (joinedRef.current || busy) return;
+  /**
+   * Turn voice on. `listenOnly` joins without asking for the microphone (no permission pop-up), to hear a town hall; the microphone can
+   * still be switched on later. Returns whether voice is on afterwards.
+   */
+  const join = useCallback(async (opts?: { listenOnly?: boolean }): Promise<boolean> => {
+    if (joinedRef.current) return true;
+    if (busy) return false;
     setBusy(true);
     setError(null);
     try {
       await loadRelay();
       let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
-      } catch (e) {
-        // no microphone (blocked or missing): join listening only, and say why
-        stream = new MediaStream();
-        const n = (e as DOMException)?.name;
-        setError(n === 'NotAllowedError'
-          ? 'Microphone is blocked in your browser, so you can listen but not speak. Click the padlock left of the web address, set Microphone to Allow, then press the mic button.'
-          : 'No microphone found, so you can listen but not speak.');
+      if (opts?.listenOnly) {
+        stream = new MediaStream(); // hear only: nothing to ask the browser for
+      } else {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
+        } catch (e) {
+          // no microphone (blocked or missing): join listening only, and say why
+          stream = new MediaStream();
+          const n = (e as DOMException)?.name;
+          setError(n === 'NotAllowedError'
+            ? 'Microphone is blocked in your browser, so you can listen but not speak. Click the padlock left of the web address, set Microphone to Allow, then press the mic button.'
+            : 'No microphone found, so you can listen but not speak.');
+        }
       }
       local.current = { stream, audio: stream.getAudioTracks()[0] ?? null, video: null, screen: null };
       joinedRef.current = true;
@@ -514,6 +533,7 @@ export function useCalls(opts: Opts) {
     } finally {
       setBusy(false);
     }
+    return joinedRef.current;
   }, [busy]);
 
   const leave = useCallback(() => {
@@ -527,27 +547,33 @@ export function useCalls(opts: Opts) {
 
   useEffect(() => () => { joinedRef.current = false; closeAll(); stopLocal(); }, [closeAll, stopLocal]);
 
-  const toggleMic = useCallback(async () => {
+  /** Switch the microphone on or off. Returns whether it is ON afterwards (false when it could not be started). */
+  const toggleMic = useCallback(async (): Promise<boolean> => {
     const l = local.current;
-    if (!l.stream) return;
+    if (!l.stream) return false;
     if (!l.audio) {
       try {
         const mic = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
         const track = mic.getAudioTracks()[0];
-        if (!track) return;
+        if (!track) return false;
         l.stream.addTrack(track);
         l.audio = track;
         for (const c of conns.current.values()) c.pc.addTrack(track, l.stream);
         setMicOn(true);
         setError(null);
+        return true;
       } catch {
         setError('Microphone is still blocked. Click the padlock left of the web address and set Microphone to Allow.');
+        return false;
       }
-      return;
     }
     l.audio.enabled = !l.audio.enabled;
     setMicOn(l.audio.enabled);
+    return l.audio.enabled;
   }, []);
+
+  /** Is my microphone really on and sending right now? (Not a guess from the screen: the track itself.) */
+  const micReady = useCallback((): boolean => !!local.current.audio && local.current.audio.enabled && local.current.audio.readyState === 'live', []);
 
   const toggleCam = useCallback(async () => {
     const l = local.current;
@@ -903,5 +929,5 @@ export function useCalls(opts: Opts) {
     return out;
   }, []);
 
-  return { joined, busy, error, micOn, camOn, selfCam, sharing, shareInfo, viewers: stableViewers, speaking, speakingIds, tiles: stableTiles, join, leave, toggleMic, toggleCam, toggleShare, toggleMutePeer, reconnectAll, audioStreams, localScreen, devices, pick, noise, dataSaver, setDataSaver, selectMic, selectCam, selectSpeaker, setNoise, refreshDevices };
+  return { joined, busy, error, linked, micReady, micOn, camOn, selfCam, sharing, shareInfo, viewers: stableViewers, speaking, speakingIds, tiles: stableTiles, join, leave, toggleMic, toggleCam, toggleShare, toggleMutePeer, reconnectAll, audioStreams, localScreen, devices, pick, noise, dataSaver, setDataSaver, selectMic, selectCam, selectSpeaker, setNoise, refreshDevices };
 }

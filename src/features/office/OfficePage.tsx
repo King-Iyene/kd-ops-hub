@@ -1286,14 +1286,17 @@ function OfficeRoom() {
   const canSpeakToAll = canDo(space?.layout?.settings, 'speak', profile?.id, isAdmin);
   const goLive = async (title: string) => {
     if (townSpeaker && !myLive) { toast({ title: 'Someone is already speaking to the office', variant: 'destructive' }); return; }
-    if (!calls.joined) await calls.join();
-    if (!calls.micOn) await calls.toggleMic();
+    // never say "you are live" unless people can really hear you: voice must be on and the microphone really sending
+    const joined = await calls.join();
+    if (!joined) { toast({ title: 'Voice could not start', description: 'Check that your browser allows this site to use the microphone (the padlock left of the web address), then try again.', variant: 'destructive' }); return; }
+    if (!calls.micReady()) await calls.toggleMic();
+    if (!calls.micReady()) { toast({ title: 'Your microphone is not working, so nobody could hear you', description: 'Click the padlock left of the web address, set Microphone to Allow, then press Go live again.', variant: 'destructive' }); return; }
     myLiveRef.current = true;
     setMyLive(true);
     setTownHall(true, title);
     ambient.gong();
     sendEmote('📣');
-    toast({ title: 'You are live', description: 'Everyone with voice on can hear you now.' });
+    toast({ title: 'You are live', description: 'Everyone in the office can hear you now, wherever they are.' });
   };
   const endTownHall = () => {
     myLiveRef.current = false;
@@ -1302,15 +1305,27 @@ function OfficeRoom() {
     toast({ title: 'Town hall ended' });
   };
   const muteTown = () => { const next = !townMuted; townMutedRef2.current = next; setTownMutedState(next); setTownMuted(next); };
-  // when somebody else goes live, everyone is told once (and the gong rings)
+  // when somebody else goes live, everyone is told once (and the gong rings), and hears it without having to turn anything on
   const toldAbout = useRef<string | null>(null);
+  /** I only joined voice (listening, no microphone) because of the town hall, so I leave it again when the town hall ends */
+  const hallAutoJoined = useRef(false);
   useEffect(() => {
     const id = townSpeaker?.id ?? null;
     if (id === toldAbout.current) return;
+    const wasLive = toldAbout.current !== null;
     toldAbout.current = id;
-    if (!townSpeaker || townSpeaker.id === connId) return;
+    if (!townSpeaker) {
+      if (wasLive && hallAutoJoined.current) {
+        hallAutoJoined.current = false;
+        // somebody who started talking, or showing their screen, during the hall stays in voice; everybody else goes back to how they were
+        if (!calls.micOn && !calls.camOn && !calls.sharing) calls.leave();
+      }
+      return;
+    }
+    if (townSpeaker.id === connId) return;
     ambient.gong();
-    toast({ title: `${townSpeaker.name} is speaking to the whole office`, description: townSpeaker.townTitle || 'Town hall is live. Turn on voice to listen; you can mute it from the red strip.' });
+    toast({ title: `${townSpeaker.name} is speaking to the whole office`, description: townSpeaker.townTitle || 'Town hall is live. You can mute it from the red strip.' });
+    if (!calls.joined && !townMutedRef2.current) { hallAutoJoined.current = true; void calls.join({ listenOnly: true }); }
   }, [townSpeaker, connId]); // eslint-disable-line react-hooks/exhaustive-deps
   // if I stop being live for any reason (a different office, leaving), say so
   useEffect(() => { if (superseded && myLiveRef.current) { myLiveRef.current = false; setMyLive(false); setTownHall(false); } }, [superseded]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1793,8 +1808,8 @@ function OfficeRoom() {
           </div>
         </DialogContent>
       </Dialog>
-      {someoneLive && <TownHallBanner speaker={townSpeaker?.name ?? ''} title={myLive ? '' : townSpeaker?.townTitle ?? ''} mine={myLive} listening={!townMuted} joined={calls.joined} onMute={muteTown} onEnd={endTownHall} onJoinVoice={() => { void calls.join(); }} />}
-      <TownHallDialog open={townOpen} onClose={() => setTownOpen(false)} canSpeak={canSpeakToAll} live={someoneLive} mine={myLive} speaker={townSpeaker?.name ?? ''} title={townSpeaker?.townTitle ?? ''} audience={Math.max(0, roster.filter((r) => r.spaceId === space?.id).length - 1)} micOn={calls.micOn} onGoLive={goLive} onEnd={endTownHall} onToggleMic={() => { void calls.toggleMic(); }} />
+      {someoneLive && <TownHallBanner speaker={townSpeaker?.name ?? ''} title={myLive ? '' : townSpeaker?.townTitle ?? ''} mine={myLive} listening={!townMuted} joined={calls.joined} heardBy={calls.linked} audience={Math.max(0, roster.filter((r) => r.spaceId === space?.id).length - 1)} onMute={muteTown} onEnd={endTownHall} onJoinVoice={() => { void calls.join({ listenOnly: true }); }} />}
+      <TownHallDialog open={townOpen} onClose={() => setTownOpen(false)} canSpeak={canSpeakToAll} live={someoneLive} mine={myLive} speaker={townSpeaker?.name ?? ''} title={townSpeaker?.townTitle ?? ''} audience={Math.max(0, roster.filter((r) => r.spaceId === space?.id).length - 1)} heardBy={calls.linked} micOn={calls.micOn} onGoLive={goLive} onEnd={endTownHall} onToggleMic={() => { void calls.toggleMic(); }} />
       <EventsDialog open={eventsOpen} onClose={() => setEventsOpen(false)} events={life.events} rooms={map.zones.filter((z) => z.kind === 'meeting' || z.kind === 'lounge').map((z) => ({ id: z.id, name: z.name }))} me={profile?.id ?? ''} isAdmin={isAdmin} canCreate={canDo(space?.layout?.settings, 'events', profile?.id, isAdmin)} onCreate={life.createEvent} onDelete={(id) => void life.deleteEvent(id)} onWalk={(zid) => { const z = map.zones.find((q) => q.id === zid); if (z) setJump({ key: Date.now(), x: z.x + z.w / 2, y: z.y + z.h / 2 }); }} />
       <PollsDialog open={pollsOpen} onClose={() => setPollsOpen(false)} polls={boards.polls} votes={boards.votes} me={profile?.id ?? ''} isAdmin={isAdmin} canCreate={canDo(space?.layout?.settings, 'polls', profile?.id, isAdmin)} onCreate={boards.createPoll} onVote={(p, o) => { if (profile?.id) void boards.vote(p, o, profile.id); }} onClosePoll={(p) => void boards.closePoll(p)} />
       <TaskBoardDialog open={!!taskBoardId} onClose={() => setTaskBoardId(null)} cards={taskBoardId ? boards.boardCards(taskBoardId) : []} me={profile?.id ?? ''} isAdmin={isAdmin} onAdd={(c, b) => boards.addCard(taskBoardId ?? '', c, b)} onMove={(c, col) => void boards.moveCard(c, col)} onDelete={(c) => void boards.deleteCard(c)} />

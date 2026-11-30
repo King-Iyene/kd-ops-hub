@@ -27,7 +27,7 @@ function townHall(a: Spot, b: Spot): { speaker: Spot; listener: Spot } | null {
 }
 
 /** Can this listener hear the town hall? Not if they switched it off, and not from inside a private room (unless it is the speaker's own room). */
-function hearsTownHall(listener: Spot, speaker: Spot): boolean {
+export function hearsTownHall(listener: Spot, speaker: Spot): boolean {
   return !listener.townMuted && (!listener.room || listener.room === speaker.room);
 }
 
@@ -46,11 +46,27 @@ export function wantsConnection(me: Spot, other: Spot, connected: boolean, occlu
   return distance(me, other) <= (connected ? FAR : NEAR);
 }
 
-/** How loud the other person is for me, 0 to 1. Full volume inside a meeting room or when close, fading with distance. */
-export function volumeFor(me: Spot, other: Spot, occluded = false): number {
+/** While a town hall is on, ordinary conversation around you is turned down to this fraction, so the announcement is clear. */
+export const DUCK = 0.12;
+
+/** Is somebody speaking to the whole office in a way I can hear? (Then the voices around me should step back.) */
+export function townHallAudible(me: Spot, others: Spot[]): boolean {
+  return !me.live && others.some((o) => o.live && hearsTownHall(me, o));
+}
+
+/**
+ * How loud the other person is for me, 0 to 1. Full volume inside a meeting room or when close, fading with distance.
+ * `hallOn`: a town hall is audible to me right now, so everybody except the speaker is turned right down.
+ */
+export function volumeFor(me: Spot, other: Spot, occluded = false, hallOn = false): number {
   // the speaker hears nobody (no echo from the audience), and the audience hears the speaker at full volume
   if (me.live && !other.live) return 0;
   if (other.live && !me.live) return hearsTownHall(me, other) ? 1 : 0;
+  const v = nearbyVolume(me, other, occluded);
+  return hallOn ? v * DUCK : v;
+}
+
+function nearbyVolume(me: Spot, other: Spot, occluded: boolean): number {
   if (me.room && me.room === other.room) return 1;
   if (me.room || other.room) return 0;
   if (occluded) return 0;
