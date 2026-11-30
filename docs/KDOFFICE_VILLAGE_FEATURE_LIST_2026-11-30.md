@@ -342,12 +342,12 @@
 - **Size to copy:** Medium.
 - **Depends on:** A Claude subscription + Claude Code installed on the PC.
 
-### Optional cloud runner (built-in, currently switched off)
-- **What it does:** There's a second, backup way for the crew to run with my PC off: a cloud function that fires a scheduled Claude routine and pulls from the same waiting-work queue as the PC daemon (so the two never run the same job twice). **It only turns on if two secrets are set, and in my setup it's off — so today the agents still need my PC running.** *(built, not enabled)*
+### Optional cloud runner (built-in, but OFF — I never set up the token)
+- **What it does:** There's a second, backup way for the crew to run with my PC off: a cloud function that fires a scheduled Claude routine and pulls from the same waiting-work queue as the PC daemon (so the two never run the same job twice). **It only turns on if you give it an API token/secret, and I never set that up — so it's currently OFF, and the agents only run while my PC is on.** *(built, not enabled)*
 - **Why it's useful:** An optional always-on fallback, if I ever want the crew to act without leaving a PC on.
-- **How it's built:** A cloud function + a Claude routine token.
+- **How it's built:** A cloud function that fires a Claude routine, using an API token.
 - **Size to copy:** Small.
-- **Depends on:** A Claude routine token; it's an add-on to the PC daemon and is not currently enabled.
+- **Depends on:** A Claude routine API token (which I haven't created), so this is not currently enabled — it's an add-on to the PC daemon.
 
 ### Auto-deploy on merge
 - **What it does:** Database changes and backend functions deploy automatically when I merge to the main branch (via CI).
