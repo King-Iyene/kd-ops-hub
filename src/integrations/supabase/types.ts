@@ -6224,22 +6224,37 @@ export type Database = {
       }
       crew_claude_accounts: {
         Row: {
+          checked_at: string | null
           created_at: string
+          email: string | null
           id: string
+          login_requested_at: string | null
           name: string
           profile: string
+          signed_in: boolean
+          signed_in_as: string | null
         }
         Insert: {
+          checked_at?: string | null
           created_at?: string
+          email?: string | null
           id?: string
+          login_requested_at?: string | null
           name: string
           profile: string
+          signed_in?: boolean
+          signed_in_as?: string | null
         }
         Update: {
+          checked_at?: string | null
           created_at?: string
+          email?: string | null
           id?: string
+          login_requested_at?: string | null
           name?: string
           profile?: string
+          signed_in?: boolean
+          signed_in_as?: string | null
         }
         Relationships: []
       }
@@ -29999,7 +30014,7 @@ export type Database = {
             Returns: Json
           }
       crew_add_claude_account: {
-        Args: { p_name: string; p_profile: string }
+        Args: { p_email?: string; p_name: string; p_profile: string }
         Returns: string
       }
       crew_add_note: {
@@ -30075,6 +30090,10 @@ export type Database = {
         Returns: Json
       }
       crew_claude_accounts_status: { Args: never; Returns: Json }
+      crew_claude_sync: {
+        Args: { p_agent: string; p_reports?: Json }
+        Returns: Json
+      }
       crew_cliq_decide: {
         Args: { p_code: string; p_decision: string; p_note?: string }
         Returns: Json
@@ -30538,6 +30557,7 @@ export type Database = {
         }
         Returns: string
       }
+      crew_request_claude_login: { Args: { p_id: string }; Returns: undefined }
       crew_resolve_order: {
         Args: { p_note?: string; p_order: string; p_resolution: string }
         Returns: undefined
