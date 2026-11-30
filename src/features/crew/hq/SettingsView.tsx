@@ -3,6 +3,7 @@ import { useCrewPrivate } from '../useCrew';
 import { CliqHub } from '../components/CliqHub';
 import { DaemonKeys } from '../components/DaemonKeys';
 import { OfficeViewers } from '../components/OfficeViewers';
+import { ClaudeAccountsCard } from './ClaudeAccounts';
 import { DaemonHealthCard } from './DaemonHealth';
 import { DaemonSetupGuide } from './DaemonSetupGuide';
 import { actionLabel } from './logic';
@@ -37,15 +38,56 @@ function StandingPermissions({ data }: { data: HqData }) {
   );
 }
 
+const SECTIONS: { id: string; label: string }[] = [
+  { id: 'settings-pc', label: 'The PC and the agents' },
+  { id: 'settings-account', label: 'Claude account' },
+  { id: 'settings-cliq', label: 'Cliq' },
+  { id: 'settings-office', label: 'Who sees the office' },
+  { id: 'settings-permissions', label: 'What agents may do' },
+];
+
+function Section({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="hq-stack scroll-mt-4">
+      <div>
+        <h2 id={`${id}-h`} className="text-base font-bold">{title}</h2>
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function SettingsView({ data }: { data: HqData }) {
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div className="hq-stack">
-      <DaemonHealthCard />
-      <DaemonSetupGuide />
+      <nav aria-label="Jump to a section" className="flex flex-wrap gap-1.5">
+        {SECTIONS.map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)} className="hq-focus rounded-full border px-3 py-1 text-xs font-semibold hover:bg-muted">{x.label}</button>)}
+      </nav>
+
+      <Section id="settings-pc" title="The PC and the agents" hint="Is the PC working, how to set one up, and the keys the agents use.">
+        <DaemonHealthCard />
+        <DaemonSetupGuide />
+        <div className="hq-embed"><DaemonKeys /></div>
+      </Section>
+
+      <Section id="settings-account" title="Claude account" hint="Which Claude account the agents run on. Switch with the dropdown; sign in again if a login expires.">
+        <ClaudeAccountsCard />
+      </Section>
+
       <div className="grid gap-[var(--hq-gap)] xl:grid-cols-2">
-      <div className="hq-stack min-w-0"><div className="hq-embed"><CliqHub /></div><div className="hq-embed"><OfficeViewers /></div></div>
-      <div className="hq-stack min-w-0"><StandingPermissions data={data} /><div className="hq-embed"><DaemonKeys /></div></div>
+        <Section id="settings-cliq" title="Cliq" hint="Where the team follow-ups are posted.">
+          <div className="hq-embed"><CliqHub /></div>
+        </Section>
+        <Section id="settings-office" title="Who sees the office" hint="Who may look in on the office and talk to the agents.">
+          <div className="hq-embed"><OfficeViewers /></div>
+        </Section>
       </div>
+
+      <Section id="settings-permissions" title="What agents may do" hint="What each agent may propose. Everything is for you to approve.">
+        <StandingPermissions data={data} />
+      </Section>
     </div>
   );
 }

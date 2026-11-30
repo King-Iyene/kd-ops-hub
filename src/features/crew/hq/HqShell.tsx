@@ -13,6 +13,7 @@ import { CommandBar, type CommandBarHandle } from './CommandBar';
 import { DecisionsView } from './DecisionsView';
 import { isView, VIEWS, type HqView, type Navigate } from './logic';
 import { LimitBanner } from './LimitsCard';
+import { DaemonBanner } from './DaemonBanner';
 import { MeetingsView, type MeetingsSub } from './MeetingsView';
 import { MemoryView, type MemorySub } from './MemoryView';
 import { SettingsView } from './SettingsView';
@@ -131,6 +132,7 @@ export function HqShell() {
             </div>
             <CommandBar ref={bar} agents={data.agents} decisions={data.items} messages={data.messages} actions={actions} onNavigate={navigate} onOpenAgent={openAgent} />
           </header>
+          {view !== 'settings' ? <DaemonBanner className="mb-3" onOpen={() => navigate('settings')} /> : null}
           <LimitBanner slim={view === 'decisions'} className={view === 'decisions' ? 'mb-3' : 'mb-4'} onOpen={() => navigate('agents', { sub: 'usage' })} />
           <section id="hq-content" tabIndex={-1} aria-label={NAV[view].label} key={view + (sub ?? '')} className="hq-rise outline-none">{body}</section>
         </div>

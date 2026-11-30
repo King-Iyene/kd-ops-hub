@@ -150,7 +150,13 @@ export function useSetAgentClaudeAccount() {
   return useSupabaseMutation<null, { agentId: string; accountId: string | null }>((v) => cdb.rpc('crew_set_agent_claude_account', { p_agent: v.agentId, p_id: v.accountId }) as never, { onSuccess: refresh });
 }
 
-export interface DaemonHealth { reported: boolean; seconds_ago?: number; commit?: string; host?: string; started_at?: string; agents?: { slug: string; name: string; state: string }[] }
+export interface DaemonEvent { at: string; kind: string; text: string }
+export interface DaemonHealth {
+  reported: boolean; seconds_ago?: number; commit?: string; host?: string; started_at?: string;
+  agents?: { slug: string; name: string; state: string }[];
+  events?: DaemonEvent[]; limit?: { at: string; resets_at: string | null; text: string } | null;
+  pcs?: string[]; queue?: { waiting: number; oldest_minutes: number; failed_24h: number };
+}
 /** What the daemon on the PC last reported: its version, the PC's name and whether each agent's key works. */
 export function useDaemonHealth() {
   return useSupabaseQuery<DaemonHealth>([...KEY, 'daemon-health'], () => cdb.rpc('crew_daemon_health_status') as never, { staleTime: 5_000, refetchInterval: 15_000, retry: 1 });

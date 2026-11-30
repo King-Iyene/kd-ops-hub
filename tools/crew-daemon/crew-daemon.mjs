@@ -319,17 +319,18 @@ function runTaskInner(task) {
     let out = '', stdout = '';
     child.stdout.on('data', (d) => { out += d; stdout += d; });
     child.stderr.on('data', (d) => { out += d; });
-    const timer = setTimeout(() => { log(`timeout ${task.slug}: stopping`); child.kill(); }, TASK_TIMEOUT_MS);
+    const timer = setTimeout(() => { log(`timeout ${task.slug}: stopping`); pushEvent('timeout', `${task.slug}: took longer than ${Math.round(TASK_TIMEOUT_MS / 60000)} minutes and was stopped`); child.kill(); }, TASK_TIMEOUT_MS);
     child.on('close', (code) => {
       clearTimeout(timer);
       running--;
       active.delete(task.slug);
       const run = parseRun(stdout);
       log(`done ${task.slug} code=${code} ${tailOf(run, out, 160)}`);
+      noteSession(task.slug, code, run, out);
       if (run) void reportUsage(key, task.slug, run, model, task.role === 'sweep' ? 'sweep' : /meeting/i.test(String(task.source)) ? 'meeting' : 'routine');
       resolve();
     });
-    child.on('error', (e) => { clearTimeout(timer); running--; active.delete(task.slug); log(`could not start claude: ${e.message}`); resolve(); });
+    child.on('error', (e) => { clearTimeout(timer); running--; active.delete(task.slug); log(`could not start claude: ${e.message}`); pushEvent(/ENOENT/.test(String(e.message)) ? 'missing' : 'failed', `${task.slug}: could not start Claude Code: ${e.message}`); resolve(); });
   });
 }
 
@@ -370,7 +371,7 @@ async function syncAccounts() {
       reports.push({ profile: String(a.profile), signed_in: s.signedIn, email: s.email });
     }
     lastReports = reports;
-  } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) log(`could not sync the Claude accounts: ${e.message}`.slice(0, 200)); }
+  } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) { const m = `could not sync the Claude accounts: ${e.message}`.slice(0, 200); log(m); pushEvent('sync', m); } }
 }
 
 // ── Auto-update: the daemon keeps itself current with main, so a change to the daemon (a model, an account, a fix) reaches this PC without anyone pulling by hand ──
@@ -394,10 +395,48 @@ async function autoUpdate() {
     gitOut(['merge', '--ff-only', 'origin/main']);
     updatedTo = remote.slice(0, 7);
     log(`updated to ${updatedTo}: restarting when no task is running`);
-  } catch (e) { log(`auto-update skipped: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
+  } catch (e) { const m = `auto-update skipped: ${String(e.message).split('\n')[0]}`.slice(0, 200); log(m); pushEvent('update', m); }
 }
 function restartIfUpdated() {
   if (updatedTo && running === 0 && logins.size === 0) { log(`restarting on ${updatedTo}`); process.exit(75); }
+}
+
+// ── What went wrong, in plain words: a short list of recent problems (kept in memory, sent with the health report) and whether the Claude plan limit has been reached ──
+const KEYLIKE = /crew_[0-9a-f]{24,}|sk-[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9._-]{20,}/g;
+const scrub = (t) => String(t ?? '').replace(KEYLIKE, '[key hidden]').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220);
+/** Sorts a finished Claude session into: null (fine), "limit" (the Claude plan's usage limit), "login" (Claude is not signed in or the login expired), "busy" (Claude is overloaded), or "failed". */
+export function classifyFailure(code, run, out = '') {
+  const text = String(run && run.result != null ? run.result : out);
+  const isErr = (code !== 0 && code != null) || (run && run.is_error === true);
+  if (!isErr && !/usage limit reached/i.test(text)) return null;
+  const resets = /limit reached\|(\d{9,13})/i.exec(text);
+  let resetsAt = null;
+  if (resets) { const n = Number(resets[1]); resetsAt = new Date(n < 1e12 ? n * 1000 : n).toISOString(); }
+  if (/usage limit|limit reached|hit your (usage |session |weekly |daily )?limit|5-hour limit|weekly limit|session limit|rate.?limit|credit balance is too low|exceeded your/i.test(text)) return { kind: 'limit', text: scrub(text), resetsAt };
+  if (/not logged in|please run \/login|invalid (api key|credentials)|authentication|oauth|token (has )?expired|login (has )?expired/i.test(text)) return { kind: 'login', text: scrub(text), resetsAt: null };
+  if (/ENOSPC|no space left|disk (is )?full/i.test(text)) return { kind: 'disk', text: scrub(text), resetsAt: null };
+  if (/ENOENT|is not recognized as|command not found|cannot find the (path|file)/i.test(text)) return { kind: 'missing', text: scrub(text), resetsAt: null };
+  if (/mcp|connector|tool .*(not found|unavailable)|ZohoMCP|not connected|unauthori[sz]ed/i.test(text)) return { kind: 'connector', text: scrub(text), resetsAt: null };
+  if (/overloaded|529|temporarily unavailable|try again later/i.test(text)) return { kind: 'busy', text: scrub(text), resetsAt: null };
+  if (/ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|getaddrinfo|fetch failed|network|socket hang up|unable to connect/i.test(text)) return { kind: 'network', text: scrub(text), resetsAt: null };
+  return isErr ? { kind: 'failed', text: scrub(text) || 'the session failed without a message', resetsAt: null } : null;
+}
+const EVENT_KINDS = new Set(['limit', 'login', 'busy', 'failed', 'key', 'update', 'sync', 'info', 'network', 'timeout', 'connector', 'missing', 'disk']);
+const events = [];   // newest first, at most 20
+let limitState = null;   // { at, resets_at, text } while the Claude limit is the latest thing that happened
+export function pushEvent(kind, text, list = events) {
+  const k = EVENT_KINDS.has(kind) ? kind : 'info';
+  const at = new Date().toISOString();
+  const t = scrub(text);
+  if (list[0] && list[0].kind === k && list[0].text === t) { list[0].at = at; return; }   // the same thing again: only refresh the time
+  list.unshift({ at, kind: k, text: t });
+  if (list.length > 20) list.length = 20;
+}
+function noteSession(slug, code, run, out) {
+  const f = classifyFailure(code, run, out);
+  if (!f) { if (limitState && (code === 0 || code == null) && !(run && run.is_error)) limitState = null; return; }
+  pushEvent(f.kind, `${slug}: ${f.text}`);
+  if (f.kind === 'limit') limitState = { at: new Date().toISOString(), resets_at: f.resetsAt, text: f.text };
 }
 
 // ── Daemon health: every 5 minutes report the version, the PC's name, and whether each agent's key works, so Crew HQ shows a problem (a rejected key, a PC that is off)
@@ -423,7 +462,8 @@ async function healthCheck() {
     }
     let commit = '';
     try { commit = gitOut(['rev-parse', '--short', 'HEAD'], 15000); } catch { /* not a git checkout */ }
-    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys });
+    for (const [slug, state] of Object.entries(keys)) if (state === 'rejected') pushEvent('key', `${slug}: the key is rejected (401). Download new keys in Settings.`);
+    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys, events, limit: limitState });
     const bad = Object.entries(keys).filter(([, v]) => v !== 'ok').map(([k, v]) => `${k}: ${v}`);
     if (bad.length) log(`health: ${bad.join(', ')} (see Crew HQ > Settings)`);
   } catch (e) { log(`could not report the health: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
@@ -437,7 +477,7 @@ async function tick() {
   try {
     const r = await gateway(cfoKey, { op: 'wakes', max: MAX_PARALLEL - running });
     tasks = Array.isArray(r?.result) ? r.result : [];
-  } catch (e) { log(`could not reach the gateway: ${e.message}`); return; }
+  } catch (e) { log(`could not reach the gateway: ${e.message}`); if (!/gateway 401/.test(String(e.message))) pushEvent(/gateway 5\d\d/.test(String(e.message)) ? 'failed' : 'network', `could not reach the gateway: ${e.message}`); return; }
   for (const t of tasks) {
     if (active.has(t.slug)) { log(`${t.slug} is already working: task ${t.id} will be read from the inbox`); continue; }
     void runTask(t);

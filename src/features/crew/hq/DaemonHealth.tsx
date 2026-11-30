@@ -1,33 +1,46 @@
-// SETTINGS, at the very top: is the daemon on the PC working, and does every agent's key work? Green means all is well. A problem is named, with the fix, so it is seen
-// here instead of found out from an agent's message. The daemon reports every 5 minutes.
+// SETTINGS, at the very top: is the daemon on the PC working? Green when all is well; otherwise a live list of what is wrong, each with why and what to do, and the
+// daemon's own words in "Details" (the real error). The daemon reports every 5 minutes.
 import { useDaemonHealth } from '../useCrew';
+import { problemsOf, type Problem } from './daemonProblems';
 import { Chip, Eyebrow, HqCard } from './ui';
 
-const stale = (s: number) => s > 600;   // no report for 10 minutes: the PC is off, asleep, or the daemon stopped
 const ago = (s: number) => (s < 90 ? `${s} seconds ago` : s < 5400 ? `${Math.round(s / 60)} minutes ago` : `${Math.round(s / 3600)} hours ago`);
+const since = (iso: string) => ago(Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000)));
+
+function Row({ p }: { p: Problem }) {
+  return (
+    <li className="rounded-xl border p-3 text-sm">
+      <p className="flex flex-wrap items-center gap-2 font-bold">
+        <Chip tone={p.severity === 'red' ? 'risk' : undefined}>{p.severity === 'red' ? 'Needs you' : 'Heads up'}</Chip>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{p.title}</span>
+        {p.count && p.count > 1 ? <span className="text-xs font-normal text-muted-foreground">happened {p.count} times</span> : null}
+        {p.at ? <span className="text-xs font-normal text-muted-foreground">{since(p.at)}</span> : null}
+      </p>
+      {p.why ? <p className="mt-1 text-muted-foreground"><b className="text-foreground">Why:</b> {p.why}</p> : null}
+      {p.fix ? <p className="mt-1 text-muted-foreground"><b className="text-foreground">What to do:</b> {p.fix}</p> : null}
+      {p.detail ? <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold">Details (the actual message)</summary><p className="mt-1 rounded bg-muted px-2 py-1 font-mono [overflow-wrap:anywhere]">{p.detail}</p></details> : null}
+    </li>
+  );
+}
 
 export function DaemonHealthCard() {
   const q = useDaemonHealth();
   const h = q.data;
   if (q.error) return <HqCard flat className="hq-pad"><Eyebrow>Is the PC working?</Eyebrow><p role="alert" className="mt-1 text-sm text-destructive">Could not read the daemon&rsquo;s health.</p></HqCard>;
   if (!h) return <HqCard flat className="hq-pad"><Eyebrow>Is the PC working?</Eyebrow><p className="mt-1 text-sm text-muted-foreground">Looking&hellip;</p></HqCard>;
-  const bad = (h.agents ?? []).filter((a) => a.state === 'rejected' || a.state === 'missing');
-  const off = !h.reported || stale(h.seconds_ago ?? 0);
-  const tone = off || bad.length ? 'risk' : 'signal';
+  const problems = problemsOf(h);
+  const red = problems.filter((p) => p.severity === 'red').length;
   return (
     <HqCard flat className="hq-pad" aria-label="Is the PC working?">
       <Eyebrow>Is the PC working?</Eyebrow>
-      {!h.reported ? (
-        <p className="mt-1 text-sm"><Chip tone="risk">Not connected</Chip> No PC has connected yet. Set one up with the steps below.</p>
-      ) : off ? (
-        <p className="mt-1 text-sm"><Chip tone="risk">PC not connected</Chip> Last heard from {ago(h.seconds_ago ?? 0)}{h.host ? ` (${h.host})` : ''}. The PC is probably off or asleep, or the daemon stopped. Wake the PC; if that does not help, see &ldquo;Problems you may meet&rdquo; below.</p>
-      ) : bad.length ? (
-        <p className="mt-1 text-sm"><Chip tone="risk">Needs attention</Chip> The PC is connected, but {bad.length === 1 ? 'one agent cannot run' : `${bad.length} agents cannot run`}.</p>
+      {problems.length === 0 ? (
+        <p className="mt-1 text-sm"><Chip tone="signal">All good</Chip> The PC{h.host ? ` ${h.host}` : ''} is connected (heard from {ago(h.seconds_ago ?? 0)}), every agent&rsquo;s key works, and nothing has gone wrong lately.</p>
       ) : (
-        <p className="mt-1 text-sm"><Chip tone={tone}>All good</Chip> The PC{h.host ? ` ${h.host}` : ''} is connected (heard from {ago(h.seconds_ago ?? 0)}) and every agent&rsquo;s key works.</p>
+        <p className="mt-1 text-sm"><Chip tone={red ? 'risk' : undefined}>{red ? 'Needs attention' : 'Heads up'}</Chip> {problems.length === 1 ? 'One thing' : `${problems.length} things`} to look at:</p>
       )}
-      {h.reported && !off ? (
-        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Each agent's key">
+      {problems.length ? <ul className="mt-2 space-y-2" aria-label="Problems">{problems.map((p) => <Row key={p.id} p={p} />)}</ul> : null}
+      {h.reported ? (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Each agent's key">
           {(h.agents ?? []).map((a) => (
             <li key={a.slug}>
               <Chip tone={a.state === 'ok' ? 'signal' : a.state === 'unknown' ? undefined : 'risk'} title={a.state}>
@@ -37,12 +50,7 @@ export function DaemonHealthCard() {
           ))}
         </ul>
       ) : null}
-      {bad.length && !off ? (
-        <p className="mt-2 rounded-md bg-[hsl(var(--hq-risk)/0.12)] px-2 py-1 text-xs font-semibold text-[hsl(var(--hq-risk))]" role="alert">
-          Fix: press <b>Download keys for the PC</b> (further down this page), move the file into the daemon folder on the PC, replacing the old one. The PC picks it up within half a minute and this turns green. No restart.
-        </p>
-      ) : null}
-      {h.reported && !off && h.commit ? <p className="mt-2 text-xs text-muted-foreground">Daemon version {h.commit}. It updates itself every 10 minutes.</p> : null}
+      {h.reported && h.commit ? <p className="mt-2 text-xs text-muted-foreground">Daemon version {h.commit}{h.started_at ? `, running since ${new Date(h.started_at).toLocaleString()}` : ''}. It updates itself every 10 minutes and reports here every 5.</p> : null}
     </HqCard>
   );
 }

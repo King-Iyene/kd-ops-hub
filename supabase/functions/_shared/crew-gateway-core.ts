@@ -268,7 +268,17 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
         keys[slug] = ['ok', 'rejected', 'missing', 'error'].includes(String(state)) ? String(state) : 'error';
       }
       const when = typeof a.started_at === 'string' && !Number.isNaN(Date.parse(a.started_at)) ? new Date(a.started_at).toISOString() : null;
-      return { fn: 'crew_daemon_report', args: { p_agent: agentId, p_commit: typeof a.commit === 'string' ? a.commit.replace(/[^0-9a-f]/gi, '').slice(0, 12) : '', p_host: typeof a.host === 'string' ? a.host.replace(/[^A-Za-z0-9._ -]/g, '').slice(0, 60) : '', p_started: when, p_keys: keys } };
+      const KINDS = ['limit', 'login', 'busy', 'failed', 'key', 'update', 'sync', 'info', 'network', 'timeout', 'connector', 'missing', 'disk'];
+      const events = (Array.isArray(a.events) ? a.events : []).slice(0, 20).map((e) => {
+        const o = isObj(e) ? e : {};
+        const at = typeof o.at === 'string' && !Number.isNaN(Date.parse(o.at)) ? new Date(o.at).toISOString() : null;
+        return { at, kind: KINDS.includes(String(o.kind)) ? String(o.kind) : 'info', text: String(o.text ?? '').replace(/crew_[0-9a-f]{24,}/g, '[key hidden]').slice(0, 220) };
+      }).filter((e) => e.at);
+      const lim = isObj(a.limit) ? a.limit : null;
+      const limit = lim && typeof lim.at === 'string' && !Number.isNaN(Date.parse(lim.at))
+        ? { at: new Date(lim.at).toISOString(), resets_at: typeof lim.resets_at === 'string' && !Number.isNaN(Date.parse(lim.resets_at)) ? new Date(lim.resets_at).toISOString() : null, text: String(lim.text ?? '').slice(0, 220) }
+        : null;
+      return { fn: 'crew_daemon_report', args: { p_events: events, p_limit: limit, p_agent: agentId, p_commit: typeof a.commit === 'string' ? a.commit.replace(/[^0-9a-f]/gi, '').slice(0, 12) : '', p_host: typeof a.host === 'string' ? a.host.replace(/[^A-Za-z0-9._ -]/g, '').slice(0, 60) : '', p_started: when, p_keys: keys } };
     }
     case 'wakes': return { fn: 'crew_claim_wakes', args: { p_agent: agentId, p_max: int(a, 'max', 1, 12, 6) } };
     // meetings: read the thread, add one contribution; the chair, when asked, sends the minutes. A meeting changes nothing (the database checks membership and turns).

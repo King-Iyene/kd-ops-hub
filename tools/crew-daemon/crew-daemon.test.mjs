@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -127,5 +127,44 @@ describe('daemon health: what a failed key check means', () => {
     expect(keyState(new Error('gateway 401: {"ok":false}'))).toBe('rejected');
     expect(keyState(new Error('gateway 500: boom'))).toBe('error');
     expect(keyState(new Error('fetch failed'))).toBe('error');
+  });
+});
+
+describe('what went wrong, in plain words', () => {
+  it('a finished session that went fine is nothing to report', () => {
+    expect(classifyFailure(0, { result: 'All done', is_error: false })).toBeNull();
+  });
+  it('recognises the Claude plan limit, with the time it resets when Claude says it', () => {
+    const f = classifyFailure(1, { result: 'Claude AI usage limit reached|1796000000', is_error: true });
+    expect(f.kind).toBe('limit');
+    expect(f.resetsAt).toBe(new Date(1796000000 * 1000).toISOString());
+    expect(classifyFailure(1, null, 'You have hit your weekly limit').kind).toBe('limit');
+    expect(classifyFailure(1, null, 'API Error: 429 rate limit exceeded').kind).toBe('limit');
+  });
+  it('recognises a login problem, an overloaded Claude, and any other failure', () => {
+    expect(classifyFailure(1, null, 'Not logged in. Please run /login').kind).toBe('login');
+    expect(classifyFailure(1, null, 'API Error 529: overloaded').kind).toBe('busy');
+    expect(classifyFailure(2, null, 'something broke').kind).toBe('failed');
+    expect(classifyFailure(1, null, '').text).toContain('failed without a message');
+  });
+  it('recognises the other things that go wrong on a PC', () => {
+    expect(classifyFailure(1, null, 'ENOSPC: no space left on device').kind).toBe('disk');
+    expect(classifyFailure(1, null, "'claude' is not recognized as an internal or external command").kind).toBe('missing');
+    expect(classifyFailure(1, null, 'MCP server ZohoMCP is not connected').kind).toBe('connector');
+    expect(classifyFailure(1, null, 'getaddrinfo ENOTFOUND supabase.co').kind).toBe('network');
+  });
+  it('never lets a key into the list of problems', () => {
+    const f = classifyFailure(1, null, 'boom Bearer abcdefghijklmnopqrstuvwxyz0123456789 and crew_' + 'a'.repeat(48));
+    expect(f.text).not.toContain('abcdefghijklmnopqrstuvwxyz');
+    expect(f.text).not.toMatch(/crew_a{20}/);
+    expect(f.text).toContain('[key hidden]');
+  });
+  it('keeps the newest 20 and does not repeat the same line, only refreshes its time', () => {
+    const list = [];
+    pushEvent('failed', 'same', list); pushEvent('failed', 'same', list);
+    expect(list).toHaveLength(1);
+    for (let i = 0; i < 30; i++) pushEvent('info', 'n' + i, list);
+    expect(list).toHaveLength(20);
+    expect(list[0].text).toBe('n29');
   });
 });
