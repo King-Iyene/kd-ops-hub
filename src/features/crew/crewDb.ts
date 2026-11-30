@@ -34,6 +34,7 @@ export interface CrewAgentPrivate {
   notes: string;
   model: string;
   effort?: string | null;   // low | medium | high | xhigh | max; null = not set
+  claude_account?: string | null;   // the Claude account this agent uses; null = follow the active one
   advisor_model: string | null;
   allowed_actions: string[];
   max_pending: number;

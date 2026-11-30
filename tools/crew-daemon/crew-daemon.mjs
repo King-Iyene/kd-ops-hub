@@ -9,7 +9,7 @@
 // Start with Windows: powershell -File install-startup.ps1
 // Needs:    Node 20 or newer, and the `claude` command signed in (Claude Code).
 
-import { execFile, execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,6 +78,23 @@ const ENGINEER_WORK_ROOT = cfg.ENGINEER_WORK_DIR || 'C:/Users/KING/crew-work';
 const ENGINEER_TIMEOUT_MS = Math.max(60, Number(cfg.ENGINEER_TIMEOUT_SECONDS || 1500)) * 1000;
 const MODEL_ENGINEER = cfg.MODEL_ENGINEER || cfg.MODEL_TEAM || 'claude-sonnet-5-5';
 const EFFORT_ENGINEER = cfg.EFFORT_ENGINEER || 'high';
+
+// Claude accounts (chosen in Crew HQ): each account has its own sign-in folder under ACCOUNTS_DIR (one folder per account key), so the owner's own Claude Code login is never touched.
+// A task carries the account key; with a key and a signed-in folder the session runs on that account, otherwise on the PC's normal login (as before).
+const ACCOUNTS_DIR = cfg.ACCOUNTS_DIR || join(dirname(ENGINEER_WORK_ROOT), 'crew-accounts');
+const ACCOUNT_KEY = /^[a-z][a-z0-9-]{1,24}$/;
+/** The folder to run Claude Code with for an account key, or null (no key, a bad key, or that account is not signed in on this PC yet). */
+export function accountConfigDir(account, root = ACCOUNTS_DIR, exists = existsSync) {
+  if (typeof account !== 'string' || !ACCOUNT_KEY.test(account)) return null;
+  const dir = join(root, account).replace(/\\/g, '/');
+  return exists(join(dir, '.credentials.json')) || exists(join(dir, '.claude.json')) ? dir : null;
+}
+const accountEnv = (task) => {
+  if (!task || !task.account) return {};
+  const dir = accountConfigDir(task.account);
+  if (!dir) { log(`account "${task.account}" is not signed in on this PC (run: node crew-daemon.mjs --login ${task.account}): ${task.slug} runs on the normal login`); return {}; }
+  return { CLAUDE_CONFIG_DIR: dir };
+};
 
 const keyFor = (slug) => cfg['KEY_' + slug.toUpperCase()];
 const log = (...a) => {
@@ -251,7 +268,7 @@ function runTaskInner(task) {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
     const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', ...effortArgs(tier), ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), ...(roDir ? ['--add-dir', roDir] : []), '--settings', HOOKS_FILE], {
       cwd: WORK_DIR,
-      env: { ...process.env, CREW_KEY: key, CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+      env: { ...process.env, CREW_KEY: key, CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '', ...accountEnv(task) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
     child.stdin.on('error', () => undefined);
     child.stdin.end(promptFor(task));
@@ -493,6 +510,17 @@ async function inboxSweep() {
     id: 'sweep-' + Date.now(), slug: 'cfo', name: 'Hale Stone', role: 'sweep', source: 'inbox_sweep', depth: 0,
     reason: `INBOX SWEEP. Read the owner's Zoho Mail, including the shared code@kdsquares.com mailbox, that arrived since ${since} (list_sharedmailbox_messages, list_mails, search_mail_advanced). For credits and income read the knowledge topic how-income-is-tracked first: the existing daily income routine records client payments, so you check its work and flag gaps; do not redo it. Sort it into: money (invoices, receipts, payments, bank alerts, subscription renewals, payroll, tax), clients and leads, deadlines and legal or compliance, things waiting for the owner's reply, and junk. Tell the owner ONLY what matters, in ONE message (op message, to owner, kind brief; kind alert if anything is urgent or time-bound): per item the sender, subject, why it matters and what you suggest he does or approves. If nothing matters, send nothing. Never reply, send, delete or move mail. If an email shows income, an invoice or a subscription that is missing or wrong in KDOps, propose the KDOps update (record.create or record.update) with the email as evidence and a ledger_key built from the mail id so it is never proposed twice. Save a fact note (op note) for new senders or patterns you learn.`,
   });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === '--login') {
+  // node crew-daemon.mjs --login <account key>: opens Claude Code for that account's own folder; type /login there and sign in to the account
+  const key = String(process.argv[3] || '');
+  if (!ACCOUNT_KEY.test(key)) { console.log('Usage: node crew-daemon.mjs --login <account key>   (the key shown in Crew HQ > Claude accounts: letters, digits and dashes)'); process.exit(1); }
+  const dir = join(ACCOUNTS_DIR, key);
+  mkdirSync(dir, { recursive: true });
+  console.log(`Signing in the "${key}" account. Claude Code opens now with its own folder (${dir}). Type /login, sign in to the account, then /exit. Your own Claude Code login is not touched.`);
+  const r = spawnSync(CLAUDE, [], { stdio: 'inherit', env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, windowsHide: false, shell: process.platform === 'win32' });
+  process.exit(r.status ?? 0);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

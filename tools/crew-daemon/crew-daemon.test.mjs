@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, branchFor, promptFor, effortArgs, engineerExecutorPrompt, prUrlOf, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -67,5 +67,18 @@ describe('the inbox sweep rhythm', () => {
   it('still supports an hourly rhythm when asked for', () => {
     expect(sweepDue(day(8).getTime(), day(10), 3 * 3600_000)).toBe(false);
     expect(sweepDue(day(8).getTime(), day(11), 3 * 3600_000)).toBe(true);
+  });
+});
+
+describe('Claude accounts on the PC', () => {
+  const has = (...files) => (f) => files.some((n) => f.replace(/\\/g, '/').endsWith(n));
+  it('uses the account folder only for a valid key that is signed in', () => {
+    expect(accountConfigDir('second', 'C:/accounts', has('second/.credentials.json'))).toBe('C:/accounts/second');
+    expect(accountConfigDir('second', 'C:/accounts', has('main/.credentials.json'))).toBeNull();
+  });
+  it('falls back to the normal login for no key, and refuses a key that could escape the folder', () => {
+    expect(accountConfigDir(null, 'C:/accounts', () => true)).toBeNull();
+    expect(accountConfigDir('../evil', 'C:/accounts', () => true)).toBeNull();
+    expect(accountConfigDir('A B', 'C:/accounts', () => true)).toBeNull();
   });
 });
