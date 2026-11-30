@@ -278,6 +278,13 @@
 - **Size to copy:** Small.
 - **Depends on:** A database.
 
+### No keys or secrets live in the code
+- **What it does:** Passwords, tokens and other secrets aren't written into the codebase. They sit **encrypted in a secret store (Supabase Vault)**, and the code just looks them up by name when it runs.
+- **Why it's useful:** The code is safe to share or back up with nothing sensitive in it, secrets never end up in version history, and I can rotate a key without touching code.
+- **How it's built:** Secrets stored in the database's Vault; functions read them by name at runtime.
+- **Size to copy:** Small.
+- **Depends on:** A secret store (Supabase Vault, or any equivalent).
+
 ### Nothing leaves under a human's name without approval
 - **What it does:** Anything client-facing goes out under a person's name only after I approve it; the agents are an internal structure, not something shown to clients.
 - **Why it's useful:** Protects the brand and avoids "an AI emailed my client" moments.
