@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branchFor, engineerExecutorPrompt, prUrlOf } from './crew-daemon.mjs';
+import { branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -18,5 +18,26 @@ describe('engineer executor', () => {
     for (const s of ['CLAUDE.md', 'Fix the login button', 'git checkout -b arthur/x-abcdef', 'git push -u origin arthur/x-abcdef', 'gh pr create', 'Generated with Claude Code', 'report_done', '"ok":true', 'src/auth']) expect(t).toContain(s);
     expect(t).not.toContain('previous attempt');
     expect(engineerExecutorPrompt('engineering_head', p, 'arthur/x-abcdef', true)).toContain('previous attempt');
+  });
+});
+
+describe('model tier by role (the KDOffice charter)', () => {
+  const t = (slug, role) => tierFor({ slug, role: role ?? slug });
+  it('puts Hale and Arthur on Sonnet with high effort', () => {
+    expect(t('cfo')).toEqual({ model: 'claude-sonnet-5-5', effort: 'high' });
+    expect(t('engineering_head')).toEqual({ model: 'claude-sonnet-5-5', effort: 'high' });
+  });
+  it('puts the other Heads on Sonnet with standard effort', () => {
+    for (const s of ['finance_head', 'marketing_head', 'ndi_head', 'ops_head']) expect(t(s)).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
+  });
+  it('puts Edmund and Margaret on Haiku and sets no effort for them', () => {
+    for (const s of ['controller', 'people_head']) {
+      expect(t(s).model).toBe('claude-haiku-5-5');
+      expect(effortArgs(t(s))).toEqual([]);
+    }
+    expect(effortArgs(t('cfo'))).toEqual(['--effort', 'high']);
+  });
+  it('runs a routine sweep at the team level even for Hale', () => {
+    expect(tierFor({ slug: 'cfo', role: 'sweep' })).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
   });
 });

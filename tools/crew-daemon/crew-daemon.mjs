@@ -43,6 +43,24 @@ const MODEL_TEAM = cfg.MODEL_TEAM || 'claude-sonnet-5-5';
 // thinking effort: the CFO thinks hard, everyone else at a medium level (tokens cost money)
 const EFFORT_CFO = cfg.EFFORT_CFO || 'high';
 const EFFORT_TEAM = cfg.EFFORT_TEAM || 'medium';
+// The KDOffice charter's model tier by role (set per agent here, not per task):
+//   Hale (cfo) and Arthur (engineering_head): Sonnet, high effort   |   Charles, Charlotte, Amelia, Henry: Sonnet, standard effort
+//   Edmund (controller) and Margaret (people_head): Haiku (the effort dial is not set for Haiku: it does not buy back what a higher tier gives)
+const MODEL_LIGHT = cfg.MODEL_LIGHT || 'claude-haiku-5-5';
+const EFFORT_LIGHT = cfg.EFFORT_LIGHT || '';
+const EFFORT_ARTHUR = cfg.EFFORT_ARTHUR || 'high';
+const LIGHT_SLUGS = new Set(['controller', 'people_head']);
+/** Which model and thinking effort a task runs on. A routine inbox sweep or data pull runs at the team level even for Hale (the charter: save high effort for the hard calls). */
+export function tierFor(task) {
+  const slug = task && task.slug;
+  if (task && task.role === 'sweep') return { model: MODEL_TEAM, effort: EFFORT_TEAM };
+  if (slug === 'cfo') return { model: MODEL_CFO, effort: EFFORT_CFO };
+  if (slug === 'engineering_head') return { model: MODEL_TEAM, effort: EFFORT_ARTHUR };
+  if (LIGHT_SLUGS.has(slug)) return { model: MODEL_LIGHT, effort: EFFORT_LIGHT };
+  return { model: MODEL_TEAM, effort: EFFORT_TEAM };
+}
+/** The --effort flag, or nothing when no effort is set for that tier. */
+export const effortArgs = (tier) => (tier.effort ? ['--effort', tier.effort] : []);
 
 // Engineer tasks (Arthur): the repo clone worktrees are cut from, where the throwaway worktrees live, and the time limit of one session
 const ENGINEER_REPO = cfg.ENGINEER_REPO_DIR || 'G:/GitHub Repos/kd-ops-hub';
@@ -214,13 +232,14 @@ function runTaskInner(task) {
   const roDir = task.slug === 'engineering_head' ? repoReadOnly() : null;
   const key = keyFor(task.slug);
   if (!key) { log(`no key for ${task.slug}: skipped task ${task.id}`); return Promise.resolve(); }
-  const model = task.role === 'cfo' ? MODEL_CFO : MODEL_TEAM;
+  const tier = tierFor(task);
+  const model = tier.model;
   running++;
   active.add(task.slug);
   log(`start ${task.slug} (${task.source}) ${String(task.reason).slice(0, 80).replace(/\s+/g, ' ')}`);
   return new Promise((resolve) => {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
-    const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', '--effort', task.role === 'cfo' ? EFFORT_CFO : EFFORT_TEAM, ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), ...(roDir ? ['--add-dir', roDir] : []), '--settings', HOOKS_FILE], {
+    const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', ...effortArgs(tier), ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', `Bash(node ${CALL}:*)`, ...readToolsFor(task.slug), ...(roDir ? ['--add-dir', roDir] : []), '--settings', HOOKS_FILE], {
       cwd: WORK_DIR,
       env: { ...process.env, CREW_KEY: key, CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
