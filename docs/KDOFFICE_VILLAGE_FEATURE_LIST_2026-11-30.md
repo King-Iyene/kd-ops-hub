@@ -166,7 +166,7 @@
 ## 4. Controlling the work (approve/decline, pause/resume, triggers, schedules, to-dos, hand-offs)
 
 ### Approve-before-anything-changes queue
-- **What it does:** Agents can't change data, pay, or ship code by themselves — they file a **proposal** that waits for me. I work a single stack one at a time, with a plain "if you approve / if you reject" note and a before/after preview of the change. Risky ones need a second confirming click.
+- **What it does:** Agents can't change data, pay, or ship code by themselves — they file a **proposal** that waits for me. I work a single stack one at a time, with a plain "if you approve / if you reject" note; for a data change it also shows a **before/after table** (the field, its value now, and the value proposed). Risky ones need a second confirming click.
 - **Why it's useful:** The whole thing is safe by design: the crew does the thinking, I keep the final say.
 - **How it's built:** A proposals table + an owner-only "decide" function that applies approved changes deterministically.
 - **Size to copy:** Large.
@@ -364,7 +364,7 @@
 2. **A whole AI org run through one Chief of Staff** — I talk to a single agent; behind it is a real org chart (heads of finance, ops, marketing, engineering, etc.) that hands work off to each other, escalates, reports on a daily/weekly cadence, and even manages its own hire/fire on logged evidence. It behaves like a small company, not a pile of bots.
 3. **Agents physically walk to my avatar with a red "Needs you" flag** — in the 2.5D office I can read the entire state of the business at a glance: who's working, who's talking to whom, and what's waiting on me pops up as a red bubble over my character. It costs zero tokens (it's just animation reading their status).
 4. **A sandboxed "engineer" agent that ships real pull requests** — I approve a coding task and a locked-down session does it in an isolated copy of the repo, runs the tests, and opens a pull request for me to review. It physically *cannot* push to the main branch, force-push, merge, or read secret files. Real code changes, zero chance of it shipping itself.
-5. **Nothing changes without my approval — and I can replay the whole path** — agents can only read, talk and *propose*; I approve one decision at a time with a before/after preview, and for any request I can see the full hop-by-hop trail (who asked whom, who picked it up, who's sitting on it, with timestamps). Safe by construction, and fully auditable.
+5. **Nothing changes without my approval — and I can replay the whole path** — agents can only read, talk and *propose*; I approve one decision at a time (and for a data edit I see a before/after table of exactly what will change), and for any request I can see the full hop-by-hop trail (who asked whom, who picked it up, who's sitting on it, with timestamps). Safe by construction, and fully auditable.
 
 ---
 
