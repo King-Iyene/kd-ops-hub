@@ -7936,6 +7936,7 @@ export type Database = {
       }
       crew_wake_queue: {
         Row: {
+          account: string | null
           agent_id: string
           attempts: number
           created_at: string
@@ -7950,6 +7951,7 @@ export type Database = {
           status: string
         }
         Insert: {
+          account?: string | null
           agent_id: string
           attempts?: number
           created_at?: string
@@ -7964,6 +7966,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          account?: string | null
           agent_id?: string
           attempts?: number
           created_at?: string
