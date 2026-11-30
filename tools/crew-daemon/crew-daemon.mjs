@@ -83,16 +83,16 @@ const EFFORT_ENGINEER = cfg.EFFORT_ENGINEER || 'high';
 // A task carries the account key; with a key and a signed-in folder the session runs on that account, otherwise on the PC's normal login (as before).
 const ACCOUNTS_DIR = cfg.ACCOUNTS_DIR || join(dirname(ENGINEER_WORK_ROOT), 'crew-accounts');
 const ACCOUNT_KEY = /^[a-z][a-z0-9-]{1,24}$/;
-/** The folder to run Claude Code with for an account key, or null (no key, a bad key, or that account is not signed in on this PC yet). */
+/** The folder to run Claude Code with for an account key, or null (no key, a bad key, or no such folder on this PC). The database only hands out the key of an account that is signed in. */
 export function accountConfigDir(account, root = ACCOUNTS_DIR, exists = existsSync) {
   if (typeof account !== 'string' || !ACCOUNT_KEY.test(account)) return null;
   const dir = join(root, account).replace(/\\/g, '/');
-  return exists(join(dir, '.credentials.json')) || exists(join(dir, '.claude.json')) ? dir : null;
+  return exists(dir) ? dir : null;
 }
 const accountEnv = (task) => {
   if (!task || !task.account) return {};
   const dir = accountConfigDir(task.account);
-  if (!dir) { log(`account "${task.account}" is not signed in on this PC (run: node crew-daemon.mjs --login ${task.account}): ${task.slug} runs on the normal login`); return {}; }
+  if (!dir) { log(`account "${task.account}" has no sign-in folder on this PC (press Sign in in Crew HQ): ${task.slug} runs on the normal login`); return {}; }
   return { CLAUDE_CONFIG_DIR: dir };
 };
 
@@ -308,6 +308,46 @@ function runTaskInner(task) {
     });
     child.on('error', (e) => { clearTimeout(timer); running--; active.delete(task.slug); log(`could not start claude: ${e.message}`); resolve(); });
   });
+}
+
+// ── Claude accounts: report which accounts are signed in (Claude Code says so, per account folder) and open Claude's login for an account when the owner presses "Sign in" in Crew HQ ──
+export function parseAuthStatus(stdout) {
+  try { const j = JSON.parse(String(stdout)); return { signedIn: j && j.loggedIn === true, email: typeof j?.email === 'string' ? j.email : (typeof j?.account?.email === 'string' ? j.account.email : '') }; } catch { return { signedIn: false, email: '' }; }
+}
+const authStatus = (profile) => new Promise((resolve) => {
+  const dir = join(ACCOUNTS_DIR, profile);
+  if (!existsSync(dir)) { resolve({ signedIn: false, email: '' }); return; }
+  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (err, stdout) => resolve(err && !stdout ? { signedIn: false, email: '' } : parseAuthStatus(stdout)));
+});
+const logins = new Map();   // profile -> started at (a login page is open on this PC)
+function startLogin(profile, email) {
+  const started = logins.get(profile);
+  if (started && Date.now() - started < 6 * 60_000) return;
+  if (!ACCOUNT_KEY.test(profile)) return;
+  const dir = join(ACCOUNTS_DIR, profile);
+  try { mkdirSync(dir, { recursive: true }); } catch { /* the spawn below reports it */ }
+  logins.set(profile, Date.now());
+  log(`opening Claude's login for the "${profile}" account on this PC${email ? ' (' + email + ')' : ''}`);
+  const child = spawn(CLAUDE, ['auth', 'login', ...(email ? ['--email', email] : [])], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, stdio: 'ignore', windowsHide: false, shell: process.platform === 'win32' });
+  const timer = setTimeout(() => child.kill(), 5 * 60_000);
+  child.on('close', () => { clearTimeout(timer); logins.delete(profile); });
+  child.on('error', (e) => { clearTimeout(timer); logins.delete(profile); log(`could not open the login: ${e.message}`); });
+}
+let lastReports = [];
+async function syncAccounts() {
+  const key = keyFor('cfo');
+  if (!key) return;
+  try {
+    const r = await gateway(key, { op: 'claude_accounts', reports: lastReports });
+    const res = r?.result ?? {};
+    for (const q of Array.isArray(res.login_requests) ? res.login_requests : []) startLogin(String(q.profile), q.email ? String(q.email) : '');
+    const reports = [];
+    for (const a of Array.isArray(res.accounts) ? res.accounts : []) {
+      const s = await authStatus(String(a.profile));
+      reports.push({ profile: String(a.profile), signed_in: s.signedIn, email: s.email });
+    }
+    lastReports = reports;
+  } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) log(`could not sync the Claude accounts: ${e.message}`.slice(0, 200)); }
 }
 
 async function tick() {
@@ -549,6 +589,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   setInterval(() => { void inboxSweep(); }, 10 * 60_000);
   setTimeout(() => { void inboxSweep(); }, 60_000);
   setInterval(() => { void tick(); }, POLL_MS);
+  setInterval(() => { void syncAccounts(); }, 30_000);
+  setTimeout(() => { void syncAccounts(); }, 5_000);
   setInterval(() => { void executeApproved(); }, 60_000);
   void tick();
 }

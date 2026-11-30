@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -82,9 +82,15 @@ describe('Arthur reads SubSync too, read-only', () => {
 
 describe('Claude accounts on the PC', () => {
   const has = (...files) => (f) => files.some((n) => f.replace(/\\/g, '/').endsWith(n));
-  it('uses the account folder only for a valid key that is signed in', () => {
-    expect(accountConfigDir('second', 'C:/accounts', has('second/.credentials.json'))).toBe('C:/accounts/second');
-    expect(accountConfigDir('second', 'C:/accounts', has('main/.credentials.json'))).toBeNull();
+  it('uses the account folder for a valid key when that folder exists on the PC', () => {
+    expect(accountConfigDir('second', 'C:/accounts', has('accounts/second'))).toBe('C:/accounts/second');
+    expect(accountConfigDir('second', 'C:/accounts', has('accounts/main'))).toBeNull();
+  });
+  it('reads the sign-in state Claude Code reports, and treats anything unreadable as not signed in', () => {
+    expect(parseAuthStatus('{"loggedIn":true,"email":"ndi@example.org"}')).toEqual({ signedIn: true, email: 'ndi@example.org' });
+    expect(parseAuthStatus('{"loggedIn":false}')).toEqual({ signedIn: false, email: '' });
+    expect(parseAuthStatus('not json')).toEqual({ signedIn: false, email: '' });
+    expect(parseAuthStatus('')).toEqual({ signedIn: false, email: '' });
   });
   it('falls back to the normal login for no key, and refuses a key that could escape the folder', () => {
     expect(accountConfigDir(null, 'C:/accounts', () => true)).toBeNull();

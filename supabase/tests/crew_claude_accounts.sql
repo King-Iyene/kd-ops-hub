@@ -11,7 +11,8 @@ BEGIN
   INSERT INTO public.crew_wake_queue (agent_id, reason, source) VALUES (ed, 'wake one', 'owner');
   t := (SELECT e FROM jsonb_array_elements(public.crew_claim_wakes(cfo, 3)) e WHERE e ->> 'slug' = 'controller' LIMIT 1);
   o := o || 'default_is_null=' || ((t -> 'account') = 'null'::jsonb) || '; ';
-  -- switch everyone to Second
+  -- switch everyone to Second (it must be signed in first: the daemon reports that)
+  PERFORM public.crew_claude_sync(cfo, '[{"profile":"second","signed_in":true,"email":"x@y.co"},{"profile":"main","signed_in":true}]'::jsonb);
   PERFORM public.crew_use_claude_account(a2);
   INSERT INTO public.crew_wake_queue (agent_id, reason, source) VALUES (ed, 'wake two', 'owner');
   t := (SELECT e FROM jsonb_array_elements(public.crew_claim_wakes(cfo, 3)) e WHERE e ->> 'slug' = 'controller' LIMIT 1);

@@ -1,50 +1,75 @@
-// Claude accounts: which Claude account the agents run on. Each account is signed in ONCE on the PC (in its own folder, so the owner's own Claude Code login is never
-// touched); here the owner adds it by name, switches the account everyone uses with one click, and can give one agent a different account. Nothing secret is stored or
-// shown: an account is only a name and the short key of its sign-in folder.
+// Claude accounts: which Claude account the agents run on. You add an account by name (and the email you sign in with), press Sign in (Claude's own login page opens on
+// the PC: you log in there with your email), and once the screen says Signed in you press Use this. Nothing secret is stored or shown here: an account is a name, an email
+// address, a folder key and whether the PC reports it signed in. "Use this" is not possible until the account is signed in.
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { useAddClaudeAccount, useClaudeAccounts, useRemoveClaudeAccount, useUseClaudeAccount } from '../useCrew';
+import { useAddClaudeAccount, useClaudeAccounts, useRemoveClaudeAccount, useRequestClaudeLogin, useUseClaudeAccount, type ClaudeAccount } from '../useCrew';
 import { Btn, Chip, Eyebrow } from './ui';
 
 export const accountKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^[^a-z]+/, '').slice(0, 24);
+
+/** The PC reports every 30 seconds: no report for 2 minutes means the daemon is not running. */
+const pcSeen = (a: ClaudeAccount) => !!a.checked_at && Date.now() - new Date(a.checked_at).getTime() < 120_000;
+
+function StateChip({ a }: { a: ClaudeAccount }) {
+  if (a.signed_in) return <Chip tone="signal">Signed in{a.signed_in_as ? ` as ${a.signed_in_as}` : ''}</Chip>;
+  if (a.login_pending) return <Chip>Waiting for you to log in on the PC&hellip;</Chip>;
+  return <Chip tone="risk">Not signed in</Chip>;
+}
 
 export function ClaudeAccountsCard() {
   const q = useClaudeAccounts();
   const add = useAddClaudeAccount();
   const remove = useRemoveClaudeAccount();
   const use = useUseClaudeAccount();
+  const login = useRequestClaudeLogin();
   const { toast } = useToast();
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const key = accountKey(name);
   const accounts = q.data?.accounts ?? [];
   const active = q.data?.active ?? null;
-  const fail = (e: unknown) => toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+  const activeAccount = accounts.find((a) => a.id === active);
+  const fail = (e: unknown) => toast({ title: 'Not done', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
   return (
     <section className="rounded-2xl border bg-card p-4" aria-label="Claude accounts">
       <Eyebrow>Claude accounts</Eyebrow>
-      <p className="mt-1 text-sm">The agents run on the account chosen here. Switching takes effect from the next task. Sign each account in once on the PC; nothing secret is kept here.</p>
+      <p className="mt-1 text-sm">The agents run on the account chosen here, from the next task. Add an account, press <b>Sign in</b> (Claude&rsquo;s login opens on your PC: log in with your email), then <b>Use this</b>. No passwords or tokens are kept here.</p>
       {q.error ? <p role="alert" className="mt-2 text-xs text-destructive">Could not read the accounts.</p> : null}
-      <ul className="mt-3 space-y-2">
+      {activeAccount && !activeAccount.signed_in ? <p role="alert" className="mt-2 rounded-md bg-[hsl(var(--hq-risk)/0.12)] px-2 py-1 text-xs font-semibold text-[hsl(var(--hq-risk))]">{activeAccount.name} is chosen but is not signed in on the PC, so the agents are still on the PC&rsquo;s normal login. Press Sign in.</p> : null}
+      <ul className="mt-3 space-y-3">
         <li className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">The PC&rsquo;s normal login</span>
           {active === null ? <Chip tone="signal">In use</Chip> : <Btn tone="soft" disabled={use.isPending} onClick={() => use.mutate(null, { onError: fail })}>Use this</Btn>}
         </li>
         {accounts.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold">{a.name}</span><span className="text-xs text-muted-foreground">key {a.profile}</span>
-            {active === a.id ? <Chip tone="signal">In use</Chip> : <Btn tone="soft" disabled={use.isPending} onClick={() => use.mutate(a.id, { onSuccess: () => toast({ title: `The agents will use ${a.name} from the next task` }), onError: fail })}>Use this</Btn>}
-            <Btn tone="ghost" disabled={remove.isPending} aria-label={`Remove ${a.name}`} onClick={() => remove.mutate(a.id, { onError: fail })}>Remove</Btn>
+          <li key={a.id} className="space-y-1 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{a.name}</span>{a.email ? <span className="text-xs text-muted-foreground">{a.email}</span> : null}
+              <StateChip a={a} />
+              {active === a.id ? <Chip tone="signal">In use</Chip> : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Btn tone="soft" disabled={login.isPending || !!a.login_pending} aria-label={`Sign in ${a.name}`}
+                onClick={() => login.mutate(a.id, { onSuccess: () => toast({ title: 'Look at your PC: Claude’s login page is opening', description: a.email ? `Log in with ${a.email}.` : 'Log in with the account’s email.' }), onError: fail })}>{a.signed_in ? 'Sign in again' : 'Sign in'}</Btn>
+              {active !== a.id ? <Btn tone="soft" disabled={use.isPending || !a.signed_in} aria-label={`Use ${a.name}`} title={a.signed_in ? undefined : 'Sign this account in first'}
+                onClick={() => use.mutate(a.id, { onSuccess: () => toast({ title: `The agents will use ${a.name} from the next task` }), onError: fail })}>Use this</Btn> : null}
+              <Btn tone="ghost" disabled={remove.isPending} aria-label={`Remove ${a.name}`} onClick={() => remove.mutate(a.id, { onError: fail })}>Remove</Btn>
+            </div>
+            {a.login_pending && !pcSeen(a) ? <p className="text-xs text-muted-foreground">The PC has not answered yet: it must be on with the Crew daemon running (restart it after updating).</p> : null}
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="min-w-0 text-xs text-muted-foreground">New account name
-          <input aria-label="New account name" className="mt-0.5 block w-48 max-w-full rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="for example Second" />
+          <input aria-label="New account name" className="mt-0.5 block w-44 max-w-full rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="for example Second" />
+        </label>
+        <label className="min-w-0 text-xs text-muted-foreground">Email you sign in with (optional)
+          <input aria-label="Email for the new account" type="email" className="mt-0.5 block w-56 max-w-full rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
         </label>
         <Btn tone="soft" disabled={add.isPending || name.trim().length < 2 || key.length < 2}
-          onClick={() => add.mutate({ name: name.trim(), profile: key }, { onSuccess: () => { toast({ title: `${name.trim()} added: now sign it in on the PC` }); setName(''); }, onError: fail })}>Add</Btn>
+          onClick={() => add.mutate({ name: name.trim(), profile: key, email }, { onSuccess: () => { toast({ title: `${name.trim()} added: now press Sign in` }); setName(''); setEmail(''); }, onError: fail })}>Add</Btn>
       </div>
-      {key.length >= 2 ? <p className="mt-2 text-xs text-muted-foreground">Then, once, on the PC: <code className="rounded bg-muted px-1">node crew-daemon.mjs --login {key}</code> (in the crew-daemon folder), type /login in the window that opens and sign in to that Claude account.</p> : null}
     </section>
   );
 }

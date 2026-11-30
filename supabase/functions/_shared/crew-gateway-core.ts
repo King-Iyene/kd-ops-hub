@@ -20,7 +20,7 @@ export type Plan = RpcPlan | ReadPlan;
 
 export const OPS = [
   'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -246,6 +246,18 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
       const targetId = await lookup(who);
       if (!targetId) throw new GatewayError('no agent called ' + who);
       return { fn: 'crew_wake', args: { p_agent: agentId, p_target: targetId, p_reason: text(a, 'reason', 1000), p_depth: int(a, 'depth', 0, 5, 0) } };
+    }
+    // the daemon on the PC (Hale's key only: the database checks) reports which Claude accounts are signed in and collects the sign-in requests
+    case 'claude_accounts': {
+      const raw = a.reports;
+      const list = Array.isArray(raw) ? raw : [];
+      if (list.length > 20) throw new GatewayError('reports: at most 20 accounts');
+      const reports = list.map((x) => {
+        const o = isObj(x) ? x : {};
+        if (typeof o.profile !== 'string' || !/^[a-z][a-z0-9-]{1,24}$/.test(o.profile)) throw new GatewayError('each report needs a profile key');
+        return { profile: o.profile, signed_in: o.signed_in === true, email: typeof o.email === 'string' ? o.email.slice(0, 120) : '' };
+      });
+      return { fn: 'crew_claude_sync', args: { p_agent: agentId, p_reports: reports } };
     }
     case 'wakes': return { fn: 'crew_claim_wakes', args: { p_agent: agentId, p_max: int(a, 'max', 1, 12, 6) } };
     // meetings: read the thread, add one contribution; the chair, when asked, sends the minutes. A meeting changes nothing (the database checks membership and turns).

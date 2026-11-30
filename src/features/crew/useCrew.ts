@@ -119,15 +119,21 @@ export function useSetAgentModel() {
     (v) => cdb.rpc('crew_set_agent_model', { p_agent: v.agentId, p_model: v.model, p_effort: v.effort || null }) as never, { onSuccess: refresh });
 }
 
-export interface ClaudeAccount { id: string; name: string; profile: string }
+export interface ClaudeAccount { id: string; name: string; profile: string; email?: string | null; signed_in?: boolean; signed_in_as?: string | null; checked_at?: string | null; login_pending?: boolean }
 export interface ClaudeAccountsStatus { active: string | null; accounts: ClaudeAccount[] }
 
 export function useClaudeAccounts() {
-  return useSupabaseQuery<ClaudeAccountsStatus>([...KEY, 'claude-accounts'], () => cdb.rpc('crew_claude_accounts_status') as never, { staleTime: 15_000, retry: 1 });
+  return useSupabaseQuery<ClaudeAccountsStatus>([...KEY, 'claude-accounts'], () => cdb.rpc('crew_claude_accounts_status') as never,
+    { staleTime: 3_000, refetchInterval: (query: { state: { data?: ClaudeAccountsStatus } }) => (query.state.data?.accounts.some((a) => a.login_pending) ? 3_000 : 15_000), retry: 1 });
 }
 export function useAddClaudeAccount() {
   const refresh = useRefresh();
-  return useSupabaseMutation<string, { name: string; profile: string }>((v) => cdb.rpc('crew_add_claude_account', { p_name: v.name, p_profile: v.profile }) as never, { onSuccess: refresh });
+  return useSupabaseMutation<string, { name: string; profile: string; email?: string }>((v) => cdb.rpc('crew_add_claude_account', { p_name: v.name, p_profile: v.profile, p_email: v.email?.trim() ? v.email.trim() : null }) as never, { onSuccess: refresh });
+}
+/** Press "Sign in": the daemon opens Claude's own login for this account on the PC. */
+export function useRequestClaudeLogin() {
+  const refresh = useRefresh();
+  return useSupabaseMutation<null, string>((id) => cdb.rpc('crew_request_claude_login', { p_id: id }) as never, { onSuccess: refresh });
 }
 export function useRemoveClaudeAccount() {
   const refresh = useRefresh();
