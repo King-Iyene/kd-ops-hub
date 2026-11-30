@@ -342,12 +342,12 @@
 - **Size to copy:** Medium.
 - **Depends on:** A Claude subscription + Claude Code installed on the PC.
 
-### Optional cloud runner (so agents can run without my PC)
-- **What it does:** A cloud path can run the crew even when my PC is off, firing a scheduled routine. It shares the same work queue as the PC daemon, so they never double-run. *(Optional — off unless its secrets are set.)*
-- **Why it's useful:** A fallback for always-on behaviour without leaving a PC on.
+### Optional cloud runner (built-in, currently switched off)
+- **What it does:** There's a second, backup way for the crew to run with my PC off: a cloud function that fires a scheduled Claude routine and pulls from the same waiting-work queue as the PC daemon (so the two never run the same job twice). **It only turns on if two secrets are set, and in my setup it's off — so today the agents still need my PC running.** *(built, not enabled)*
+- **Why it's useful:** An optional always-on fallback, if I ever want the crew to act without leaving a PC on.
 - **How it's built:** A cloud function + a Claude routine token.
 - **Size to copy:** Small.
-- **Depends on:** A Claude routine token; this is an add-on to the PC daemon.
+- **Depends on:** A Claude routine token; it's an add-on to the PC daemon and is not currently enabled.
 
 ### Auto-deploy on merge
 - **What it does:** Database changes and backend functions deploy automatically when I merge to the main branch (via CI).
