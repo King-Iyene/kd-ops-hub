@@ -11,7 +11,7 @@
 
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { hostname } from 'node:os';
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,7 +20,7 @@ const ENV_FILE = process.env.CREW_ENV_FILE || join(HERE, 'crew-daemon.env');
 const LOG_FILE = join(HERE, 'crew-daemon.log');
 // each executive's session runs in its own empty folder, so it cannot see this program or the keys file
 const WORK_DIR = join(HERE, 'work');
-const CALL = join(HERE, 'crew-call.mjs').replace(/\\/g, '/');
+const CALL_SRC = join(HERE, 'crew-call.mjs').replace(/\\/g, '/');
 // A folder with a space in its name ("G:/GitHub Repos/...") makes the agent quote the path, and Claude Code then does NOT match an unquoted allow rule: every gateway call is refused,
 // the session ends after 2 turns having done nothing (no run, no reply) while still spending tokens. So the path is shown quoted in every prompt, and the allow rule is given in every spelling.
 export const callCommand = (call = CALL) => (/\s/.test(call) ? `node "${call}"` : `node ${call}`);
@@ -102,6 +102,18 @@ export const effortArgs = (tier) => (tier.effort ? ['--effort', tier.effort] : [
 // Engineer tasks (Arthur): the repo clone worktrees are cut from, where the throwaway worktrees live, and the time limit of one session
 const ENGINEER_REPO = cfg.ENGINEER_REPO_DIR || 'G:/GitHub Repos/kd-ops-hub';
 const ENGINEER_WORK_ROOT = cfg.ENGINEER_WORK_DIR || 'C:/Users/KING/crew-work';
+/**
+ * The agents' gateway command must be a path with NO space. With a space ("G:/GitHub Repos/...") an agent may quote it, put it in a variable, or cd first, and Claude Code refuses
+ * every spelling it was not told about, so the session does nothing. A copy of crew-call.mjs is kept in a space-free folder and refreshed at every start; if it cannot be made, the
+ * original path is used (quoted, see callCommand).
+ */
+export function spaceFreeCall(src, root, fs = { mkdirSync, copyFileSync }) {
+  if (!/\s/.test(src)) return src;
+  const dst = join(root, 'crew-call.mjs').replace(/\\/g, '/');
+  if (/\s/.test(dst)) return src;
+  try { fs.mkdirSync(root, { recursive: true }); fs.copyFileSync(src, dst); return dst; } catch { return src; }
+}
+const CALL = spaceFreeCall(CALL_SRC, ENGINEER_WORK_ROOT);
 const ENGINEER_TIMEOUT_MS = Math.max(60, Number(cfg.ENGINEER_TIMEOUT_SECONDS || 1500)) * 1000;
 const MODEL_ENGINEER = cfg.MODEL_ENGINEER || cfg.MODEL_TEAM || 'claude-sonnet-5-5';
 const EFFORT_ENGINEER = cfg.EFFORT_ENGINEER || 'high';
