@@ -15,9 +15,10 @@ vi.mock('../hooks', () => ({ useLatestRuns: () => ({ byAgent: new Map() }), useW
 vi.mock('../queries', () => ({ useUsage: () => ({ rows: [], isLoading: false, error: null }), useFlowWakes: () => ({ data: [] }), useLimits: () => ({ status: null }) }));
 vi.mock('../../useCrew', () => {
   const q = (data: unknown) => ({ data, isLoading: false, error: null });
+  const noServerDismissals = { server: undefined, ready: false, save: vi.fn(), restore: vi.fn() };
   const mut = () => ({ mutate: vi.fn(), isPending: false });
   return {
-    useCrewAgents: () => q(team), useCrewPrivate: () => q([]), useCrewKnowledge: () => q([]), useCrewMistakes: () => q([]), useCrewNotes: () => q([]), useCrewRuns: () => q([]),
+    useServerDismissals: () => noServerDismissals, useCrewAgents: () => q(team), useCrewPrivate: () => q([]), useCrewKnowledge: () => q([]), useCrewMistakes: () => q([]), useCrewNotes: () => q([]), useCrewRuns: () => q([]),
     useIssueToken: mut, useRevokeTokens: mut, useRetireNote: mut, useDecideProposal: mut, useSay: mut, useMarkRead: mut, useResolveOrder: mut, useGiveOrder: mut,
   };
 });

@@ -189,6 +189,8 @@ export interface CrewSettings {
   cliq_commands_enabled?: boolean; cliq_owner_id?: string | null;
   /** Send to the owner as a direct message instead of a channel, and the last problem sending or reading in Cliq (plain words). Missing until the migration has run. */
   cliq_dm?: boolean; cliq_error?: string | null; cliq_error_at?: string | null;
+  /** The question and card ids the owner dismissed ("Not needed"), kept in the database so they stay dismissed on every browser. Missing until the migration has run. */
+  dismissed_ids?: string[];
 }
 export interface CliqConnection { id: string; name: string; kind: string; status?: string; config: { channel?: string; mode?: string } }
 

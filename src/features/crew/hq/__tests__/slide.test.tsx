@@ -13,8 +13,9 @@ const proposal = (id: string, minutesAgo: number): CrewProposal => ({
 const state = vi.hoisted(() => ({ proposals: [] as unknown[] }));
 vi.mock('../../useCrew', () => {
   const q = (data: unknown) => ({ data, isLoading: false, error: null });
+  const noServerDismissals = { server: undefined, ready: false, save: vi.fn(), restore: vi.fn() };
   const mut = () => ({ mutate: vi.fn(), isPending: false });
-  return { useCrewAgents: () => q([agent]), useCrewInbox: () => q([]), useCrewProposals: () => q(state.proposals), useCrewOrders: () => q([]), useDecideProposal: mut, useSay: mut, useMarkRead: mut, useResolveOrder: mut, useGiveOrder: mut };
+  return { useServerDismissals: () => noServerDismissals, useCrewAgents: () => q([agent]), useCrewInbox: () => q([]), useCrewProposals: () => q(state.proposals), useCrewOrders: () => q([]), useDecideProposal: mut, useSay: mut, useMarkRead: mut, useResolveOrder: mut, useGiveOrder: mut };
 });
 vi.mock('../../components/PauseToggle', () => ({ usePausedAgents: () => ({ data: [] }), PauseToggle: () => null }));
 vi.mock('../hooks', () => ({ useCrewAllAgents: () => ({ data: [agent] }), useWakeQueue: () => ({ data: undefined }) }));

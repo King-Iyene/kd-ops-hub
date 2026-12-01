@@ -16,8 +16,9 @@ const msg = (o: Partial<CrewMessage> & { id: string }): CrewMessage => ({ thread
 const state = vi.hoisted(() => ({ proposals: [] as unknown[], messages: [] as unknown[], decide: vi.fn(), say: vi.fn() }));
 vi.mock('../../useCrew', () => {
   const q = (data: unknown) => ({ data, isLoading: false, error: null });
+  const noServerDismissals = { server: undefined, ready: false, save: vi.fn(), restore: vi.fn() };
   return {
-    useCrewAgents: () => q(team), useCrewInbox: () => q(state.messages), useCrewProposals: () => q(state.proposals), useCrewOrders: () => q([]),
+    useServerDismissals: () => noServerDismissals, useCrewAgents: () => q(team), useCrewInbox: () => q(state.messages), useCrewProposals: () => q(state.proposals), useCrewOrders: () => q([]),
     useDecideProposal: () => ({ mutate: state.decide, isPending: false }), useSay: () => ({ mutate: state.say, isPending: false }), useMarkRead: () => ({ mutate: vi.fn(), isPending: false }),
     useResolveOrder: () => ({ mutate: vi.fn(), isPending: false }), useGiveOrder: () => ({ mutate: vi.fn(), isPending: false }),
   };
