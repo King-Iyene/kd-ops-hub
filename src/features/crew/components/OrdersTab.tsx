@@ -8,6 +8,7 @@ import type { CrewOrder, OrderStatus } from '../crewDb';
 import { useCrewAgents, useCrewOrders, useGiveOrder, useResolveOrder } from '../useCrew';
 import { Empty } from './shared';
 import { agentName, ago } from '../helpers';
+import { enterToSend } from '../enterToSend';
 
 const TONE: Record<OrderStatus, string> = {
   given: 'bg-muted text-muted-foreground', accepted: 'bg-emerald-500/15 text-emerald-700', challenged: 'bg-red-500/15 text-red-600',
@@ -53,7 +54,7 @@ export function OrdersTab() {
           <option value="">Choose who…</option>
           {(agents.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}: {a.title}</option>)}
         </select>
-        <Textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="What must be done?" />
+        <Textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="What must be done?" onKeyDown={enterToSend(send, !!to && text.trim().length >= 3 && !give.isPending)} />
         <Button className="mt-2" size="sm" onClick={send} disabled={!to || text.trim().length < 3 || give.isPending}>Give the order</Button>
       </div>
       {!orders.isLoading && (orders.data ?? []).length === 0 ? <Empty>No orders yet.</Empty> : null}

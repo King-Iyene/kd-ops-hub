@@ -12,6 +12,7 @@ import { ago } from '@/features/crew/helpers';
 import { useCrewAgents, useCrewInbox, useMarkRead, useSay } from '@/features/crew/useCrew';
 import { useCrewAllAgents } from '@/features/crew/hq/hooks';
 import { successorAnswer, successorOf } from '@/features/crew/hq/logic';
+import { enterToSend } from '@/features/crew/enterToSend';
 
 /**
  * The Mailbox: where every communication with your executives lives. Inbox is what they send to you (open one on the right, read it in full and
@@ -102,10 +103,10 @@ export default function Mailbox() {
                   <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{current.body}</p>
                 </div>
                 <div className="border-t p-4">
-                  <Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder={left ? (successor ? `Your reply goes to ${successor.name.split(' ')[0]}, who took over…` : 'This person has left and nobody took over their work') : `Reply to ${first(current.from_agent)}…`} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); }} />
+                  <Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder={left ? (successor ? `Your reply goes to ${successor.name.split(' ')[0]}, who took over…` : 'This person has left and nobody took over their work') : `Reply to ${first(current.from_agent)}…`} onKeyDown={enterToSend(send)} />
                   <div className="mt-2 flex items-center gap-2">
                     <Button size="sm" onClick={send} disabled={!reply.trim() || say.isPending || (left && !successor)}><Send className="mr-1 h-4 w-4" />{successor ? `Send to ${successor.name.split(' ')[0]}` : 'Send'}</Button>
-                    <span className="text-xs text-muted-foreground">Ctrl+Enter sends. {successor ? successor.name.split(' ')[0] : first(current.from_agent)} is woken to read it.</span>
+                    <span className="text-xs text-muted-foreground">Enter sends, Shift+Enter is a new line. {successor ? successor.name.split(' ')[0] : first(current.from_agent)} is woken to read it.</span>
                   </div>
                 </div>
               </>

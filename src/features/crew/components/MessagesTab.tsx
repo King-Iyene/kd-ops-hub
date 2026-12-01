@@ -8,6 +8,7 @@ import { useCrewAgents, useCrewMessages, useMarkRead, useSay } from '../useCrew'
 import { canListen, canSpeak, listen, micProblem, speak, stopSpeaking } from '../voice';
 import { Avatar, Empty } from './shared';
 import { agentName, ago } from '../helpers';
+import { enterToSend } from '../enterToSend';
 
 const KIND_TONE: Record<string, string> = {
   challenge: 'bg-red-500/15 text-red-600', alert: 'bg-amber-500/15 text-amber-700', reminder: 'bg-amber-500/15 text-amber-700',
@@ -77,7 +78,7 @@ export function MessagesTab() {
           </select>
           <span className="text-xs text-muted-foreground">Only you (and people you allow later) can message them. They ignore everyone else.</span>
         </div>
-        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder={listening ? 'Listening…' : 'Say it straight. They will push back if you are wrong.'} />
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder={listening ? 'Listening…' : 'Say it straight. They will push back if you are wrong.'} onKeyDown={enterToSend(send, !!to && !!body.trim() && !say.isPending)} />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={send} disabled={!to || !body.trim() || say.isPending}><Send className="mr-1 h-4 w-4" />Send</Button>
           {canListen() ? (

@@ -9,6 +9,7 @@ import type { HqActions } from './actions';
 import { isQuestion } from './logic';
 import { Btn, Chip, Face, Prose } from './ui';
 import type { HqData } from './useHq';
+import { enterToSend } from '../enterToSend';
 
 /** The "left the team" chip, and who handles their work now. */
 export function LeftChips({ agent, successor }: { agent?: CrewAgent; successor?: CrewAgent }) {
@@ -45,7 +46,7 @@ function Line({ m, data, actions }: { m: CrewMessage; data: HqData; actions: HqA
       {question && !successor ? <p className="mt-2 text-xs text-muted-foreground">No one has taken over {oldName}&apos;s work, so there is nobody to send an answer to. You can dismiss it.</p> : null}
       {open && successor ? (
         <div className="mt-2 rounded-xl bg-muted/60 p-2">
-          <Textarea aria-label={`Your answer, sent to ${to}`} autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={`Your answer. ${to} gets it with ${oldName}'s question quoted.`} className="bg-background" />
+          <Textarea aria-label={`Your answer, sent to ${to}`} autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={`Your answer. ${to} gets it with ${oldName}'s question quoted.`} className="bg-background" onKeyDown={enterToSend(() => actions.answerForRetired(m, oldName, successor, text, () => { setOpen(false); setText(''); }), !!text.trim() && !actions.sending)} />
           <div className="mt-2 flex gap-2"><Btn tone="go" disabled={!text.trim() || actions.sending} onClick={() => actions.answerForRetired(m, oldName, successor, text, () => { setOpen(false); setText(''); })}><Send className="h-4 w-4" />Send to {to}</Btn><Btn onClick={() => setOpen(false)}>Cancel</Btn></div>
         </div>
       ) : null}
