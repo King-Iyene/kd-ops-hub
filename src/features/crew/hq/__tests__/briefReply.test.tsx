@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../pause', () => ({ usePausedIds: () => new Set<string>() }));
 vi.mock('../Receipts', () => ({ PickupChip: () => <span>pickup-chip</span> }));
 vi.mock('../hooks', () => ({ useLatestRuns: () => ({ byAgent: new Map() }) }));
-vi.mock('../../useCrew', () => ({ useCrewChannel: () => ({ data: [] }) }));
+vi.mock('../../useCrew', () => ({ useCrewChannel: () => ({ data: [] }), useServerDismissals: () => ({ server: [], ready: true, save: () => {}, restore: () => {} }) }));
 vi.mock('@/features/office/AvatarFace', () => ({ AvatarFace: () => <span /> }));
 
 import { Brief } from '../TodayView';
@@ -28,15 +28,15 @@ describe('the Today brief reply box', () => {
     expect(screen.getByRole('status').textContent).toContain('The answer will appear here');
   });
   it('shows Hale\'s answer under the box once it arrives, but not an older message', () => {
-    const old = { id: 'm0', from_agent: 'a1', to_owner: true, kind: 'reply', body: 'Earlier answer', created_at: '2026-11-29T10:00:00Z', read_at: null };
+    const old = { id: 'm0', from_agent: 'a1', to_owner: true, kind: 'reply', body: 'Earlier answer', created_at: '2026-11-29T07:00:00Z', read_at: null };
     const fresh = { id: 'm1', from_agent: 'a1', to_owner: true, kind: 'reply', body: 'Fresh answer from Hale', created_at: '2999-01-01T00:00:00Z', read_at: null };
     const { ui } = mk([brief, old, fresh]);
     render(ui);
     const box = screen.getByLabelText('Message Hale');
     fireEvent.change(box, { target: { value: 'hello' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(screen.getByRole('status').textContent).toContain('Fresh answer from Hale');
-    expect(screen.getByRole('status').textContent).not.toContain('Earlier answer');
+    expect(document.body.textContent).toContain('Fresh answer from Hale');
+    expect(document.body.textContent).not.toContain('Earlier answer');
   });
 });
 

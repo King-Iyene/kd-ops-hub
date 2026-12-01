@@ -13,7 +13,7 @@ import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
 import { PickupChip } from './Receipts';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
-import { useShortcutHint } from './store';
+import { useDismissed, useShortcutHint } from './store';
 import { UpdateCard } from './UpdateCard';
 import { STATUS_WORD, statusTone } from './tones';
 import type { HqData } from './useHq';
@@ -36,7 +36,8 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
   const cfo = data.agents.find((a) => a.slug === 'cfo');
   const briefs = data.messages.filter((m) => m.kind === 'brief' && m.to_owner && m.from_agent);
   const mine = briefs.filter((m) => m.from_agent === cfo?.id);
-  const brief: CrewMessage | undefined = [...(mine.length ? mine : briefs)].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const { dismissed, dismiss } = useDismissed();
+  const brief: CrewMessage | undefined = [...(mine.length ? mine : briefs)].filter((m) => !dismissed.has(m.id)).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const author = brief?.from_agent ? data.byId.get(brief.from_agent) : cfo;
   const [text, setText] = useState('');
   const [showOld, setShowOld] = useState(false);
@@ -47,6 +48,11 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
   const answer = useMemo(() => (sentAt && author
     ? data.messages.filter((m) => m.from_agent === author.id && m.to_owner && m.kind !== 'brief' && m.created_at >= sentAt).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
     : undefined), [data.messages, sentAt, author]);
+  // the conversation since the brief: what the owner wrote to the author and what came back, from the saved messages, so it is still here after a reload
+  const thread = useMemo(() => (brief && author
+    ? data.messages.filter((m) => m.created_at > brief.created_at && m.kind !== 'brief' && ((m.from_agent === author.id && m.to_owner) || (!m.from_agent && m.to_agent === author.id))).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-6)
+    : []), [data.messages, brief, author]);
+  const answered = thread.some((m) => m.from_agent === author?.id);
   const go = () => { if (author && text.trim()) onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); }); };
   return (
     <HqCard glow className="hq-pad-xl">
@@ -77,7 +83,18 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
           <Btn tone="go" disabled={!text.trim() || onSend.sending} onClick={go}><Send className="h-4 w-4" />Send</Btn>
         </div>
       ) : null}
-      {author && sentAt ? (
+      {thread.length > 0 ? (
+        <ul className="mt-4 max-w-3xl space-y-2" aria-label={`Your conversation with ${author?.name.split(' ')[0] ?? 'them'} about this brief`}>
+          {thread.map((m) => (
+            <li key={m.id} className={cn('rounded-xl p-3 text-sm', m.from_agent ? 'bg-muted/60' : 'border border-border')}>
+              <p className="text-xs font-bold">{m.from_agent ? author?.name.split(' ')[0] : 'You'} <span className="font-normal text-muted-foreground">· {ago(m.created_at)}</span></p>
+              <Prose text={m.body} lines={8} className="mt-1 [&_p]:text-[14px]" />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {brief && answered ? <div className="mt-3"><Btn tone="soft" onClick={() => dismiss(brief.id)}><Check className="h-4 w-4" />Done with this brief</Btn></div> : null}
+      {author && sentAt && !answered ? (
         <div className="mt-3 max-w-3xl space-y-2" role="status">
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Sent. {author.name.split(' ')[0]} is on it <PickupChip agent={author} sentAt={sentAt} paused={paused.has(author.id)} /></p>
           {answer ? <div className="rounded-xl bg-muted/60 p-3"><p className="text-xs font-bold">{author.name.split(' ')[0]} answered {ago(answer.created_at)}</p><Prose text={answer.body} lines={8} className="mt-1 [&_p]:text-[14px]" /></div> : <p className="text-xs text-muted-foreground">The answer will appear here as soon as {author.name.split(' ')[0]} has written it.</p>}
