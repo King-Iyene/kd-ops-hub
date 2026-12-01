@@ -143,3 +143,40 @@ html.dark .hq-skip { color: hsl(252 60% 12%); }
 /* the buttons of a big decision stay in reach while its text scrolls (above the two bottom bars on a phone) */
 .hq-actionbar { position: sticky; bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); z-index: 10; margin-left: calc(var(--hq-s3) * -1); margin-right: calc(var(--hq-s3) * -1); margin-bottom: calc(var(--hq-s3) * -1); padding: var(--hq-s3); border-top: 1px solid hsl(var(--border)); border-radius: 0 0 var(--hq-radius) var(--hq-radius); background: hsl(var(--card) / 0.96); backdrop-filter: blur(6px); }
 @media (min-width: 768px) { .hq-actionbar { bottom: 0; } }
+
+/* ── Settings, liquid glass: frosted panels floating over a soft aurora, thin luminous edges, a monospaced "instrument" label. Scoped to .hq-glass so no other screen changes. ── */
+.hq-glass { position: relative; isolation: isolate; }
+.hq-glass::before {
+  content: ''; position: absolute; inset: -1.5rem -1rem; z-index: -1; pointer-events: none; filter: blur(14px);
+  background:
+    radial-gradient(55% 38% at 12% 0%, hsl(var(--hq-signal) / 0.26), transparent 70%),
+    radial-gradient(45% 36% at 92% 18%, hsl(190 95% 55% / 0.18), transparent 70%),
+    radial-gradient(60% 45% at 55% 100%, hsl(310 85% 62% / 0.14), transparent 70%);
+}
+.hq-glass .hq-card, .hq-glass section.rounded-2xl, .hq-glass details.rounded-2xl, .hq-glass .hq-embed > div.rounded-lg {
+  position: relative; border: 1px solid hsl(0 0% 100% / 0.13); border-radius: 20px;
+  background: linear-gradient(150deg, hsl(var(--card) / 0.6), hsl(var(--card) / 0.3));
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.2), inset 0 -1px 0 hsl(0 0% 100% / 0.04), 0 24px 56px -28px hsl(var(--hq-signal) / 0.6), 0 2px 8px -2px hsl(0 0% 0% / 0.35);
+}
+html:not(.dark) .hq-glass .hq-card, html:not(.dark) .hq-glass section.rounded-2xl, html:not(.dark) .hq-glass details.rounded-2xl, html:not(.dark) .hq-glass .hq-embed > div.rounded-lg {
+  border-color: hsl(var(--border) / 0.8); background: linear-gradient(150deg, hsl(0 0% 100% / 0.78), hsl(0 0% 100% / 0.5));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.9), 0 20px 44px -26px hsl(var(--hq-signal) / 0.45), 0 2px 6px -2px hsl(0 0% 0% / 0.12);
+}
+/* the left spine becomes a glowing edge light; a bright hairline runs along the top */
+.hq-glass .hq-card::before { top: 18px; bottom: 18px; width: 2px; background: linear-gradient(180deg, transparent, hsl(var(--spine)), transparent); box-shadow: 0 0 14px 1px hsl(var(--spine) / 0.7); }
+.hq-glass .hq-card::after { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, hsl(var(--hq-signal) / 0.9), hsl(190 95% 60% / 0.7), transparent); opacity: 0.8; pointer-events: none; }
+/* inner rows (problems, answers) are lighter glass */
+.hq-glass .hq-card .rounded-xl.border, .hq-glass .hq-card li.rounded-xl { background: hsl(0 0% 100% / 0.04); border-color: hsl(0 0% 100% / 0.1); }
+html:not(.dark) .hq-glass .hq-card .rounded-xl.border, html:not(.dark) .hq-glass .hq-card li.rounded-xl { background: hsl(0 0% 100% / 0.55); border-color: hsl(var(--border) / 0.7); }
+/* instrument labels and section titles */
+.hq-glass .hq-eyebrow { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.24em; color: hsl(var(--hq-signal-ink)); text-shadow: 0 0 12px hsl(var(--hq-signal) / 0.55); }
+.hq-glass section > div > h2 { background: linear-gradient(90deg, hsl(var(--foreground)), hsl(var(--hq-signal-ink))); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: -0.01em; }
+.hq-glass nav[aria-label='Jump to a section'] button { background: hsl(0 0% 100% / 0.06); border-color: hsl(0 0% 100% / 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: box-shadow 150ms, transform 150ms; }
+.hq-glass nav[aria-label='Jump to a section'] button:hover { box-shadow: 0 0 18px -2px hsl(var(--hq-signal) / 0.7); transform: translateY(-1px); }
+.hq-glass .hq-signal-btn { box-shadow: 0 0 22px -4px hsl(var(--hq-signal) / 0.85), inset 0 1px 0 hsl(0 0% 100% / 0.35); }
+.hq-glass select, .hq-glass input, .hq-glass textarea { background: hsl(0 0% 100% / 0.05); border-color: hsl(0 0% 100% / 0.16); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hq-glass .hq-card, .hq-glass section.rounded-2xl, .hq-glass details.rounded-2xl { background: hsl(var(--card)); }
+}
+@media (prefers-reduced-motion: reduce) { .hq-glass nav button { transition: none; } }
