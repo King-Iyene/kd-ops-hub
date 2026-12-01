@@ -1,3 +1,4 @@
+import { asWingState } from './world/wingGlow';
 import { isAgentReporting } from './world/reporting';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -134,6 +135,9 @@ function OfficeRoom() {
   const { data: spaces } = useSpaces();
   const { data: directory } = useDirectory();
   const { data: crewAgents } = useCrewAgents();
+  // one word about the agents' wing, for everyone (the agents themselves are for the owner only)
+  const { data: wingRaw } = useQuery({ queryKey: ['crew', 'wing-state'], refetchInterval: 30_000, staleTime: 20_000, queryFn: async () => { const { data } = await supabase.rpc('crew_wing_state'); return data as string | null; } });
+  const wingState = asWingState(wingRaw);
   const { data: lastSeen } = useLastSeen();
   const { data: myAvatar } = useMyAvatar(profile?.id);
   const actions = useOfficeMutations();
@@ -1643,6 +1647,7 @@ function OfficeRoom() {
         >
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
+            wingState={template === 'team' ? wingState : null}
             vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isCrewOwner} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
             onZone={onZone} onPortal={onPortal} canEnter={(id) => canEnterRoom(id, lockedRef.current, admitted.current)} onBlocked={onBlocked}
             jump={jump} follow={follow} followOnce={followOnce} onFollowEnd={() => setFollow(null)}

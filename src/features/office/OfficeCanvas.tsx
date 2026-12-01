@@ -1,3 +1,5 @@
+import { WING_COLOR, type WingState } from './world/wingGlow';
+import { BOARDROOM, WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
@@ -31,6 +33,8 @@ interface Props {
   agentIntents?: Record<string, AgentIntent>;
   /** the head of people has rung the huddle bell (once a day): play the sound and tell everyone */
   onHuddle?: () => void;
+  /** the glow over the agents' wing, the same for everyone */
+  wingState?: WingState | null;
   /** an agent's character was clicked */
   onAgentClick?: (id: string) => void;
   /** the office being shown (people announced in a different office are hidden) */
@@ -1210,6 +1214,27 @@ export function OfficeCanvas(props: Props) {
           ctx.fillText(b.text, bx, by - 41);
         }
         ctx.restore();
+      }
+
+      // the agents' wing glows in the colour of what they are doing, so everybody sees it, whether or not they can see the agents
+      if (p.wingState) {
+        const col = WING_COLOR[p.wingState];
+        const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.7 + 0.3 * Math.sin(now / 420) : 1;
+        const off = p.wingState === 'offline';
+        for (const r of [WING, BOARDROOM]) {
+          const x = r.x0 * TILE, y = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
+          ctx.save();
+          ctx.globalAlpha = (off ? 0.1 : 0.2) * pulse;
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, w, h);
+          ctx.globalAlpha = (off ? 0.5 : 0.95) * pulse;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = off ? 10 : 28;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+          ctx.restore();
+        }
       }
 
       // the huddle bell on the lounge floor: it swings while it rings

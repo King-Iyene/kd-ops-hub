@@ -355,33 +355,14 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   const seatedDrop = p.seated ? 9 : 0;
 
   // ground shadow and a soft cool light under the feet (the sci-fi touch)
-  // the floor light shows what the agent is doing, for everyone in the office: green idle, blue working, violet thinking, amber needs you, grey offline
-  const light = p.dot ?? '#67e8f9';
-  const busy = p.dot === '#3b82f6' || p.dot === '#8b5cf6' || p.dot === '#f59e0b';
-  const ringA = p.dot === '#9ca3af' ? 0.6 : busy ? 0.55 + 0.25 * Math.sin(t / 380) : 0.5;
-  const rx = p.seated ? 12 : 11, ry = p.seated ? 4.5 : 4, ry0 = p.seated ? feet + 3 : feet + 1;
-  ell(ctx, px, p.seated ? feet - 1 : feet + 1, p.seated ? 7 : 8.5, p.seated ? 2.6 : 3.1, p.seated ? 'rgba(8,14,28,0.22)' : 'rgba(8,14,28,0.35)');
-  // a bright halo behind the whole figure, so the state is obvious from across the room even when the desk hides the floor
-  ctx.save();
-  const hy = feet - (p.seated ? 8 : 16);
-  const halo = ctx.createRadialGradient(px, hy, 2, px, hy, p.seated ? 30 : 34);
-  const hexA = (a: number) => Math.round(Math.min(1, a) * 255).toString(16).padStart(2, '0');
-  halo.addColorStop(0, light + hexA(p.dot === '#9ca3af' ? 0.35 : 0.8));
-  halo.addColorStop(1, light + '00');
-  ctx.fillStyle = halo;
-  ctx.beginPath(); ctx.arc(px, hy, p.seated ? 30 : 34, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  ctx.save();
-  ctx.shadowColor = light;
-  ctx.shadowBlur = 14;
-  ctx.globalAlpha = ringA;
-  ctx.strokeStyle = light;
-  ctx.lineWidth = busy ? 2.4 : 2;
-  ctx.beginPath(); ctx.ellipse(px, ry0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = ringA * 0.28;
-  ctx.fillStyle = light;
-  ctx.beginPath(); ctx.ellipse(px, ry0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
+  if (!p.seated) {
+    ell(ctx, px, feet + 1, 8.5, 3.1, 'rgba(8,14,28,0.35)');
+    ctx.strokeStyle = `rgba(103,232,249,${0.28 + 0.1 * Math.sin(t / 700)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(px, feet + 1, 11, 4, 0, 0, Math.PI * 2); ctx.stroke();
+  } else {
+    ell(ctx, px, feet - 1, 7, 2.6, 'rgba(8,14,28,0.22)');
+  }
 
   ctx.save();
   ctx.translate(px, feet + bob + seatedDrop);
