@@ -4,16 +4,30 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { ArrowDown, Send } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { CrewMessage } from '../crewDb';
+import { AvatarFace } from '@/features/office/AvatarFace';
+import { useMyAvatar } from '@/features/office/data';
+import { defaultAvatar } from '@/features/office/world/render';
+import { useAuthStore } from '@/store/authStore';
+import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ClampedText } from '../components/ClampedText';
 import { chatRows, chatStatus, isNearBottom, scrollAction } from './chatLayout';
-import { Btn, Chip } from './ui';
+import { Btn, Chip, Face } from './ui';
 import type { Pickup } from './logic';
 
 const MAX_BOX_PX = 144;   // about six lines
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-export function ChatThread({ firstName, thread, onSend, sending, pickup, notice, extras, placeholder, className, threadClassName, emptyText, dictation }: {
+/** Your own face, drawn from your office avatar, at the end of your messages. */
+function OwnerFace() {
+  const profile = useAuthStore((s) => s.profile);
+  const { data } = useMyAvatar(profile?.id);
+  if (!profile) return null;
+  return <span className="hq-face" data-status="idle" role="img" aria-label="You"><AvatarFace avatar={data ?? defaultAvatar(profile.id)} size={28} /></span>;
+}
+
+export function ChatThread({ agent, firstName, thread, onSend, sending, pickup, notice, extras, placeholder, className, threadClassName, emptyText, dictation }: {
+  /** with this, each message shows a face: the agent's (with their live status ring) and yours */
+  agent?: Pick<CrewAgent, 'slug' | 'color' | 'status' | 'name'>;
   firstName: string;
   /** oldest first */
   thread: CrewMessage[];
@@ -81,12 +95,15 @@ export function ChatThread({ firstName, thread, onSend, sending, pickup, notice,
           {rows.map((r) => r.kind === 'day' ? (
             <p key={r.key} className="hq-eyebrow py-2 text-center" role="separator">{r.label}</p>
           ) : (
-            <div key={r.key} className={cn('flex flex-col', r.mine ? 'items-end' : 'items-start', r.first && 'pt-2')}>
-              <div className={cn('max-w-[88%] px-3.5 py-2 text-sm leading-relaxed shadow-sm', r.mine ? 'rounded-2xl rounded-br-md bg-indigo-600 text-white' : 'rounded-2xl rounded-bl-md bg-slate-100 text-slate-900 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-white/10')}>
-                {!r.mine && r.m.kind !== 'message' && r.m.kind !== 'reply' ? <span className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide opacity-80">{r.m.kind}</span> : null}
-                <ClampedText text={r.m.body} lines={5} buttonClassName={r.mine ? 'text-current opacity-90' : undefined} />
+            <div key={r.key} className={cn('flex items-end gap-2', r.mine ? 'flex-row-reverse' : 'flex-row', r.first && 'pt-2')}>
+              {agent ? <span className="w-9 shrink-0">{r.last ? (r.mine ? <OwnerFace /> : <Face agent={agent} size={28} />) : null}</span> : null}
+              <div className={cn('flex min-w-0 max-w-[88%] flex-col', r.mine ? 'items-end' : 'items-start')}>
+                <div className={cn('px-3.5 py-2 text-sm leading-relaxed', r.mine ? 'hq-bubble-mine rounded-2xl rounded-br-md' : 'hq-bubble-theirs rounded-2xl rounded-bl-md')}>
+                  {!r.mine && r.m.kind !== 'message' && r.m.kind !== 'reply' ? <span className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide opacity-80">{r.m.kind}</span> : null}
+                  <ClampedText text={r.m.body} lines={5} buttonClassName={r.mine ? 'text-current opacity-90' : undefined} />
+                </div>
+                {r.last ? <p className="mt-0.5 px-1 text-[11px] text-muted-foreground">{r.mine ? 'You' : firstName} · {clock(r.m.created_at)}</p> : null}
               </div>
-              {r.last ? <p className="mt-0.5 px-1 text-[11px] text-muted-foreground">{r.mine ? 'You' : firstName} · {clock(r.m.created_at)}</p> : null}
             </div>
           ))}
         </div>
