@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -238,5 +238,32 @@ describe('the gateway command path has no space', () => {
     const bad = { mkdirSync: () => { throw new Error('denied'); }, copyFileSync: () => undefined };
     expect(spaceFreeCall('G:/A B/crew-call.mjs', 'C:/work', bad)).toBe('G:/A B/crew-call.mjs');
     expect(spaceFreeCall('G:/A B/crew-call.mjs', 'C:/My Work', fs)).toBe('G:/A B/crew-call.mjs');
+  });
+});
+
+describe('proactive rounds', () => {
+  const at = (iso) => new Date(iso);   // local time
+  it('is due on a weekday from the round hour, for four hours, until done', () => {
+    expect(dueRoundSlot(at('2026-12-02T09:05:00'), {}, [9, 15])).toBe('2026-12-02@9');
+    expect(dueRoundSlot(at('2026-12-02T12:59:00'), {}, [9, 15])).toBe('2026-12-02@9');
+    expect(dueRoundSlot(at('2026-12-02T13:30:00'), {}, [9, 15])).toBeNull();
+    expect(dueRoundSlot(at('2026-12-02T15:10:00'), { '2026-12-02@9': true }, [9, 15])).toBe('2026-12-02@15');
+  });
+  it('does not run twice for the same round, at weekends, before the hour, or when switched off', () => {
+    expect(dueRoundSlot(at('2026-12-02T09:05:00'), { '2026-12-02@9': true }, [9])).toBeNull();
+    expect(dueRoundSlot(at('2026-12-05T10:00:00'), {}, [9, 15])).toBeNull();   // Saturday
+    expect(dueRoundSlot(at('2026-12-02T08:30:00'), {}, [9, 15])).toBeNull();
+    expect(dueRoundSlot(at('2026-12-02T10:00:00'), {}, [])).toBeNull();
+  });
+  it('tells every agent to speak up only about what is important, via their manager, and Hale to consolidate', () => {
+    const r = roundReason('finance_head');
+    expect(r).toContain('ONLY about what is IMPORTANT');
+    expect(r).toContain('round: nothing important');
+    expect(r).toContain('your manager');
+    expect(roundReason('cfo')).toContain('ONE consolidated message');
+    expect(r.length).toBeLessThan(3000);
+  });
+  it('rounds run without the connectors (cheaper)', () => {
+    expect(noConnectors({ source: 'proactive', reason: roundReason('ops_head') })).toBe(true);
   });
 });
