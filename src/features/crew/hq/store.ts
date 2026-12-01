@@ -1,6 +1,7 @@
 // Tiny per-browser stores (localStorage) shared by every screen through useSyncExternalStore, so a snooze or a dismissal made in the Command Center
-// shows at once in Crew HQ. It is a convenience of this browser, never shared state: if storage is blocked it simply resets.
-import { useCallback, useSyncExternalStore } from 'react';
+// shows at once in Crew HQ. Dismissals are ALSO saved in the database (see useDismissed), so they stay dismissed on every browser; snoozes stay per browser.
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useServerDismissals } from '../useCrew';
 
 function makeStore<T>(key: string, parse: (raw: unknown) => T, empty: T, serialise: (v: T) => unknown) {
   let value: T = empty;
@@ -28,11 +29,30 @@ export const dismissedStore = makeStore<ReadonlySet<string>>('crew-dismissed-que
 /** Snoozed cards: id -> the time it comes back. Same key as the old mailbox, so earlier snoozes still count. */
 export const snoozeStore = makeStore<Record<string, number>>('crew-snooze', (raw) => (raw && typeof raw === 'object' ? (raw as Record<string, number>) : {}), {}, (m) => m);
 
+/** What was dismissed, in two places: this browser (instant) and the database (so it stays dismissed on every browser and device, and after the cache is cleared). */
+export function mergeDismissed(local: ReadonlySet<string>, server: readonly string[] | null | undefined): ReadonlySet<string> {
+  if (!server || server.length === 0) return local;
+  return new Set([...local, ...server]);
+}
+/** The ids this browser dismissed that the database does not know yet (to save them once). */
+export const notSavedYet = (local: ReadonlySet<string>, server: readonly string[] | null | undefined): string[] => [...local].filter((id) => !(server ?? []).includes(id));
+
 export function useDismissed() {
-  const set = useSyncExternalStore(dismissedStore.subscribe, dismissedStore.get, dismissedStore.get);
-  const dismiss = useCallback((id: string) => dismissedStore.set(new Set([...dismissedStore.get(), id])), []);
-  const restore = useCallback((id: string) => { const n = new Set(dismissedStore.get()); n.delete(id); dismissedStore.set(n); }, []);
-  return { dismissed: set, dismiss, restore };
+  const local = useSyncExternalStore(dismissedStore.subscribe, dismissedStore.get, dismissedStore.get);
+  const { server, ready, save, restore: restoreOnServer } = useServerDismissals();
+  const attempted = useRef(false);
+  const dismissed = useMemo(() => mergeDismissed(local, server), [local, server]);
+  // earlier dismissals made in this browser are saved to the database once (only when there is something the database does not have; a failure is not retried in a loop)
+  useEffect(() => {
+    if (attempted.current || !ready || !Array.isArray(server)) return;
+    const missing = notSavedYet(local, server).slice(-500);
+    if (missing.length === 0) return;
+    attempted.current = true;
+    save(missing);
+  }, [ready, server, local, save]);
+  const dismiss = useCallback((id: string) => { dismissedStore.set(new Set([...dismissedStore.get(), id])); save([id]); }, [save]);
+  const restore = useCallback((id: string) => { const n = new Set(dismissedStore.get()); n.delete(id); dismissedStore.set(n); restoreOnServer(id); }, [restoreOnServer]);
+  return { dismissed, dismiss, restore };
 }
 
 export function useSnoozed() {

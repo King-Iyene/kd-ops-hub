@@ -203,6 +203,19 @@ export function useCrewSettings() {
   return useSupabaseQuery<CrewSettings>([...KEY, 'settings'], () => cdb.from('crew_settings').select('*').eq('id', true).single() as never, { staleTime: 30_000 });
 }
 
+/** The owner's dismissals as the database has them, and how to save one or take it back (the screens call these from useDismissed). A failed save is simply not saved: the browser still remembers it. */
+export function useServerDismissals() {
+  const q = useCrewSettings();
+  const qc = useQueryClient();
+  const refresh = () => { void qc.invalidateQueries({ queryKey: [...KEY, 'settings'] }); };
+  return {
+    server: q.data?.dismissed_ids,
+    ready: !!q.data,
+    save: (ids: string[]) => { void Promise.resolve(cdb.rpc('crew_dismiss_items', { p_ids: ids }) as never).then(refresh, () => undefined); },
+    restore: (id: string) => { void Promise.resolve(cdb.rpc('crew_restore_item', { p_id: id }) as never).then(refresh, () => undefined); },
+  };
+}
+
 export function useCliqConnections() {
   return useSupabaseQuery<CliqConnection[]>([...KEY, 'cliq-connections'], () => cdb.from('agent_connections').select('id, name, kind, status, config').eq('kind', 'cliq').order('name') as never, { staleTime: 60_000 });
 }
