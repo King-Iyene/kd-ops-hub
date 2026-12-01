@@ -132,12 +132,13 @@ function Mailbox({ headless }: { headless: boolean }) {
           {count > 0 ? <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{count > 99 ? '99+' : count}</span> : null}
         </button>
       )}
-      {!open && headless ? (
-        <button type="button" onClick={() => { setFocusId(null); setOpen(true); }} aria-label={`Open the Command Center, ${count} waiting`}
-          className={cn('crew-hq fixed bottom-[4.75rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-2xl transition hover:scale-105',
-            count > 0 ? 'hq-signal-btn border-transparent ring-4 ring-[hsl(var(--hq-signal)/0.3)]' : 'border-white/15 bg-slate-900/50 text-white shadow-[0_10px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150')}>
-          <Mail className="h-5 w-5" />
-          {count > 0 ? <span>{count} waiting for you</span> : <span>Command Center</span>}
+      {headless ? (
+        // the full-screen office has no top bar: the envelope sits at the top, just left of the sky (weather) pill, with the number of things waiting for you
+        <button type="button" onClick={() => { setFocusId(null); setOpen(true); }} aria-label={`Open the Command Center, ${count} waiting`} title="Command Center: what your executives need from you"
+          className={cn('crew-hq hq-focus fixed right-[11.5rem] top-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border shadow-md backdrop-blur-md transition hover:scale-105',
+            count > 0 ? 'hq-signal-btn border-transparent ring-2 ring-[hsl(var(--hq-signal)/0.4)]' : 'border-white/[0.08] bg-background/55 text-foreground opacity-80 hover:opacity-100')}>
+          <Mail className="h-4 w-4" />
+          {count > 0 ? <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{count > 99 ? '99+' : count}</span> : null}
         </button>
       ) : null}
       <QuickInbox open={open} onOpenChange={(o) => { setOpen(o); if (!o) setFocusId(null); }} focusId={focusId} />
