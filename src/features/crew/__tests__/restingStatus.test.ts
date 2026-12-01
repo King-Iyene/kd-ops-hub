@@ -8,8 +8,10 @@ describe('restingStatus: Idle only when the agent really can take work', () => {
   it('shows Idle when the PC reported lately, the key works and there is no limit', () => {
     expect(restingStatus([a('cfo', 'offline')], up)[0].status).toBe('idle');
   });
-  it('shows Offline when the PC has not reported for 3 minutes', () => {
-    expect(restingStatus([a('cfo', 'idle')], { ...up, seconds_ago: 400 })[0].status).toBe('offline');
+  it('keeps Idle between two reports (the PC reports every 5 minutes), and shows Offline only after 10 minutes of silence', () => {
+    expect(restingStatus([a('cfo', 'idle')], { ...up, seconds_ago: 290 })[0].status).toBe('idle');
+    expect(restingStatus([a('cfo', 'offline')], { ...up, seconds_ago: 590 })[0].status).toBe('idle');
+    expect(restingStatus([a('cfo', 'idle')], { ...up, seconds_ago: 700 })[0].status).toBe('offline');
     expect(restingStatus([a('cfo', 'idle')], { reported: false })[0].status).toBe('offline');
   });
   it('shows Offline while Claude\'s usage limit is reached', () => {
