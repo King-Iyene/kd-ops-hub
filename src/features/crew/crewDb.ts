@@ -10,20 +10,17 @@ export const PC_SILENT_AFTER_S = 600;
 /** What the PC daemon last reported (only what the status needs). */
 export interface RestHealth { reported?: boolean; seconds_ago?: number; limit?: unknown; agents?: { slug: string; state: string }[] }
 /**
- * The honest resting status. An agent shows Idle (on and waiting) ONLY while the PC daemon reported in the last 10 minutes, its key works, and Claude's usage limit is not reached.
- * Otherwise it shows Offline, because it could not take work right now. Working, thinking and the other live states are shown as they are. Paused and retired stay Offline.
- * Nothing is known yet (the report has not loaded): the stored status is left alone.
+ * The resting status, kept steady on purpose. An active agent shows Idle (on and waiting). It shows Offline ONLY when the PC has been silent for 10 minutes (the PC is off, asleep
+ * or the daemon stopped), or the agent is paused or retired. Working, thinking and the other live states are shown as they are. A rejected key or Claude's usage limit are shown
+ * by the red banner on every Crew HQ screen, not by flipping the avatars. Nothing is known yet (the report has not loaded): the stored status is left alone.
  */
 export function restingStatus<T extends { slug?: string; status: string; active?: boolean; paused?: boolean }>(rows: T[] | null | undefined, health: RestHealth | null | undefined): T[] {
   const list = rows ?? [];
   if (!health) return list;
   const pcUp = !!health.reported && typeof health.seconds_ago === 'number' && health.seconds_ago < PC_SILENT_AFTER_S;
-  const blocked = !pcUp || !!health.limit;
   return list.map((a) => {
     if (a.status !== 'offline' && a.status !== 'idle') return a;
-    const keyOk = !health.agents?.length || health.agents.find((x) => x.slug === a.slug)?.state !== 'rejected';
-    const canTakeWork = a.active !== false && !a.paused && !blocked && keyOk;
-    const want = canTakeWork ? 'idle' : 'offline';
+    const want = a.active !== false && !a.paused && pcUp ? 'idle' : 'offline';
     return a.status === want ? a : { ...a, status: want };
   });
 }
