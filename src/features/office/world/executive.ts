@@ -358,14 +358,17 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   // the floor light shows what the agent is doing, for everyone in the office: green idle, blue working, violet thinking, amber needs you, grey offline
   const light = p.dot ?? '#67e8f9';
   const busy = p.dot === '#3b82f6' || p.dot === '#8b5cf6' || p.dot === '#f59e0b';
-  const ringA = p.dot === '#9ca3af' ? 0.25 : busy ? 0.55 + 0.25 * Math.sin(t / 380) : 0.5;
+  const ringA = p.dot === '#9ca3af' ? 0.6 : busy ? 0.55 + 0.25 * Math.sin(t / 380) : 0.5;
   const rx = p.seated ? 12 : 11, ry = p.seated ? 4.5 : 4, ry0 = p.seated ? feet + 3 : feet + 1;
   ell(ctx, px, p.seated ? feet - 1 : feet + 1, p.seated ? 7 : 8.5, p.seated ? 2.6 : 3.1, p.seated ? 'rgba(8,14,28,0.22)' : 'rgba(8,14,28,0.35)');
   ctx.save();
   ctx.globalAlpha = ringA;
   ctx.strokeStyle = light;
-  ctx.lineWidth = busy ? 1.6 : 1.2;
+  ctx.lineWidth = busy ? 2.4 : 2;
   ctx.beginPath(); ctx.ellipse(px, ry0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = ringA * 0.28;
+  ctx.fillStyle = light;
+  ctx.beginPath(); ctx.ellipse(px, ry0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
   ctx.save();
