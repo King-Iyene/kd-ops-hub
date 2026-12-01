@@ -846,7 +846,7 @@ async function inboxSweep() {
 // Important things go up the reporting line (their manager, and Hale gives the owner ONE consolidated message); only something urgent goes straight to the owner.
 // ROUND_HOURS (default "9,15", the PC's local time, Monday to Friday) sets when; ROUND_HOURS=off turns it off. A round is a short, cheap session.
 const ROUNDS_FILE = join(HERE, 'rounds-state.json');
-const ROUND_HOURS = String(cfg.ROUND_HOURS || '9,11,13,15,17').toLowerCase() === 'off' ? [] : String(cfg.ROUND_HOURS || '9,11,13,15,17').split(',').map((x) => Number(x)).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23);
+const ROUND_HOURS = String(cfg.ROUND_HOURS || '9,10,11,12,13,14,15,16,17').toLowerCase() === 'off' ? [] : String(cfg.ROUND_HOURS || '9,10,11,12,13,14,15,16,17').split(',').map((x) => Number(x)).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23);
 /** The round that is due now (a key like 2026-12-01@9), or null: a weekday, within 4 hours after one of the round hours, and not already done. */
 export function dueRoundSlot(now = new Date(), done = {}, hours = ROUND_HOURS) {
   const wd = now.getDay();
