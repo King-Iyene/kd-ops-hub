@@ -12,7 +12,7 @@ const agents = (o: Record<string, string>) => Object.entries(o).map(([slug, stat
 const good = (over: Partial<DaemonHealth> = {}): DaemonHealth => ({ reported: true, seconds_ago: 20, commit: 'abc1234', host: 'KING-PC', pcs: ['KING-PC'], events: [], limit: null, queue: { waiting: 0, oldest_minutes: 0, failed_24h: 0 }, agents: agents({ cfo: 'ok', finance_head: 'ok' }), ...over });
 const set = (h: DaemonHealth) => { mocks.data = h; };
 
-describe('the "Is the PC working?" card', () => {
+describe('the "Is the agents’ computer working?" card', () => {
   beforeEach(() => { mocks.error = null; });
 
   it('is green when the PC is connected and nothing is wrong', () => {
@@ -20,7 +20,7 @@ describe('the "Is the PC working?" card', () => {
     render(<DaemonHealthCard />);
     expect(screen.getByText('All good')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Problems' })).toBeNull();
-    expect(document.body.textContent).toContain('Daemon version abc1234');
+    expect(document.body.textContent).toContain('Agent program version abc1234');
   });
 
   it('lists a rejected key with why and what to do', () => {
@@ -28,8 +28,7 @@ describe('the "Is the PC working?" card', () => {
     render(<DaemonHealthCard />);
     expect(screen.getByText('Needs attention')).toBeTruthy();
     expect(screen.getByText('Charles\u2019s key is rejected')).toBeTruthy();
-    expect(document.body.textContent).toContain('Download keys for the PC');
-    expect(document.body.textContent).toContain('no restart');
+    expect(document.body.textContent).toContain('Set up a computer');
   });
 
   it('shows the Claude limit and the real error message under Details', () => {
@@ -42,7 +41,7 @@ describe('the "Is the PC working?" card', () => {
   it('says the PC is not connected when it has gone quiet', () => {
     set(good({ seconds_ago: 7200 }));
     render(<DaemonHealthCard />);
-    expect(screen.getByText('The PC is not connected')).toBeTruthy();
+    expect(screen.getByText('The agents’ computer is not connected')).toBeTruthy();
   });
 });
 

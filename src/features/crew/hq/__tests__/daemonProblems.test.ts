@@ -29,7 +29,7 @@ describe('what the daemon reports becomes plain problems', () => {
   });
   it('names the agent with a rejected key or a missing key, only while the PC is connected', () => {
     const p = problemsOf(with_({ agents: [{ slug: 'finance_head', name: 'Charles Bennett', state: 'rejected' }, { slug: 'marketing_head', name: 'Charlotte Reeves', state: 'missing' }] }));
-    expect(p.map((x) => x.title)).toEqual(['Charles’s key is rejected', 'Charlotte has no key on the PC']);
+    expect(p.map((x) => x.title)).toEqual(['Charles’s key is rejected', 'Charlotte has no key on the computer']);
     expect(ids(with_({ seconds_ago: 7200, agents: [{ slug: 'finance_head', name: 'Charles Bennett', state: 'rejected' }] }))).toEqual(['off']);
   });
   it('spots two PCs and a stuck queue', () => {
@@ -50,7 +50,7 @@ describe('what the daemon reports becomes plain problems', () => {
     const by = (k: string) => p.find((x) => x.id.startsWith(`ev-${k}-`))!;
     expect(by('connector').why).toContain('own connectors');
     expect(by('network').count).toBe(2);
-    expect(by('missing').fix).toContain('Install Claude Code');
+    expect(by('missing').fix).toContain('Set up a computer');
     expect(by('disk').severity).toBe('red');
     expect(by('login').fix).toContain('Sign in again');
     expect(by('update').severity).toBe('amber');
