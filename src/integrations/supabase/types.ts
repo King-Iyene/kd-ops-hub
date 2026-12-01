@@ -6368,24 +6368,33 @@ export type Database = {
       }
       crew_daemon_health: {
         Row: {
+          claude_limit: Json | null
           commit: string | null
+          events: Json
           host: string | null
+          hosts: Json
           id: boolean
           keys: Json
           reported_at: string
           started_at: string | null
         }
         Insert: {
+          claude_limit?: Json | null
           commit?: string | null
+          events?: Json
           host?: string | null
+          hosts?: Json
           id?: boolean
           keys?: Json
           reported_at?: string
           started_at?: string | null
         }
         Update: {
+          claude_limit?: Json | null
           commit?: string | null
+          events?: Json
           host?: string | null
+          hosts?: Json
           id?: boolean
           keys?: Json
           reported_at?: string
@@ -30224,8 +30233,10 @@ export type Database = {
         Args: {
           p_agent: string
           p_commit: string
+          p_events?: Json
           p_host: string
           p_keys: Json
+          p_limit?: Json
           p_started: string
         }
         Returns: undefined
