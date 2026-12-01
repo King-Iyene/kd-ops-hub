@@ -18,7 +18,7 @@ when this PC is off or you are offline (the system only queues event tasks while
 
 ## Settings in `crew-daemon.env` (all optional)
 
-`POLL_SECONDS=15`, `MAX_PARALLEL=2`, `TASK_TIMEOUT_SECONDS=600`, `MODEL_CFO=claude-sonnet-5-5`, `MODEL_TEAM=claude-sonnet-5-5`, `CLAUDE_BIN=claude`, `SWEEP_HOURS=24` (Hale's inbox sweep: once a day, the first check after 7:00; use 3 for every 3 hours).
+`POLL_SECONDS=5`, `MAX_PARALLEL=5`, `TASK_TIMEOUT_SECONDS=600`, `MODEL_CFO=claude-sonnet-5-5`, `MODEL_TEAM=claude-sonnet-5-5`, `CLAUDE_BIN=claude`, `SWEEP_HOURS=24` (Hale's inbox sweep: once a day, the first check after 7:00; use 3 for every 3 hours).
 
 **Model and effort per agent (the KDOffice charter).** Set on the dashboard: open an agent in KDOps (Crew), use the Model box (model and thinking effort) and press Save. The daemon is handed exactly that with each task, so what the screen shows is what runs. The charter's tiers are seeded: Hale and Arthur Sonnet with high effort, Charles, Charlotte, Amelia and Henry Sonnet with standard (medium) effort, Edmund and Margaret Haiku with no effort set. The settings in `crew-daemon.env` (`MODEL_CFO`, `MODEL_TEAM`, `MODEL_LIGHT`, `EFFORT_CFO`, `EFFORT_ARTHUR`, `EFFORT_TEAM`) are now only the fallback when a task does not carry them (an older database). A routine inbox sweep runs at the team effort even for Hale. After pulling this change, restart the daemon.
 

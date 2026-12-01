@@ -61,8 +61,8 @@ function reloadKeys() {
   } catch { /* no keys file yet: nothing to reload */ }
 }
 const GATEWAY = cfg.GATEWAY_URL || 'https://mseeurrvdcfxdmvqjjki.supabase.co/functions/v1/crew-gateway';
-const POLL_MS = Math.max(5, Number(cfg.POLL_SECONDS || 15)) * 1000;
-const MAX_PARALLEL = Math.max(1, Number(cfg.MAX_PARALLEL || 2));
+const POLL_MS = Math.max(5, Number(cfg.POLL_SECONDS || 5)) * 1000;
+const MAX_PARALLEL = Math.max(1, Number(cfg.MAX_PARALLEL || 5));
 const TASK_TIMEOUT_MS = Math.max(60, Number(cfg.TASK_TIMEOUT_SECONDS || 600)) * 1000;
 const CLAUDE = cfg.CLAUDE_BIN || 'claude';
 const MODEL_CFO = cfg.MODEL_CFO || 'claude-sonnet-5-5';
