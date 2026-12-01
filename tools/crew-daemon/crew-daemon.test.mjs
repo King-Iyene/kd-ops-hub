@@ -361,3 +361,12 @@ describe('asking a colleague wakes them', () => {
     expect(promptFor({ name: 'Hale', slug: 'cfo', role: 'cfo', depth: 0, source: 'owner', reason: 'hi' })).toContain('A message alone does not wake its reader');
   });
 });
+
+describe('Cliq reminders have no limit and escalate to the manager', () => {
+  it('tells the posting agent there is no limit and to tag the manager when someone does not respond', () => {
+    const p = promptFor({ name: 'Hale', slug: 'cfo', role: 'cfo', depth: 0, source: 'owner', reason: 'hi' });
+    expect(p).toContain('There is NO limit on reminders');
+    expect(p).toContain('tag their manager as well');
+    expect(p).toContain('track time, be in the virtual office');
+  });
+});
