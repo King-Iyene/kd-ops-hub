@@ -15,7 +15,7 @@ export class GatewayError extends Error {
 
 export interface RpcPlan { fn: string; args: Json }
 /** Operations answered by a plain read of the agent's own rows instead of a function. */
-export type ReadPlan = { read: 'whoami' | 'team' | 'proposals'; status?: string; limit?: number };
+export type ReadPlan = { read: 'whoami' | 'team' | 'proposals' | 'owner_open'; status?: string; limit?: number };
 export type Plan = RpcPlan | ReadPlan;
 
 /**
@@ -44,7 +44,7 @@ export function pickLessons(rows: { kind?: string | null; body?: string | null }
 }
 
 export const OPS = [
-  'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
+  'whoami', 'team', 'owner_open', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
   'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
 ] as const;
 export type Op = (typeof OPS)[number];
@@ -156,6 +156,7 @@ function minutesOf(a: Json): Json | null {
 export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug: string) => Promise<string | null>): Promise<Plan> {
   switch (op) {
     case 'whoami': return { read: 'whoami' };
+    case 'owner_open': return { read: 'owner_open' };
     case 'team': return { read: 'team' };
     case 'proposals': return { read: 'proposals', status: a.status === undefined ? undefined : oneOf(a, 'status', ['pending', 'approved', 'rejected', 'executed', 'failed', 'expired', 'withdrawn'] as const), limit: int(a, 'limit', 1, 100, 30) };
     case 'tables': return { fn: 'crew_list_tables', args: { p_agent: agentId, p_search: text(a, 'search', 80, false), p_table: uuid(a, 'table_id', false) } };

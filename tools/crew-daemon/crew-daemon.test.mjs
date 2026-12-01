@@ -305,3 +305,13 @@ describe('replacing a proposal', () => {
     expect(p).toContain('if he said do not delete, the new proposal must not delete');
   });
 });
+
+describe('one voice to the owner', () => {
+  it('tells every agent to check what is already waiting for the owner before asking, and to settle things with a colleague first', () => {
+    const p = promptFor({ name: 'Edmund', slug: 'controller', role: 'controller', depth: 0, source: 'owner', reason: 'hi' });
+    expect(p).toContain('ONE VOICE TO THE OWNER');
+    expect(p).toContain('{"op":"owner_open"}');
+    expect(p).toContain('do NOT ask again');
+    expect(p).toContain('Never send the owner the same thing in different words');
+  });
+});

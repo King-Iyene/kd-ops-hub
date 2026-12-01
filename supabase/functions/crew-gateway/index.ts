@@ -55,6 +55,22 @@ Deno.serve(async (req) => {
         // lessons FIRST: if a long reply is ever cut short, the end of it is lost, never what the agent has already learned
         return reply({ ok: true, lessons: pickLessons(saved), agent: a, ...priv });
       }
+      if (p.read === 'owner_open') {
+        // what is ALREADY waiting for the owner from anyone, so two agents never ask him the same thing: pending proposals, and what agents sent him in the last 24 hours
+        const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+        const [{ data: team }, { data: props }, { data: msgs }] = await Promise.all([
+          db.from('crew_agents').select('id, slug'),
+          db.from('crew_proposals').select('id, agent_id, action, summary, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(25),
+          db.from('crew_messages').select('from_agent, kind, body, created_at').is('to_agent', null).not('from_agent', 'is', null).eq('viewer_chat', false).gte('created_at', since).order('created_at', { ascending: false }).limit(25),
+        ]);
+        const slug = new Map((team ?? []).map((t: { id: string; slug: string }) => [t.id, t.slug]));
+        return reply({
+          ok: true,
+          note: 'This is what is already waiting for the owner. If a colleague already asked or proposed the same thing, do NOT ask again: message that colleague or wait.',
+          pending_proposals: (props ?? []).map((x: { id: string; agent_id: string; action: string; summary: string; created_at: string }) => ({ id: x.id.slice(0, 8), by: slug.get(x.agent_id) ?? '?', action: x.action, summary: String(x.summary).slice(0, 160), at: x.created_at })),
+          sent_to_owner_last_24h: (msgs ?? []).map((m: { from_agent: string; kind: string; body: string; created_at: string }) => ({ by: slug.get(m.from_agent) ?? '?', kind: m.kind, text: String(m.body).slice(0, 200), at: m.created_at })),
+        });
+      }
       if (p.read === 'team') {
         const { data } = await db.from('crew_agents').select('slug, name, title, role, department, reports_to, status, activity').eq('active', true).order('department').order('name');
         return reply({ ok: true, team: data });

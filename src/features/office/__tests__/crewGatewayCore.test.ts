@@ -284,3 +284,10 @@ describe('pickThread: the recent conversation comes back with the inbox', () => 
     expect(pickThread(undefined, ME)).toEqual([]);
   });
 });
+
+describe('owner_open: what is already waiting for the owner, so two agents never ask the same thing', () => {
+  it('is a read-only op, known to the gateway', async () => {
+    expect(OPS).toContain('owner_open');
+    expect(await run('owner_open')).toEqual({ read: 'owner_open' });
+  });
+});
