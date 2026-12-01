@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -166,5 +166,26 @@ describe('what went wrong, in plain words', () => {
     for (let i = 0; i < 30; i++) pushEvent('info', 'n' + i, list);
     expect(list).toHaveLength(20);
     expect(list[0].text).toBe('n29');
+  });
+});
+
+describe('a folder with a space in its name (G:/GitHub Repos/...)', () => {
+  const spaced = 'G:/GitHub Repos/kd-ops-hub/tools/crew-daemon/crew-call.mjs';
+  it('quotes the path in the command the agent is told to run, and allows every spelling of it', () => {
+    expect(callCommand(spaced)).toBe(`node "${spaced}"`);
+    expect(callRules(spaced)).toEqual([`Bash(node "${spaced}":*)`, `Bash(node '${spaced}':*)`, `Bash(node ${spaced}:*)`]);
+  });
+  it('leaves a path with no space exactly as it was', () => {
+    const plain = 'C:/Users/KING/crew-daemon/crew-call.mjs';
+    expect(callCommand(plain)).toBe(`node ${plain}`);
+    expect(callRules(plain)).toEqual([`Bash(node ${plain}:*)`]);
+  });
+  it('tells every agent to run the gateway command the quoted way', () => {
+    expect(promptFor({ name: 'Hale', slug: 'cfo', role: 'cfo', depth: 0, source: 'owner', reason: 'hi' })).toContain(callCommand());
+  });
+  it('reports a session whose commands were refused, even if it exited cleanly', () => {
+    expect(deniedWork({ is_error: false, permission_denials: [{ tool_name: 'Bash', tool_input: { command: `node "${spaced}" '{"op":"whoami"}'` } }] })).toMatch(/refused by Claude Code.*crew-call/);
+    expect(deniedWork({ permission_denials: [] })).toBeNull();
+    expect(deniedWork(null)).toBeNull();
   });
 });
