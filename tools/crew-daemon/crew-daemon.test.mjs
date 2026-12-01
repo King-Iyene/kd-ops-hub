@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -187,5 +187,41 @@ describe('a folder with a space in its name (G:/GitHub Repos/...)', () => {
     expect(deniedWork({ is_error: false, permission_denials: [{ tool_name: 'Bash', tool_input: { command: `node "${spaced}" '{"op":"whoami"}'` } }] })).toMatch(/refused by Claude Code.*crew-call/);
     expect(deniedWork({ permission_denials: [] })).toBeNull();
     expect(deniedWork(null)).toBeNull();
+  });
+});
+
+describe('Claude limit failover', () => {
+  const now = 1_000_000;
+  it('keeps the wanted account while it has usage left', () => {
+    expect(pickAccount('main', ['ndi'], new Map(), now)).toBe('main');
+    expect(pickAccount(null, ['ndi'], new Map(), now)).toBeNull();
+  });
+  it('moves to another signed-in account when the wanted one is out of usage, and back to the PC login if that is free', () => {
+    const m = new Map([['', now + 5000]]);
+    expect(pickAccount(null, ['ndi'], m, now)).toBe('ndi');
+    expect(pickAccount('ndi', ['ndi'], new Map([['ndi', now + 5000]]), now)).toBeNull();
+  });
+  it('stays put when every account is out, and says so', () => {
+    const m = new Map([['', now + 5000], ['ndi', now + 5000]]);
+    expect(pickAccount('ndi', ['ndi'], m, now)).toBe('ndi');
+    expect(allLimited(['ndi'], m, now)).toBe(true);
+    expect(allLimited(['ndi'], new Map([['', now + 5000]]), now)).toBe(false);
+    expect(allLimited(['ndi'], m, now + 6000)).toBe(false);
+  });
+  it('waits until the reset time Claude gave, at most about five hours, else 20 minutes', () => {
+    expect(limitEnd(new Date(now + 3600_000).toISOString(), now)).toBe(now + 3600_000);
+    expect(limitEnd(new Date(now + 99 * 3600_000).toISOString(), now)).toBe(now + 5 * 3600_000 + 600_000);
+    expect(limitEnd(null, now)).toBe(now + 20 * 60_000);
+  });
+});
+
+describe('which tasks leave the connectors out (cheaper)', () => {
+  it('leaves them out for colleague chatter and nudges, keeps them for the owner, mail and money', () => {
+    expect(noConnectors({ source: 'wake', reason: 'Unread messages are waiting for you: read your inbox and answer.' })).toBe(true);
+    expect(noConnectors({ source: 'wake', reason: 'Hale Stone wrote to you: read your inbox and answer.' })).toBe(true);
+    expect(noConnectors({ source: 'owner', reason: 'The owner wrote to you: read your inbox and answer him.' })).toBe(false);
+    expect(noConnectors({ source: 'inbox_sweep', reason: 'INBOX SWEEP. Read the owner\'s Zoho Mail' })).toBe(false);
+    expect(noConnectors({ source: 'wake', reason: 'Hale Stone wrote to you: check the bank alert mail' })).toBe(false);
+    expect(noConnectors({ source: 'x', reason: 'WEEKLY SELF-REVIEW' })).toBe(true);
   });
 });

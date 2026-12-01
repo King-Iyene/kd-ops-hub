@@ -123,6 +123,24 @@ const accountEnv = (task) => {
   return { CLAUDE_CONFIG_DIR: dir };
 };
 
+// ── Claude limit failover: when an account runs out of usage ("You've hit your 5-hour limit"), the task is run again on another signed-in account (or the PC's normal login) and
+// that account is left alone until it resets. When EVERY account is out, no waiting task is collected (each try would only be refused), so nothing is wasted until one resets. ──
+const limitedUntil = new Map();   // account key ('' = the PC's normal login) -> when it may be tried again (ms)
+let signedProfiles = [];          // the account keys the PC reports as signed in
+export const limitKey = (a) => (typeof a === 'string' ? a : '');
+/** When a limited account may be tried again: the reset time Claude gave (never more than 5h10m away), otherwise 20 minutes from now. */
+export function limitEnd(resetsAt, now = Date.now()) { const t = resetsAt ? Date.parse(resetsAt) : NaN; return Number.isFinite(t) && t > now ? Math.min(t, now + 5 * 3600_000 + 600_000) : now + 20 * 60_000; }
+export const isLimited = (account, map = limitedUntil, now = Date.now()) => { const u = map.get(limitKey(account)); return !!u && u > now; };
+/** The account a task runs on: the one it asked for, unless that one is out of usage; then the first other account that is not (null = the PC's normal login). */
+export function pickAccount(want, signed, map = limitedUntil, now = Date.now()) {
+  const wanted = want || null;
+  if (!isLimited(wanted, map, now)) return wanted;
+  const other = [null, ...signed].find((a) => (a || null) !== wanted && !isLimited(a, map, now));
+  return other === undefined ? wanted : other;
+}
+export const allLimited = (signed, map = limitedUntil, now = Date.now()) => [null, ...signed].every((a) => isLimited(a, map, now));
+const accountLabel = (a) => (a ? `the "${a}" account` : 'the PC login');
+
 const keyFor = (slug) => cfg['KEY_' + slug.toUpperCase()];
 const log = (...a) => {
   const line = `${new Date().toISOString()} ${a.join(' ')}`;
@@ -270,9 +288,14 @@ const readToolsFor = (slug) => [...(slug === 'engineering_head' ? ['Read', 'Glob
 const DRIVE_WRITE_TOOL ={ 'drive.create': 'create_file', 'drive.update': 'update_file', 'drive.trash': 'trash_file' };
 
 // Weekly self-reviews and meetings never need Drive, mail or Zoho: leaving the connector tools out of those runs saves about half of a run's base cost (measured: about 38k to 20k cached tokens)
-function noConnectors(task) {
+export const NEEDS_CONNECTORS = /mail|inbox sweep|invoice|income|bank|alert|debit|credit|payroll|payment|subscription|drive|sheet|file|folder|zoho|vercel|supabase|billing/i;
+export function noConnectors(task) {
   const r = String(task.reason ?? '');
-  return /^WEEKLY SELF-REVIEW/.test(r) || /^MEETING/.test(r);
+  if (/^WEEKLY SELF-REVIEW/.test(r) || /^MEETING/.test(r)) return true;
+  // routine chatter between colleagues and "you have unread messages" nudges rarely need Drive, mail or Zoho: leaving the connectors out saves roughly half a session's cost.
+  // A message from the owner, or anything that names mail, money or files, keeps them.
+  const chatter = /^(Unread messages are waiting|.{2,40} wrote to you)/.test(r);
+  return chatter && task.source !== 'owner' && !NEEDS_CONNECTORS.test(r);
 }
 
 let running = 0;
@@ -307,6 +330,9 @@ function runTaskInner(task) {
   const roDirs = task.slug === 'engineering_head' ? [repoReadOnly(), subsyncReadOnly()].filter(Boolean) : [];
   const key = keyFor(task.slug);
   if (!key) { log(`no key for ${task.slug}: skipped task ${task.id}`); return Promise.resolve(); }
+  const wanted = task.account || null;
+  const chosen = pickAccount(wanted, signedProfiles);
+  if (chosen !== wanted) { log(`${accountLabel(wanted)} is out of usage: ${task.slug} runs on ${accountLabel(chosen)}`); task = { ...task, account: chosen }; }
   const tier = tierFor(task);
   const model = tier.model;
   running++;
@@ -331,6 +357,16 @@ function runTaskInner(task) {
       const run = parseRun(stdout);
       log(`done ${task.slug} code=${code} ${tailOf(run, out, 160)}`);
       noteSession(task.slug, code, run, out);
+      const f = classifyFailure(code, run, out);
+      if (f && f.kind === 'limit') {
+        limitedUntil.set(limitKey(task.account), limitEnd(f.resetsAt));
+        const alt = pickAccount(task.account, signedProfiles);
+        if (!task._retried && (alt || null) !== (task.account || null)) {
+          pushEvent('info', `${accountLabel(task.account || null)} hit its Claude limit: ${task.slug}'s task was run again on ${accountLabel(alt)}`);
+          resolve(runTaskInner({ ...task, account: alt, _retried: true }));
+          return;
+        }
+      } else if (!f) limitedUntil.delete(limitKey(task.account));
       if (run) void reportUsage(key, task.slug, run, model, task.role === 'sweep' ? 'sweep' : /meeting/i.test(String(task.source)) ? 'meeting' : 'routine');
       resolve();
     });
@@ -375,6 +411,7 @@ async function syncAccounts() {
       reports.push({ profile: String(a.profile), signed_in: s.signedIn, email: s.email });
     }
     lastReports = reports;
+    signedProfiles = reports.filter((r) => r.signed_in).map((r) => r.profile);
   } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) { const m = `could not sync the Claude accounts: ${e.message}`.slice(0, 200); log(m); pushEvent('sync', m); } }
 }
 
@@ -483,10 +520,13 @@ async function healthCheck() {
   } catch (e) { log(`could not report the health: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
 }
 
+let pausedForLimit = false;
 async function tick() {
   const cfoKey = keyFor('cfo');
   if (!cfoKey) { log('KEY_CFO is missing in crew-daemon.env: nothing can be collected'); return; }
   if (running >= MAX_PARALLEL) return;
+  if (allLimited(signedProfiles)) { if (!pausedForLimit) { pausedForLimit = true; log('every Claude account is out of usage: waiting tasks are left in the queue until one resets'); } return; }
+  pausedForLimit = false;
   let tasks = [];
   try {
     const r = await gateway(cfoKey, { op: 'wakes', max: MAX_PARALLEL - running });
@@ -702,7 +742,7 @@ async function inboxSweep() {
   try { writeFileSync(SWEEP_FILE, JSON.stringify({ at: Date.now() })); } catch { /* it will simply run again next time */ }
   void runTask({
     id: 'sweep-' + Date.now(), slug: 'cfo', name: 'Hale Stone', role: 'sweep', source: 'inbox_sweep', depth: 0,
-    reason: `INBOX SWEEP. Read the owner's Zoho Mail, including the shared code@kdsquares.com mailbox, that arrived since ${since} (list_sharedmailbox_messages, list_mails, search_mail_advanced). For credits and income read the knowledge topic how-income-is-tracked first: the existing daily income routine records client payments, so you check its work and flag gaps; do not redo it. Sort it into: money (invoices, receipts, payments, bank alerts, subscription renewals, payroll, tax), clients and leads, deadlines and legal or compliance, things waiting for the owner's reply, and junk. Tell the owner ONLY what matters, in ONE message (op message, to owner, kind brief; kind alert if anything is urgent or time-bound): per item the sender, subject, why it matters and what you suggest he does or approves. If nothing matters, send nothing. Never reply, send, delete or move mail. If an email shows income, an invoice or a subscription that is missing or wrong in KDOps, propose the KDOps update (record.create or record.update) with the email as evidence and a ledger_key built from the mail id so it is never proposed twice. Save a fact note (op note) for new senders or patterns you learn.`,
+    reason: `INBOX SWEEP. Read the owner's Zoho Mail, including the shared code@kdsquares.com mailbox, that arrived since ${since} (list_sharedmailbox_messages, list_mails, search_mail_advanced). For credits and income read the knowledge topic how-income-is-tracked first: the existing daily income routine records client payments, so you check its work and flag gaps; do not redo it. Sort it into: money (invoices, receipts, payments, bank alerts, subscription renewals, payroll, tax), clients and leads, deadlines and legal or compliance, things waiting for the owner's reply, and junk. Tell the owner ONLY what matters, in ONE message (op message, to owner, kind brief; kind alert if anything is urgent or time-bound): per item the sender, subject, why it matters and what you suggest he does or approves. If nothing matters, still send ONE short brief (kind brief): 'Nothing needs you today' and one line on how the team is doing, so the owner always has a fresh daily brief. If you could not read the mail, say so in the brief and why. Never reply, send, delete or move mail. If an email shows income, an invoice or a subscription that is missing or wrong in KDOps, propose the KDOps update (record.create or record.update) with the email as evidence and a ledger_key built from the mail id so it is never proposed twice. Save a fact note (op note) for new senders or patterns you learn.`,
   });
 }
 
