@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HqData } from '../useHq';
 
 vi.mock('../DaemonHealth', () => ({ DaemonHealthCard: () => <div>health-card</div> }));
+vi.mock('../SetupDownload', () => ({ SetupDownload: () => <div>setup-download</div> }));
 vi.mock('../DaemonSetupGuide', () => ({ DaemonSetupGuide: () => <div>setup-guide</div> }));
 vi.mock('../ClaudeAccounts', () => ({ ClaudeAccountsCard: () => <div>accounts-card</div> }));
 vi.mock('../../components/CliqHub', () => ({ CliqHub: () => <div>cliq-hub</div> }));
@@ -16,10 +17,10 @@ import { SettingsView } from '../SettingsView';
 const data = { agents: [] } as unknown as HqData;
 
 describe('Settings, in sections', () => {
-  it('starts with the PC (health, then the guide, then the keys), then the Claude account, then the rest', () => {
+  it('starts with the agents’ computer (health, the one-click setup, the plain guide, advanced keys), then the Claude account, then the rest', () => {
     render(<SettingsView data={data} />);
     const text = document.body.textContent ?? '';
-    const order = ['health-card', 'setup-guide', 'daemon-keys', 'accounts-card', 'cliq-hub', 'office-viewers', 'Standing permissions'].map((t) => text.indexOf(t));
+    const order = ['health-card', 'setup-download', 'setup-guide', 'daemon-keys', 'accounts-card', 'cliq-hub', 'office-viewers', 'Standing permissions'].map((t) => text.indexOf(t));
     expect(order.every((n) => n >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

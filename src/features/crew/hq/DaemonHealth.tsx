@@ -26,15 +26,15 @@ function Row({ p }: { p: Problem }) {
 export function DaemonHealthCard() {
   const q = useDaemonHealth();
   const h = q.data;
-  if (q.error) return <HqCard flat className="hq-pad"><Eyebrow>Is the PC working?</Eyebrow><p role="alert" className="mt-1 text-sm text-destructive">Could not read the daemon&rsquo;s health.</p></HqCard>;
-  if (!h) return <HqCard flat className="hq-pad"><Eyebrow>Is the PC working?</Eyebrow><p className="mt-1 text-sm text-muted-foreground">Looking&hellip;</p></HqCard>;
+  if (q.error) return <HqCard flat className="hq-pad"><Eyebrow>Is the agents’ computer working?</Eyebrow><p role="alert" className="mt-1 text-sm text-destructive">Could not read the daemon&rsquo;s health.</p></HqCard>;
+  if (!h) return <HqCard flat className="hq-pad"><Eyebrow>Is the agents’ computer working?</Eyebrow><p className="mt-1 text-sm text-muted-foreground">Looking&hellip;</p></HqCard>;
   const problems = problemsOf(h);
   const red = problems.filter((p) => p.severity === 'red').length;
   return (
-    <HqCard flat className="hq-pad" aria-label="Is the PC working?">
-      <Eyebrow>Is the PC working?</Eyebrow>
+    <HqCard flat className="hq-pad" aria-label="Is the agents’ computer working?">
+      <Eyebrow>Is the agents’ computer working?</Eyebrow>
       {problems.length === 0 ? (
-        <p className="mt-1 text-sm"><Chip tone="signal">All good</Chip> The PC{h.host ? ` ${h.host}` : ''} is connected (heard from {ago(h.seconds_ago ?? 0)}), every agent&rsquo;s key works, and nothing has gone wrong lately.</p>
+        <p className="mt-1 text-sm"><Chip tone="signal">All good</Chip> The agents’ computer{h.host ? ` (${h.host})` : ''} is connected (heard from {ago(h.seconds_ago ?? 0)}), every agent&rsquo;s key works, and nothing has gone wrong lately.</p>
       ) : (
         <p className="mt-1 text-sm"><Chip tone={red ? 'risk' : undefined}>{red ? 'Needs attention' : 'Heads up'}</Chip> {problems.length === 1 ? 'One thing' : `${problems.length} things`} to look at:</p>
       )}
@@ -50,7 +50,7 @@ export function DaemonHealthCard() {
           ))}
         </ul>
       ) : null}
-      {h.reported && h.commit ? <p className="mt-2 text-xs text-muted-foreground">Daemon version {h.commit}{h.started_at ? `, running since ${new Date(h.started_at).toLocaleString()}` : ''}. It updates itself every 10 minutes and reports here every 5.</p> : null}
+      {h.reported && h.commit ? <p className="mt-2 text-xs text-muted-foreground">Agent program version {h.commit}{h.started_at ? `, running since ${new Date(h.started_at).toLocaleString()}` : ''}. It updates itself every 10 minutes and reports here every 5.</p> : null}
     </HqCard>
   );
 }

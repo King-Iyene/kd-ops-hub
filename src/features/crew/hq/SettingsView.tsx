@@ -2,6 +2,7 @@
 import { useCrewPrivate } from '../useCrew';
 import { CliqHub } from '../components/CliqHub';
 import { DaemonKeys } from '../components/DaemonKeys';
+import { SetupDownload } from './SetupDownload';
 import { OfficeViewers } from '../components/OfficeViewers';
 import { ClaudeAccountsCard } from './ClaudeAccounts';
 import { DaemonHealthCard } from './DaemonHealth';
@@ -39,7 +40,7 @@ function StandingPermissions({ data }: { data: HqData }) {
 }
 
 const SECTIONS: { id: string; label: string }[] = [
-  { id: 'settings-pc', label: 'The PC and the agents' },
+  { id: 'settings-pc', label: 'The agents’ computer' },
   { id: 'settings-account', label: 'Claude account' },
   { id: 'settings-cliq', label: 'Cliq' },
   { id: 'settings-office', label: 'Who sees the office' },
@@ -66,10 +67,20 @@ export function SettingsView({ data }: { data: HqData }) {
         {SECTIONS.map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)} className="hq-focus rounded-full border px-3 py-1 text-xs font-semibold hover:bg-muted">{x.label}</button>)}
       </nav>
 
-      <Section id="settings-pc" title="The PC and the agents" hint="Is the PC working, how to set one up, and the keys the agents use.">
+      <Section id="settings-pc" title="The agents’ computer" hint="Is it working, and set up a computer with one button.">
         <DaemonHealthCard />
+        <HqCard flat className="hq-pad">
+          <Eyebrow>Set up</Eyebrow>
+          <h3 className="mt-1 text-base font-bold">Put the agents on a computer</h3>
+          <p className="mb-3 mt-1 text-sm text-muted-foreground">One button makes one file. Open the file on the computer that should run the agents. It installs everything and starts them. You type nothing.</p>
+          <SetupDownload />
+        </HqCard>
         <DaemonSetupGuide />
-        <div className="hq-embed"><DaemonKeys /></div>
+        <details className="rounded-2xl border bg-card/40 px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-semibold">Advanced: only the keys file</summary>
+          <p className="mt-2 text-xs text-muted-foreground">For a computer that already has the agents set up the older way. Most people never need this.</p>
+          <div className="hq-embed mt-2"><DaemonKeys /></div>
+        </details>
       </Section>
 
       <Section id="settings-account" title="Claude account" hint="Which Claude account the agents run on. Switch with the dropdown; sign in again if a login expires.">

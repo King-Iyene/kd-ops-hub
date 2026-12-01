@@ -52,3 +52,6 @@ tools/crew-daemon/crew-daemon.log
 tools/crew-daemon/crew-hooks.json
 tools/crew-daemon/crew-hooks-engineer.json
 tools/crew-daemon/work/
+
+# built from tools/crew-daemon by scripts/build-agent-files.mjs
+public/agent-files/

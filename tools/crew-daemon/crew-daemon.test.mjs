@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -331,5 +331,33 @@ describe('the Chief of Staff morning routine', () => {
     expect(COMPILE_REASON).toContain('ONE brief');
     expect(COMPILE_REASON).toContain('Never ask the owner something a head already answered');
     expect(COMPILE_REASON).toContain('Nothing needs you today');
+  });
+});
+
+describe('updating from the website (no Git)', () => {
+  const a = sha256(Buffer.from('A')), b = sha256(Buffer.from('B'));
+  const m = { version: 'v1', files: [{ name: 'crew-daemon.mjs', sha256: a }, { name: 'crew-call.mjs', sha256: b }] };
+  it('downloads only the files that are new or different', () => {
+    expect(filesToUpdate(m, { 'crew-daemon.mjs': a, 'crew-call.mjs': b })).toEqual([]);
+    expect(filesToUpdate(m, { 'crew-daemon.mjs': a }).map((f) => f.name)).toEqual(['crew-call.mjs']);
+    expect(filesToUpdate(m, { 'crew-daemon.mjs': 'x'.repeat(64), 'crew-call.mjs': b }).map((f) => f.name)).toEqual(['crew-daemon.mjs']);
+  });
+  it('refuses a manifest entry with a path, a bad name or a bad fingerprint, and copes with nonsense', () => {
+    const bad = { files: [{ name: '../evil.mjs', sha256: a }, { name: 'ok.mjs', sha256: 'nothex' }, { name: 'sub/dir.mjs', sha256: a }, null] };
+    expect(filesToUpdate(bad, {})).toEqual([]);
+    expect(filesToUpdate(null, {})).toEqual([]);
+  });
+  it('knows whether a local copy of the code exists (Arthur reads online when it does not)', () => {
+    expect(hasLocalClone('G:/code', (p) => p === 'G:/code/.git')).toBe(true);
+    expect(hasLocalClone('G:/none', () => false)).toBe(false);
+  });
+});
+
+describe('asking a colleague wakes them', () => {
+  it('the morning routine wakes each head it asks, and every prompt explains that a message alone does not wake anyone', () => {
+    const r = morningReason('2026-12-01T00:00:00Z');
+    expect(r).toContain('{"op":"wake","agent":"<their slug>"');
+    expect(r.length).toBeLessThan(3000);
+    expect(promptFor({ name: 'Hale', slug: 'cfo', role: 'cfo', depth: 0, source: 'owner', reason: 'hi' })).toContain('A message alone does not wake its reader');
   });
 });
