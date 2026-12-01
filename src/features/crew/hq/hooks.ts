@@ -2,7 +2,7 @@
 // existing mutations (which invalidate ['crew']) refresh them too. Nothing polls faster than the hooks it sits beside.
 import { useMemo } from 'react';
 import { useSupabaseQuery } from '@/queries/useSupabaseQuery';
-import { cdb, type CrewAgent, type CrewNote, type CrewRun } from '../crewDb';
+import { cdb, restAtIdle, type CrewAgent, type CrewNote, type CrewRun } from '../crewDb';
 import type { WakeRow } from './logic';
 import { latestRunByAgent } from './logic';
 
@@ -48,5 +48,5 @@ export function useAgentAccess() {
  * was from. A separate hook on purpose: useCrewAgents keeps returning only the active team for every other screen.
  */
 export function useCrewAllAgents() {
-  return useSupabaseQuery<CrewAgent[]>([...KEY, 'agents-all'], () => cdb.from('crew_agents').select('*').order('department').order('name') as never, { staleTime: 60_000, refetchInterval: 120_000 });
+  return useSupabaseQuery<CrewAgent[]>([...KEY, 'agents-all'], () => Promise.resolve(cdb.from('crew_agents').select('*').order('department').order('name') as never).then((r: { data?: never; error?: unknown }) => (r && !r.error ? { ...r, data: restAtIdle(r.data as never) } : r)) as never, { staleTime: 60_000, refetchInterval: 120_000 });
 }

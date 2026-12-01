@@ -5,6 +5,10 @@ import { supabase } from '@/lib/supabase';
 
 export const cdb = supabase as unknown as SupabaseClient;
 
+/** An agent that is on and waiting for work rests at Idle. "Offline" only means it has not run for a while, so it is shown as Idle, except for an agent that is paused or retired. */
+export function restAtIdle<T extends { status: string; active?: boolean; paused?: boolean }>(rows: T[] | null | undefined): T[] {
+  return (rows ?? []).map((a) => (a.status === 'offline' && a.active !== false && !a.paused ? { ...a, status: 'idle' } : a));
+}
 export type CrewStatus = 'offline' | 'idle' | 'working' | 'thinking' | 'waiting_approval' | 'walking' | 'meeting';
 
 export interface CrewAgent {
