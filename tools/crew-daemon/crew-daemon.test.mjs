@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -313,5 +313,23 @@ describe('one voice to the owner', () => {
     expect(p).toContain('{"op":"owner_open"}');
     expect(p).toContain('do NOT ask again');
     expect(p).toContain('Never send the owner the same thing in different words');
+  });
+});
+
+describe('the Chief of Staff morning routine', () => {
+  it('step 1 gathers from mail AND KDOps, confirms with the heads before asking the owner, and does not message him yet', () => {
+    const r = morningReason('2026-12-01T00:00:00Z');
+    expect(r).toContain('Zoho Mail');
+    expect(r).toContain('KDOPS AND TRACKING');
+    expect(r).toContain('time tracking');
+    expect(r).toContain('CONFIRM WITH THE HEADS BEFORE YOU ASK THE OWNER');
+    expect(r).toContain('Charles for money');
+    expect(r).toContain('do NOT message the owner now');
+    expect(r.length).toBeLessThan(3000);
+  });
+  it('step 2 compiles ONE brief from the heads\' answers and never asks what a head already answered', () => {
+    expect(COMPILE_REASON).toContain('ONE brief');
+    expect(COMPILE_REASON).toContain('Never ask the owner something a head already answered');
+    expect(COMPILE_REASON).toContain('Nothing needs you today');
   });
 });

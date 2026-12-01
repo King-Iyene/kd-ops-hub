@@ -39,3 +39,21 @@ describe('the Today brief reply box', () => {
     expect(screen.getByRole('status').textContent).not.toContain('Earlier answer');
   });
 });
+
+describe('an old brief is not shown as today\'s brief', () => {
+  it('hides a brief older than a day behind "Show the old brief" and offers to ask for a fresh one', () => {
+    const { ui, send } = mk([{ ...brief, created_at: new Date(Date.now() - 48 * 3600_000).toISOString() }]);
+    render(ui);
+    expect(screen.queryByText('Old brief')).toBeNull();
+    expect(document.body.textContent).toContain('No brief yet today');
+    fireEvent.click(screen.getByRole('button', { name: /Ask Hale for today/ }));
+    expect(send).toHaveBeenCalledWith('a1', expect.stringContaining('daily brief now'), 'brief', expect.any(Function));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the old brief' }));
+    expect(screen.getByText('Old brief')).toBeTruthy();
+  });
+  it('shows a fresh brief straight away', () => {
+    const { ui } = mk([{ ...brief, created_at: new Date(Date.now() - 3 * 3600_000).toISOString() }]);
+    render(ui);
+    expect(screen.getByText('Old brief')).toBeTruthy();
+  });
+});

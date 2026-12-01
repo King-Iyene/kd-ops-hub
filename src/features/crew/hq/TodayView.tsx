@@ -39,8 +39,11 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
   const brief: CrewMessage | undefined = [...(mine.length ? mine : briefs)].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const author = brief?.from_agent ? data.byId.get(brief.from_agent) : cfo;
   const [text, setText] = useState('');
+  const [showOld, setShowOld] = useState(false);
   const [sentAt, setSentAt] = useState<string | null>(null);   // when the owner last wrote from this card: the answer is shown right under it
   const paused = usePausedIds();
+  // a brief older than about a day is history, not today's brief: its items may be long since settled or told to be dropped
+  const stale = !!brief && Date.now() - new Date(brief.created_at).getTime() > 30 * 3600_000;
   const answer = useMemo(() => (sentAt && author
     ? data.messages.filter((m) => m.from_agent === author.id && m.to_owner && m.kind !== 'brief' && m.created_at >= sentAt).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
     : undefined), [data.messages, sentAt, author]);
@@ -56,7 +59,15 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
         </div>
         {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}
       </div>
-      {brief ? <Prose text={brief.body} lines={5} className="mt-4 max-w-3xl [&_p]:text-[15px]" /> : (
+      {brief && stale && !showOld ? (
+        <div className="mt-4 max-w-3xl space-y-2">
+          <p className="text-sm text-muted-foreground">No brief yet today. Your last one is {ago(brief.created_at)} old; a fresh one is written each morning, after the morning check of the mail, KDOps and the team.</p>
+          <div className="flex flex-wrap gap-2">
+            {author ? <Btn tone="go" disabled={onSend.sending} onClick={() => onSend.send(author.id, 'Please write today\'s daily brief now: check the mail, KDOps and tracking, confirm with the heads, and give me one brief.', 'brief', () => setSentAt(new Date().toISOString()))}><Send className="h-4 w-4" />Ask {author.name.split(' ')[0]} for today&rsquo;s brief now</Btn> : null}
+            <Btn tone="soft" onClick={() => setShowOld(true)}>Show the old brief</Btn>
+          </div>
+        </div>
+      ) : brief ? <Prose text={brief.body} lines={5} className="mt-4 max-w-3xl [&_p]:text-[15px]" /> : (
         <p className="mt-4 max-w-2xl text-sm text-muted-foreground">No brief yet. Your Chief of Staff writes one each morning after the stand-up; ask for one now and it will be here when they have it.</p>
       )}
       {author ? (
