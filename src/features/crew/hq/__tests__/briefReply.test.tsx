@@ -57,3 +57,16 @@ describe('an old brief is not shown as today\'s brief', () => {
     expect(screen.getByText('Old brief')).toBeTruthy();
   });
 });
+
+describe('Shift+Enter is a new line, never a send', () => {
+  it('does not send the Today brief reply on Shift+Enter, and sends on plain Enter', () => {
+    const { ui, send } = mk([brief]);
+    render(ui);
+    const box = screen.getByLabelText('Message Hale');
+    fireEvent.change(box, { target: { value: 'line one' } });
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
