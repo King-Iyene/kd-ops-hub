@@ -5,17 +5,19 @@ import { supabase } from '@/lib/supabase';
 
 export const cdb = supabase as unknown as SupabaseClient;
 
+/** The PC reports every 5 minutes, so it counts as gone only after 10 minutes of silence (the same as the "PC is not connected" banner). A shorter wait made every agent flip to Offline between two reports. */
+export const PC_SILENT_AFTER_S = 600;
 /** What the PC daemon last reported (only what the status needs). */
 export interface RestHealth { reported?: boolean; seconds_ago?: number; limit?: unknown; agents?: { slug: string; state: string }[] }
 /**
- * The honest resting status. An agent shows Idle (on and waiting) ONLY while the PC daemon reported in the last 3 minutes, its key works, and Claude's usage limit is not reached.
+ * The honest resting status. An agent shows Idle (on and waiting) ONLY while the PC daemon reported in the last 10 minutes, its key works, and Claude's usage limit is not reached.
  * Otherwise it shows Offline, because it could not take work right now. Working, thinking and the other live states are shown as they are. Paused and retired stay Offline.
  * Nothing is known yet (the report has not loaded): the stored status is left alone.
  */
 export function restingStatus<T extends { slug?: string; status: string; active?: boolean; paused?: boolean }>(rows: T[] | null | undefined, health: RestHealth | null | undefined): T[] {
   const list = rows ?? [];
   if (!health) return list;
-  const pcUp = !!health.reported && typeof health.seconds_ago === 'number' && health.seconds_ago < 180;
+  const pcUp = !!health.reported && typeof health.seconds_ago === 'number' && health.seconds_ago < PC_SILENT_AFTER_S;
   const blocked = !pcUp || !!health.limit;
   return list.map((a) => {
     if (a.status !== 'offline' && a.status !== 'idle') return a;
