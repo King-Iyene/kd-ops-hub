@@ -23,6 +23,7 @@ import { UsageChip } from './UsageView';
 import { Btn, Chip, EmptyState, Eyebrow, Face, LoadingRows, Prose, StatusLine } from './ui';
 import type { HqData } from './useHq';
 import { useWakeQueue } from './hooks';
+import { enterToSend } from '../enterToSend';
 
 type Tab = 'overview' | 'messages' | 'memory' | 'activity';
 const TABS: { key: Tab; label: string }[] = [{ key: 'overview', label: 'Overview' }, { key: 'messages', label: 'Messages' }, { key: 'memory', label: 'Memory' }, { key: 'activity', label: 'Activity' }];
@@ -150,7 +151,7 @@ function Memory({ agent, data }: { agent: CrewAgent; data: HqData }) {
         <p className="mt-1 text-xs text-muted-foreground">Sent to {first} as a message asking them to write it into their notes; it shows above once they have.</p>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="What kind of note" className="h-10 rounded-lg border border-input bg-background px-2 text-sm">{NOTE_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label.replace(/s$/, '').replace('Mistakes noted', 'Mistake')}</option>)}</select>
-          <Textarea aria-label={`A note for ${first}`} value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="For example: payroll runs on the 25th, not the 28th" className="min-h-10 flex-1 bg-background" />
+          <Textarea aria-label={`A note for ${first}`} value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="For example: payroll runs on the 25th, not the 28th" className="min-h-10 flex-1 bg-background" onKeyDown={enterToSend(teach, text.trim().length >= 3 && !actions.sending)} />
           <Btn tone="go" disabled={text.trim().length < 3 || actions.sending} onClick={teach}>Send</Btn>
         </div>
       </section>
