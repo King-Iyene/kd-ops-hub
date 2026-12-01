@@ -361,7 +361,19 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   const ringA = p.dot === '#9ca3af' ? 0.6 : busy ? 0.55 + 0.25 * Math.sin(t / 380) : 0.5;
   const rx = p.seated ? 12 : 11, ry = p.seated ? 4.5 : 4, ry0 = p.seated ? feet + 3 : feet + 1;
   ell(ctx, px, p.seated ? feet - 1 : feet + 1, p.seated ? 7 : 8.5, p.seated ? 2.6 : 3.1, p.seated ? 'rgba(8,14,28,0.22)' : 'rgba(8,14,28,0.35)');
+  // a bright halo behind the whole figure, so the state is obvious from across the room even when the desk hides the floor
   ctx.save();
+  const hy = feet - (p.seated ? 8 : 16);
+  const halo = ctx.createRadialGradient(px, hy, 2, px, hy, p.seated ? 30 : 34);
+  const hexA = (a: number) => Math.round(Math.min(1, a) * 255).toString(16).padStart(2, '0');
+  halo.addColorStop(0, light + hexA(p.dot === '#9ca3af' ? 0.35 : 0.8));
+  halo.addColorStop(1, light + '00');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(px, hy, p.seated ? 30 : 34, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = light;
+  ctx.shadowBlur = 14;
   ctx.globalAlpha = ringA;
   ctx.strokeStyle = light;
   ctx.lineWidth = busy ? 2.4 : 2;

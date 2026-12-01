@@ -1,3 +1,4 @@
+import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
 import { AID_SPEED } from './world/avatarAids';
@@ -1076,6 +1077,7 @@ export function OfficeCanvas(props: Props) {
           else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Talking to ' + firstName(p.agents.find((x) => x.id === s.trip!.to)?.name ?? 'a colleague') });
           people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated, executive: true, name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
+        setAgentReporting(agentBubbles.some((b) => b.kind === 'needs'));
         for (const id of [...agentSims.keys()]) if (!seenIds.has(id)) agentSims.delete(id);
         // the sound of the room: the keyboards of everyone seated near me
         let typing = 0;

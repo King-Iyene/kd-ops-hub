@@ -1,3 +1,4 @@
+import { isAgentReporting } from './world/reporting';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bot, Copy, RotateCw, Undo2 as UndoIcon, Redo2 as RedoIcon, X as CloseIcon, Save as SaveIcon, Map as MapIcon, BellRing, Download, Hand, MoreHorizontal, Settings, Building2, Link as LinkIcon, UserPlus, Volume2, VolumeX, Pencil, Trash2, Minus, Plus, Footprints, LocateFixed, MessageCircle, Mic, Search, Video, Users, UserCircle } from 'lucide-react';
@@ -1863,7 +1864,7 @@ function OfficeRoom() {
           setNameZone(null);
         }}
       />
-      {zoneCard && !card && !ctx && !editing && (() => {
+      {zoneCard && !card && !ctx && !editing && !isAgentReporting() && (() => {
         const z = map.zones.find((q) => q.id === zoneCard.zoneId);
         if (!z) return null;
         const c = (claims ?? []).find((x) => x.office_id === z.id) ?? null;
