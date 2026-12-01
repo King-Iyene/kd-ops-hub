@@ -62,7 +62,7 @@ function Section({ id, title, hint, children }: { id: string; title: string; hin
 export function SettingsView({ data }: { data: HqData }) {
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
-    <div className="hq-stack">
+    <div className="hq-stack hq-glass">
       <nav aria-label="Jump to a section" className="flex flex-wrap gap-1.5">
         {SECTIONS.map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)} className="hq-focus rounded-full border px-3 py-1 text-xs font-semibold hover:bg-muted">{x.label}</button>)}
       </nav>
