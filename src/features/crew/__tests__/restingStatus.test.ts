@@ -14,12 +14,9 @@ describe('restingStatus: Idle only when the agent really can take work', () => {
     expect(restingStatus([a('cfo', 'idle')], { ...up, seconds_ago: 700 })[0].status).toBe('offline');
     expect(restingStatus([a('cfo', 'idle')], { reported: false })[0].status).toBe('offline');
   });
-  it('shows Offline while Claude\'s usage limit is reached', () => {
-    expect(restingStatus([a('cfo', 'idle')], { ...up, limit: { text: 'hit your 5-hour limit' } })[0].status).toBe('offline');
-  });
-  it('shows Offline for an agent whose key is rejected, others stay Idle', () => {
-    const r = restingStatus([a('cfo', 'idle'), a('ops_head', 'idle')], up);
-    expect(r.map((x) => x.status)).toEqual(['idle', 'offline']);
+  it('stays Idle when Claude\'s limit is reached or one key is rejected: the banner says so, the avatars do not flip', () => {
+    expect(restingStatus([a('cfo', 'idle')], { ...up, limit: { text: 'hit your 5-hour limit' } })[0].status).toBe('idle');
+    expect(restingStatus([a('cfo', 'idle'), a('ops_head', 'idle')], up).map((x) => x.status)).toEqual(['idle', 'idle']);
   });
   it('never touches working or thinking, and keeps paused or retired Offline', () => {
     expect(restingStatus([a('cfo', 'working'), a('cfo', 'thinking')], up).map((x) => x.status)).toEqual(['working', 'thinking']);
