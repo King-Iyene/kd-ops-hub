@@ -28,12 +28,18 @@ export const channelsUrl = (dc: CliqDc, nextToken?: string | null) => {
   if (nextToken) q.set('next_token', nextToken);
   return `https://cliq.zoho.${dc}/api/v2/channels?${q.toString()}`;
 };
-export const chatMessagesUrl = (dc: CliqDc, chatId: string, fromMs: number, nextToken?: string | null): string | null => {
+/** Zoho's "get messages" call takes only `fromtime` (no underscore, milliseconds), `totime` and `limit`; any other name is a malformed request (HTTP 400). */
+export const MESSAGES_PAGE = 100;
+export const chatMessagesUrl = (dc: CliqDc, chatId: string, fromMs: number): string | null => {
   if (!validDc(dc) || !safeId(chatId)) return null;
-  const q = new URLSearchParams({ limit: '100', from_time: String(Math.max(0, Math.floor(fromMs))) });
-  if (nextToken) q.set('next_token', nextToken);
+  const q = new URLSearchParams({ limit: String(MESSAGES_PAGE), fromtime: String(Math.max(0, Math.floor(fromMs))) });
   return `https://cliq.zoho.${dc}/api/v2/chats/${encodeURIComponent(chatId)}/messages?${q.toString()}`;
 };
+/** This call has no page token: a full page means there may be more, so the next page starts just after the newest message received. */
+export function nextFromMs(raw: number, messages: CliqMessage[]): number | null {
+  if (raw < MESSAGES_PAGE || messages.length === 0) return null;
+  return Math.max(...messages.map((m) => m.time)) + 1;
+}
 
 // ── what Zoho returned ─────────────────────────────────────────────────────
 export function parseChannels(json: unknown): { channels: CliqChannel[]; next: string | null } {
@@ -57,7 +63,7 @@ export function parseChannels(json: unknown): { channels: CliqChannel[]; next: s
 const MENTION = /\{@([A-Za-z0-9_.-]{1,60})\}/g;
 const EVERYONE = new Set(['all', 'everyone', 'channel', 'here']);
 
-export function parseMessages(json: unknown): { messages: CliqMessage[]; next: string | null } {
+export function parseMessages(json: unknown): { messages: CliqMessage[]; next: string | null; raw: number } {
   const j = obj(json);
   const list = Array.isArray(j.data) ? j.data : Array.isArray(j.messages) ? j.messages : [];
   const messages: CliqMessage[] = [];
@@ -92,7 +98,7 @@ export function parseMessages(json: unknown): { messages: CliqMessage[]; next: s
     });
   }
   const next = str(j.next_token) || str(obj(j.pagination).next_token);
-  return { messages, next: next || null };
+  return { messages, next: next || null, raw: list.length };
 }
 
 // ── which messages count ───────────────────────────────────────────────────
@@ -162,7 +168,8 @@ export function findAnswers(open: OpenRow[], channelMessages: CliqMessage[], thr
 }
 
 /** A short sentence for what went wrong calling Zoho (never any secret). */
-export function describeCliqStatus(status: number): string {
+export function describeCliqStatus(status: number, detail = ''): string {
+  if (status === 400) return `Zoho Cliq refused the read request (HTTP 400${detail ? `: ${detail}` : ''}).`;
   if (status === 401) return 'Zoho did not accept the saved sign-in. Press "Reconnect to Zoho" on the connection.';
   if (status === 403) return 'Zoho did not allow reading messages. Press "Reconnect to Zoho" and allow the new read permissions.';
   if (status === 404) return 'Zoho could not find that channel.';

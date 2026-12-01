@@ -7,7 +7,7 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0
 import { validDc, type CliqDc } from './agent-cliq-core.ts';
 import { cliqAccessToken } from './agent-cliq.ts';
 import { accessSaver, readConnectionSecrets } from './agent-conn-secrets.ts';
-import { channelsUrl, chatMessagesUrl, describeCliqStatus, findAnswers, parseChannels, parseMessages, trackNew, type CliqChannel, type CliqMessage, type OpenRow } from './agent-cliq-monitor-core.ts';
+import { channelsUrl, chatMessagesUrl, describeCliqStatus, findAnswers, nextFromMs, parseChannels, parseMessages, trackNew, type CliqChannel, type CliqMessage, type OpenRow } from './agent-cliq-monitor-core.ts';
 
 type Fetch = typeof fetch;
 export interface WatchResult { connection_id: string; ok: boolean; error?: string; channels: number; scanned: number; tracked: number; answered: number; failed_channels: number; skipped?: boolean }
@@ -59,11 +59,15 @@ async function runOne(db: SupabaseClient, w: Watch, doFetch: Fetch): Promise<Wat
   const tok = await cliqAccessToken(cfg, secrets, accessSaver(db, conn as { id: string; vault_secret_names: string[] }), doFetch);
   if (!tok.ok) return finish(tok.error);
 
-  const get = async (url: string): Promise<{ ok: true; json: unknown } | { ok: false; status: number }> => {
+  // Zoho's error body names the problem (a bad parameter, a missing permission); it holds no secret, so a short piece of it is kept for the message.
+const zohoDetail = async (r: Response): Promise<string> => {
+  try { const j = await r.json(); const o = (j && typeof j === 'object' ? j : {}) as Record<string, unknown>; return [o.code, o.message].filter((x) => typeof x === 'string').join(' ').replace(/\s+/g, ' ').slice(0, 160); } catch { return ''; }
+};
+  const get = async (url: string): Promise<{ ok: true; json: unknown } | { ok: false; status: number; detail?: string }> => {
     try {
       const r = await doFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${tok.token}`, Accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(15_000) });
       if (r.status === 204) return { ok: true, json: {} };
-      if (r.status < 200 || r.status >= 300) { await r.body?.cancel().catch(() => {}); return { ok: false, status: r.status }; }
+      if (r.status < 200 || r.status >= 300) { const detail = r.status === 400 ? await zohoDetail(r) : (await r.body?.cancel().catch(() => {}), ''); return { ok: false, status: r.status, detail }; }
       return { ok: true, json: await r.json().catch(() => ({})) };
     } catch { return { ok: false, status: 0 }; }
   };
@@ -96,16 +100,15 @@ async function runOne(db: SupabaseClient, w: Watch, doFetch: Fetch): Promise<Wat
 
   const fetchMessages = async (chatId: string, fromMs: number): Promise<CliqMessage[] | null> => {
     const all: CliqMessage[] = [];
-    let tokenNext: string | null = null;
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const url = chatMessagesUrl(dc as CliqDc, chatId, fromMs, tokenNext);
+    let from: number | null = fromMs;
+    for (let page = 0; page < MAX_PAGES && from !== null; page++) {
+      const url = chatMessagesUrl(dc as CliqDc, chatId, from);
       if (!url) return null;
       const r = await get(url);
-      if (!r.ok) { if (res.failed_channels === 0) res.error = r.status === 0 ? 'Could not reach Zoho Cliq.' : describeCliqStatus(r.status); return null; }
+      if (!r.ok) { if (res.failed_channels === 0) res.error = r.status === 0 ? 'Could not reach Zoho Cliq.' : describeCliqStatus(r.status, r.detail); return null; }
       const p = parseMessages(r.json);
       all.push(...p.messages);
-      tokenNext = p.next;
-      if (!tokenNext) break;
+      from = nextFromMs(p.raw, p.messages);
     }
     return all;
   };
