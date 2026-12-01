@@ -102,7 +102,7 @@ function Messages({ agent, data, paused }: { agent: CrewAgent; data: HqData; pau
   const lastMine = [...thread].reverse().find((m) => m.from_agent === null);
   const p = pickup(agent, wakes.data, lastMine?.created_at ?? new Date().toISOString(), paused);
   return (
-    <ChatThread key={agent.id} firstName={first} thread={thread} pickup={p} sending={actions.sending} placeholder={`Tell ${first} what to do, or ask…`}
+    <ChatThread agent={agent} key={agent.id} firstName={first} thread={thread} pickup={p} sending={actions.sending} placeholder={`Tell ${first} what to do, or ask…`}
       onSend={(text, clear) => actions.send(agent.id, text, 'message', clear)}
       notice={paused ? <p className="mb-1.5 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null} />
   );

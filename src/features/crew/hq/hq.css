@@ -180,3 +180,45 @@ html:not(.dark) .hq-glass .hq-card .rounded-xl.border, html:not(.dark) .hq-glass
   .hq-glass .hq-card, .hq-glass section.rounded-2xl, .hq-glass details.rounded-2xl { background: hsl(var(--card)); }
 }
 @media (prefers-reduced-motion: reduce) { .hq-glass nav button { transition: none; } }
+
+/* ── Crew HQ overhaul: the whole screen is liquid glass. The rail, the cards, the chat and every agent's face share one language: frosted panels, luminous edges, and a presence aura
+   that tells you at a glance what each agent is doing (idle breathes teal, working spins, thinking shimmers violet, waiting for you blinks amber, in a meeting glows magenta, offline goes dim). ── */
+.hq-glass .rounded-2xl.border.bg-card, .hq-glass .rounded-xl.border.bg-card, .hq-glass .hq-embed > .rounded-lg {
+  background: linear-gradient(150deg, hsl(var(--card) / 0.6), hsl(var(--card) / 0.3)); border-color: hsl(0 0% 100% / 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.16), 0 18px 40px -26px hsl(var(--hq-signal) / 0.5);
+}
+html:not(.dark) .hq-glass .rounded-2xl.border.bg-card, html:not(.dark) .hq-glass .rounded-xl.border.bg-card { background: linear-gradient(150deg, hsl(0 0% 100% / 0.8), hsl(0 0% 100% / 0.5)); border-color: hsl(var(--border) / 0.8); }
+
+/* the rail: a floating glass pillar; the page you are on lights up */
+.hq-rail { border: 1px solid hsl(0 0% 100% / 0.14); background: linear-gradient(170deg, hsl(var(--card) / 0.62), hsl(var(--card) / 0.3)); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.2), 0 28px 60px -30px hsl(var(--hq-signal) / 0.65), 0 2px 10px -2px hsl(0 0% 0% / 0.35); }
+html:not(.dark) .hq-rail { border-color: hsl(var(--border) / 0.8); background: linear-gradient(170deg, hsl(0 0% 100% / 0.8), hsl(0 0% 100% / 0.5)); }
+.hq-glass .hq-rail-item { transition: background 160ms, color 160ms, box-shadow 160ms, transform 160ms; }
+.hq-glass .hq-rail-item:hover { background: hsl(0 0% 100% / 0.08); transform: translateX(1px); }
+.hq-glass .hq-rail-item[aria-current='page'] { background: linear-gradient(135deg, hsl(var(--hq-signal) / 0.28), hsl(190 95% 55% / 0.14)); color: hsl(var(--foreground)); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.22), 0 0 22px -4px hsl(var(--hq-signal) / 0.75); }
+.hq-glass .hq-rail-item[aria-current='page']::before { left: -9px; box-shadow: 0 0 12px 1px hsl(var(--hq-signal) / 0.9); }
+.hq-rail-bottom { -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); background: hsl(var(--card) / 0.55); border-top-color: hsl(0 0% 100% / 0.14); }
+
+/* the page title */
+.hq-glass .hq-title { background: linear-gradient(90deg, hsl(var(--foreground)), hsl(var(--hq-signal-ink)) 70%, hsl(190 90% 62%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* presence auras around every face */
+.hq-face { transition: box-shadow 400ms ease, filter 400ms ease; }
+.hq-face[data-status='idle'] { --ring: var(--hq-ok); animation: hq-breathe 4.2s ease-in-out infinite; }
+.hq-face[data-status='working'] { box-shadow: 0 0 18px -2px hsl(var(--hq-signal) / 0.75); }
+.hq-face[data-status='thinking'] { box-shadow: 0 0 20px -2px hsl(280 90% 66% / 0.7); animation: hq-shimmer 2.6s ease-in-out infinite; }
+.hq-face[data-status='waiting_approval'] { box-shadow: 0 0 18px -2px hsl(var(--hq-warn) / 0.8); animation: hq-blink 1.5s ease-in-out infinite; }
+.hq-face[data-status='meeting'] { box-shadow: 0 0 20px -2px hsl(var(--hq-meet) / 0.8); animation: hq-breathe-fast 2.2s ease-in-out infinite; }
+.hq-face[data-status='walking'] { box-shadow: 0 0 14px -2px hsl(190 95% 55% / 0.7); }
+.hq-face[data-status='offline'], .hq-face[data-status='paused'] { filter: grayscale(0.6) saturate(0.7); box-shadow: none; animation: none; }
+@keyframes hq-breathe { 0%, 100% { box-shadow: 0 0 6px -2px hsl(var(--hq-ok) / 0.35); } 50% { box-shadow: 0 0 20px 0 hsl(var(--hq-ok) / 0.7); } }
+@keyframes hq-breathe-fast { 0%, 100% { box-shadow: 0 0 8px -2px hsl(var(--hq-meet) / 0.4); } 50% { box-shadow: 0 0 24px 0 hsl(var(--hq-meet) / 0.85); } }
+@keyframes hq-shimmer { 0%, 100% { box-shadow: 0 0 12px -2px hsl(280 90% 66% / 0.5); } 50% { box-shadow: 0 0 26px 2px hsl(260 95% 72% / 0.85); } }
+@keyframes hq-blink { 0%, 100% { box-shadow: 0 0 8px -2px hsl(var(--hq-warn) / 0.4); } 50% { box-shadow: 0 0 24px 2px hsl(var(--hq-warn) / 0.95); } }
+@media (prefers-reduced-motion: reduce) { .hq-face { animation: none !important; } }
+
+/* chat bubbles: yours are a lit gradient, theirs are frosted glass */
+.hq-bubble-mine { background: linear-gradient(135deg, hsl(252 85% 58%), hsl(214 90% 56%)); color: #fff; box-shadow: 0 10px 24px -14px hsl(252 90% 60% / 0.9), inset 0 1px 0 hsl(0 0% 100% / 0.3); }
+.hq-bubble-theirs { background: linear-gradient(150deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.04)); color: hsl(var(--foreground)); border: 1px solid hsl(0 0% 100% / 0.14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.14); }
+html:not(.dark) .hq-bubble-theirs { background: hsl(0 0% 100% / 0.75); border-color: hsl(var(--border)); }

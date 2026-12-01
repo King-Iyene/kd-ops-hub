@@ -95,13 +95,13 @@ export function HqShell() {
   }, [view, data, navigate, openAgent, focus, sub, topic]);
 
   return (
-    <div className="crew-hq -m-1 md:m-0">
+    <div className="crew-hq hq-glass -m-1 md:m-0">
       <a href="#hq-content" className="hq-skip" onClick={(e) => { e.preventDefault(); document.getElementById('hq-content')?.focus(); }}>Skip to Crew HQ content</a>
       <p className="sr-only" role="status" aria-live="polite">{data.items.length} decision{data.items.length === 1 ? '' : 's'} waiting for you{live ? `, ${live} meeting${live === 1 ? '' : 's'} live` : ''}</p>
       <div className="flex gap-5">
         {/* the rail: icons and labels, collapsible; a bottom bar on a phone (below) */}
         <nav aria-label="Crew HQ sections" onKeyDown={onNavKey} className={cn('hidden shrink-0 transition-[width] duration-200 md:block', expanded ? 'w-52' : 'w-[4.25rem]')}>
-          <div className="sticky top-0 flex flex-col gap-1 rounded-2xl border border-border bg-card p-2 shadow-sm">
+          <div className="hq-rail sticky top-0 flex flex-col gap-1 rounded-2xl p-2">
             <div className={cn('mb-1 flex items-center gap-2 px-2 py-2', !expanded && 'justify-center px-0')}>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[hsl(var(--hq-signal))] text-sm font-black text-[hsl(252_100%_99%)] dark:text-[hsl(252_60%_12%)]" aria-hidden>C</span>
               {expanded ? <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Crew HQ</span><span className="block text-[11px] text-muted-foreground">Mission control</span></span> : null}
@@ -139,7 +139,7 @@ export function HqShell() {
       </div>
 
       {/* phone: the same sections as a bottom bar, above the app's own tab bar */}
-      <nav aria-label="Crew HQ sections" className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border bg-card/95 backdrop-blur md:hidden">
+      <nav aria-label="Crew HQ sections" className="hq-rail-bottom fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t md:hidden">
         <ul className="grid grid-cols-7">
           {VIEWS.map((v) => {
             const n = NAV[v];

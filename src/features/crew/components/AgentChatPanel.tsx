@@ -69,7 +69,7 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
         </div>
         {embedded || !onClose ? null : <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>}
       </div>
-      <ChatThread key={agentId} firstName={agent.name.split(' ')[0]} thread={thread} pickup={p} sending={say.isPending} placeholder={listening ? 'Listening…' : `Message ${agent.name.split(' ')[0]}…`}
+      <ChatThread agent={agent} key={agentId} firstName={agent.name.split(' ')[0]} thread={thread} pickup={p} sending={say.isPending} placeholder={listening ? 'Listening…' : `Message ${agent.name.split(' ')[0]}…`}
         className={embedded ? undefined : 'max-h-[26rem]'} threadClassName={embedded ? undefined : 'max-h-72 min-h-24'}
         notice={paused ? <p className="mb-1.5 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null}
         onSend={send} dictation={listenText}
