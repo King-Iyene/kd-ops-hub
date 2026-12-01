@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSupabaseMutation, useSupabaseQuery } from '@/queries/useSupabaseQuery';
 import { challengeState } from './hq/logic';
-import { cdb, restAtIdle, type CliqConnection, type CliqPostLogRow, type CliqReadLogRow, type StandingPermission, type CrewAgent, type CrewAgentPrivate, type CrewIdea, type CrewMeeting, type CrewMeetingMember, type CrewMistake, type CrewSettings, type CrewKnowledge, type CrewMessage, type CrewNote, type CrewOrder, type CrewProposal, type CrewRun, type ProposalStatus, type VisitorThread } from './crewDb';
+import { cdb, restingStatus, type CliqConnection, type CliqPostLogRow, type CliqReadLogRow, type StandingPermission, type CrewAgent, type CrewAgentPrivate, type CrewIdea, type CrewMeeting, type CrewMeetingMember, type CrewMistake, type CrewSettings, type CrewKnowledge, type CrewMessage, type CrewNote, type CrewOrder, type CrewProposal, type CrewRun, type ProposalStatus, type VisitorThread } from './crewDb';
 
 /** Every hook here only reads on mount. A write happens from a button, never from a render. */
 const KEY = ['crew'] as const;
@@ -17,7 +18,10 @@ const k = {
 };
 
 export function useCrewAgents() {
-  return useSupabaseQuery<CrewAgent[]>(k.agents(), () => Promise.resolve(cdb.from('crew_agents').select('*').eq('active', true).order('department').order('name') as never).then((r: { data?: never; error?: unknown }) => (r && !r.error ? { ...r, data: restAtIdle(r.data as never) } : r)) as never, { staleTime: 15_000, refetchInterval: 30_000 });
+  const q = useSupabaseQuery<CrewAgent[]>(k.agents(), () => cdb.from('crew_agents').select('*').eq('active', true).order('department').order('name') as never, { staleTime: 15_000, refetchInterval: 30_000 });
+  const h = useDaemonHealth();
+  const data = useMemo(() => (q.data ? restingStatus(q.data, h.data) : q.data), [q.data, h.data]);
+  return { ...q, data } as typeof q;
 }
 
 export function useCrewPrivate() {
