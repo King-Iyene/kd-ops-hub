@@ -295,3 +295,13 @@ describe('self-improvement comes first in every executive prompt', () => {
     for (const slug of ['finance_head', 'controller', 'marketing_head', 'ndi_head', 'ops_head', 'people_head', 'engineering_head']) expect(promptFor({ name: 'X', slug, role: 'r', depth: 0, source: 'owner', reason: 'hi' })).toContain('SELF-IMPROVEMENT IS YOUR NUMBER ONE PRIORITY');
   });
 });
+
+describe('replacing a proposal', () => {
+  it('tells every agent to withdraw the old proposal themselves and keep to what the owner said', () => {
+    const p = promptFor({ name: 'Hale', slug: 'cfo', role: 'cfo', depth: 0, source: 'owner', reason: 'hi' });
+    expect(p).toContain('REPLACING A PROPOSAL');
+    expect(p).toContain('WITHDRAW the old one yourself');
+    expect(p).toContain('never see two pending cards');
+    expect(p).toContain('if he said do not delete, the new proposal must not delete');
+  });
+});
