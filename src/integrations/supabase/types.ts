@@ -31155,6 +31155,7 @@ export type Database = {
       }
       crew_wake_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       crew_wake_waiting: { Args: { p_slug: string }; Returns: boolean }
+      crew_wing_state: { Args: Record<PropertyKey, never>; Returns: string }
       crew_withdraw: {
         Args: { p_agent: string; p_proposal: string }
         Returns: undefined
