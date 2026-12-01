@@ -60,6 +60,38 @@ const PROBLEMS: Problem[] = [
     fix: <>Switch the old PC off with the lines in &ldquo;Moving to a new PC&rdquo; below.</> },
 ];
 
+
+type Situation = { q: string; steps: React.ReactNode[]; code?: string };
+const SITUATIONS: Situation[] = [
+  { q: 'Which Claude account are the agents using? Can I switch?',
+    steps: [
+      <>Open <b>Agents &rarr; Token usage &rarr; Claude accounts</b>. The box <b>Account the agents use</b> shows it.</>,
+      <><b>The PC&rsquo;s normal login</b> means whichever account Claude is signed in to on the PC. Any other name is an account you added here.</>,
+      <>To switch, pick another name in that box. It must say <b>Signed in</b>. The next task uses it. Pick <b>The PC&rsquo;s normal login</b> to go back.</>,
+    ] },
+  { q: 'I give someone else my PC, or I use a new PC. How do they start the agents?',
+    steps: [
+      <>On that PC, do <b>Set up a PC, once</b> above, steps 1 to 5, in order.</>,
+      <>Then do &ldquo;Moving to a new PC&rdquo; step 2 on the old PC, so only one PC runs the agents.</>,
+    ] },
+  { q: 'I formatted my PC (Windows was reinstalled). How do I start again?',
+    steps: [
+      <>Everything on the PC is gone, so do <b>Set up a PC, once</b> again, steps 1 to 5.</>,
+      <>In step 3, press <b>Download keys for the PC</b> again to get a fresh <code>crew-daemon.env</code>.</>,
+      <>Sign your Claude accounts in again (step 6). Nothing else is lost: the agents&rsquo; memory lives online, not on the PC.</>,
+    ] },
+  { q: 'The internet went off, or the PC restarted. Do I have to do anything?',
+    steps: [
+      <>No. When the PC is back on and online, the daemon starts by itself and picks up the waiting messages.</>,
+      <>To be sure, run the check in step 5. It should say <b>Running</b>.</>,
+    ], code: 'Get-ScheduledTask -TaskName "KDOps Crew daemon" | Select-Object State' },
+  { q: 'I want to stop the agents for a while.',
+    steps: [
+      <>On the PC, in PowerShell, paste the line below. Nothing is deleted.</>,
+      <>To start again, paste the second line.</>,
+    ], code: 'Stop-ScheduledTask -TaskName "KDOps Crew daemon"\n# to start again:\nStart-ScheduledTask -TaskName "KDOps Crew daemon"' },
+];
+
 const Sees = ({ children }: { children: React.ReactNode }) => <p className="rounded-md bg-emerald-500/10 px-2 py-1 text-xs text-foreground"><b>You will see:</b> {children}</p>;
 
 export function DaemonSetupGuide() {
@@ -79,7 +111,7 @@ export function DaemonSetupGuide() {
       </div>
 
       <h3 className="mt-5 text-sm font-bold">Set up a PC, once</h3>
-      <p className="text-sm text-muted-foreground">Do these steps in order. In the commands, replace <b>&lt;FOLDER&gt;</b> with the folder where you keep the code. On your PC it is <code>G:\GitHub Repos\kd-ops-hub</code>.</p>
+      <p className="text-sm text-muted-foreground">Do these steps in order. In the commands, replace <b>&lt;FOLDER&gt;</b> with the folder where you keep the code, for example <code>D:\MyFolder\kd-ops-hub</code>. Type the folder you really use. Keep the quote marks.</p>
       <ol className="divide-y divide-border">
         <Step n={1} title="Install three programs on the PC">
           <p>Git, Node (version 20 or newer) and Claude Code. Install Claude Code the way you did before, then type <code>claude</code> in a window once and sign in with your main account.</p>
@@ -110,6 +142,19 @@ export function DaemonSetupGuide() {
           <p>Go to <b>Agents &rarr; Token usage &rarr; Claude accounts</b>. Add the account (a name, and the email you sign in with). Claude&rsquo;s login page opens on the PC within about 30 seconds: log in there. The card then says <b>Signed in</b>. Pick it in the <b>Account the agents use</b> dropdown to switch to it, and pick <b>The PC&rsquo;s normal login</b> to go back. If a login ever expires, press <b>Sign in again</b>.</p>
         </Step>
       </ol>
+
+
+      <h3 className="mt-5 text-sm font-bold">&ldquo;What do I do if&hellip;&rdquo; (step by step)</h3>
+      <p className="text-sm text-muted-foreground">Find your situation and do the steps in order. Words in capitals inside &lt; &gt; are examples: type your own.</p>
+      <ul className="mt-2 space-y-3">
+        {SITUATIONS.map((x) => (
+          <li key={x.q} className="rounded-xl border p-3 text-sm">
+            <p className="font-bold">{x.q}</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-muted-foreground">{x.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>
+            {x.code ? <Code>{x.code}</Code> : null}
+          </li>
+        ))}
+      </ul>
 
       <h3 className="mt-5 text-sm font-bold">Problems you may meet, and how to fix them</h3>
       <p className="text-sm text-muted-foreground">Find the line that looks like what you see.</p>

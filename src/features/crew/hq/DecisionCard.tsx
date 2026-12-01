@@ -58,11 +58,11 @@ function Reply({ label, placeholder, submit, busy, onSend, onCancel, autoFocus =
   const go = () => { if (text.trim()) onSend(text); };
   return (
     <div className="mt-3 rounded-xl bg-muted/60 p-2">
-      <Textarea ref={ref} aria-label={label} value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={placeholder} className="bg-background" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } if (e.key === 'Escape') onCancel?.(); }} />
+      <Textarea ref={ref} aria-label={label} value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={placeholder} className="bg-background" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } if (e.key === 'Escape') onCancel?.(); }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Btn tone="go" onClick={go} disabled={!text.trim() || busy}><Send className="h-4 w-4" />{submit}</Btn>
         {onCancel ? <Btn onClick={onCancel}>Cancel</Btn> : null}
-        <span className="text-[11px] text-muted-foreground">Ctrl+Enter sends</span>
+        <span className="text-[11px] text-muted-foreground">Enter sends · Shift+Enter for a new line</span>
       </div>
     </div>
   );

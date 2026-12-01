@@ -263,10 +263,10 @@ function MeetingView({ meeting, agents }: { meeting: CrewMeeting; agents: CrewAg
         <div className="rounded-xl border border-border bg-card p-3">
           <label htmlFor="meeting-say" className="text-xs font-semibold text-foreground/80">Speak in the meeting</label>
           <Textarea id="meeting-say" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder="Add a point, answer a question or redirect them. They read it at the next round."
-            className="mt-1 border-border bg-background text-foreground placeholder:text-muted-foreground" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }} />
+            className="mt-1 border-border bg-background text-foreground placeholder:text-muted-foreground" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Btn tone="go" onClick={send} disabled={!text.trim() || say.isPending}><Send className="mr-1 inline h-4 w-4" aria-hidden />Send</Btn>
-            <span className="text-[11px] text-muted-foreground">Ctrl+Enter sends</span>
+            <span className="text-[11px] text-muted-foreground">Enter sends · Shift+Enter for a new line</span>
             {meeting.status === 'open' ? (
               <span className="ml-auto flex flex-wrap items-center gap-2">
                 {confirmEnd ? (

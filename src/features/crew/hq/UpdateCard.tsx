@@ -50,8 +50,8 @@ export function UpdateCard({ m, data, actions, paused, focus }: { m: CrewMessage
         <div className="mt-2 rounded-xl bg-muted/60 p-2">
           <Textarea aria-label={left ? `Reply, sent to ${first}` : `Reply to ${first}`} autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={2} className="bg-background"
             placeholder={left ? `Your reply goes to ${first}, who took over, with this message quoted…` : `Reply to ${first}…`}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } if (e.key === 'Escape') setOpen(false); }} />
-          <div className="mt-2 flex flex-wrap items-center gap-2"><Btn tone="go" disabled={!text.trim() || actions.sending} onClick={send}><Send className="h-4 w-4" />Send</Btn><Btn onClick={() => setOpen(false)}>Cancel</Btn><span className="text-[11px] text-muted-foreground">Ctrl+Enter sends</span></div>
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } if (e.key === 'Escape') setOpen(false); }} />
+          <div className="mt-2 flex flex-wrap items-center gap-2"><Btn tone="go" disabled={!text.trim() || actions.sending} onClick={send}><Send className="h-4 w-4" />Send</Btn><Btn onClick={() => setOpen(false)}>Cancel</Btn><span className="text-[11px] text-muted-foreground">Enter sends</span></div>
         </div>
       ) : null}
     </li>

@@ -102,11 +102,11 @@ export function ChatThread({ firstName, thread, onSend, sending, pickup, notice,
         {status && pickup !== 'paused' ? <p className="mb-1.5 flex items-center gap-2 text-xs" role="status"><Chip tone={status.tone}>{status.text}</Chip></p> : null}
         <div className="flex items-end gap-2">
           <Textarea ref={box} aria-label={`Message ${firstName}`} value={text} rows={1} onChange={(e) => setText(e.target.value)} placeholder={placeholder ?? `Message ${firstName}…`}
-            className="min-h-10 flex-1 resize-none bg-background py-2.5" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } }} />
+            className="min-h-10 flex-1 resize-none bg-background py-2.5" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
           {extras}
           <Btn tone="go" onClick={go} disabled={!text.trim() || sending} aria-label="Send"><Send className="h-4 w-4" /><span className="hidden sm:inline">Send</span></Btn>
         </div>
-        <p className="mt-1 text-[11px] text-muted-foreground">Ctrl+Enter sends</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">Enter sends · Shift+Enter for a new line</p>
       </div>
     </div>
   );
