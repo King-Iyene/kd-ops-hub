@@ -1,5 +1,5 @@
 import { WING_COLOR, type WingState } from './world/wingGlow';
-import { BOARDROOM, WING } from './world/wing';
+import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
@@ -1221,7 +1221,7 @@ export function OfficeCanvas(props: Props) {
         const col = WING_COLOR[p.wingState];
         const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.7 + 0.3 * Math.sin(now / 420) : 1;
         const off = p.wingState === 'offline';
-        for (const r of [WING, BOARDROOM]) {
+        for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {
           const x = r.x0 * TILE, y = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
           ctx.save();
           ctx.globalAlpha = (off ? 0.1 : 0.2) * pulse;

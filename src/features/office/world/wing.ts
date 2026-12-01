@@ -7,6 +7,8 @@
 export const WING = { x0: 33, y0: 12, x1: 60, y1: 22 } as const;
 /** The room where the agents meet. */
 export const BOARDROOM = { x0: 47, y0: 24, x1: 60, y1: 28 } as const;
+/** The agents' lounge (the lounge zone beside their boardroom, tiles inclusive). */
+export const AGENT_LOUNGE = { x0: 33, y0: 24, x1: 46, y1: 30 } as const;
 /** Where the executives go for a coffee, water or a snack: the standing places beside the coffee machine, the cooler and the vending machine in the lounge. */
 export const BREAK_SPOTS: { x: number; y: number }[] = [{ x: 43.5, y: 24.5 }, { x: 43.5, y: 25.5 }, { x: 43.5, y: 27.5 }];
 
