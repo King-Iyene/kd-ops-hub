@@ -361,6 +361,14 @@ async function runTask(task) {
   return runTaskInner(task);
 }
 
+/** Tell the office what the agent is doing (working while its task runs, idle after), so the glow and the status are real and not left to the agent to remember. Never blocks, never fails a task. */
+function mark(slug, status, activity = '') {
+  const k = keyFor(slug);
+  if (!k) return;
+  Promise.resolve(gateway(k, { op: 'heartbeat', status, activity })).catch(() => {});
+}
+const WORKING_WORDS = { owner: 'Answering a message from you', agent: 'Answering a colleague', event: 'Handling something that came in' };
+
 function runTaskInner(task) {
   const roDirs = task.slug === 'engineering_head' ? [repoReadOnly(), subsyncReadOnly()].filter(Boolean) : [];
   const key = keyFor(task.slug);
@@ -372,6 +380,7 @@ function runTaskInner(task) {
   const model = tier.model;
   running++;
   active.add(task.slug);
+  mark(task.slug, 'working', WORKING_WORDS[task.source] ?? 'Working on a task');
   log(`start ${task.slug} (${task.source}) [${tier.model}${tier.effort ? ', ' + tier.effort : ''}; ${task.account ? 'account ' + task.account : 'the PC login'}] ${String(task.reason).slice(0, 80).replace(/\s+/g, ' ')}`);
   return new Promise((resolve) => {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
@@ -389,6 +398,7 @@ function runTaskInner(task) {
       clearTimeout(timer);
       running--;
       active.delete(task.slug);
+      mark(task.slug, 'idle');
       const run = parseRun(stdout);
       log(`done ${task.slug} code=${code} ${tailOf(run, out, 160)}`);
       noteSession(task.slug, code, run, out);
@@ -406,7 +416,7 @@ function runTaskInner(task) {
       if (run) void reportUsage(key, task.slug, run, model, task.role === 'sweep' ? 'sweep' : /meeting/i.test(String(task.source)) ? 'meeting' : 'routine');
       resolve();
     });
-    child.on('error', (e) => { clearTimeout(timer); running--; active.delete(task.slug); log(`could not start claude: ${e.message}`); pushEvent(/ENOENT/.test(String(e.message)) ? 'missing' : 'failed', `${task.slug}: could not start Claude Code: ${e.message}`); resolve(); });
+    child.on('error', (e) => { clearTimeout(timer); running--; active.delete(task.slug); mark(task.slug, 'idle'); log(`could not start claude: ${e.message}`); pushEvent(/ENOENT/.test(String(e.message)) ? 'missing' : 'failed', `${task.slug}: could not start Claude Code: ${e.message}`); resolve(); });
   });
 }
 
@@ -772,7 +782,7 @@ async function executeApproved() {
       const zoho = p.payload?.provider === 'zoho_workdrive';
       if (zoho && !ZOHO_WRITE_OP[p.action]) { executed.add(p.id); log(`skipped ${p.id}: ${p.action} is not available on Zoho WorkDrive`); continue; }
       executed.add(p.id);
-      running++; active.add(slug);
+      running++; active.add(slug); mark(slug, 'working', 'Carrying out something you approved');
       log(`execute ${slug} ${p.action} ${p.id}`);
       await new Promise((resolve) => {
         const tool = DRIVE + DRIVE_WRITE_TOOL[p.action];
@@ -786,7 +796,7 @@ async function executeApproved() {
         child.stdout.on('data', (d) => { out += d; stdout += d; });
         child.stderr.on('data', (d) => { out += d; });
         const timer = setTimeout(() => { log(`timeout executor ${slug}: stopping`); child.kill(); }, TASK_TIMEOUT_MS);
-        const finish = (note) => { clearTimeout(timer); running--; active.delete(slug); log(`executed ${slug} ${p.id} ${note}`); resolve(); };
+        const finish = (note) => { clearTimeout(timer); running--; active.delete(slug); mark(slug, 'idle'); log(`executed ${slug} ${p.id} ${note}`); resolve(); };
         child.on('close', (code) => {
           const run = parseRun(stdout);
           finish(`code=${code} ${tailOf(run, out, 120)}`);
