@@ -13,7 +13,8 @@ try { body = JSON.parse(arg); } catch { console.error('Pass one JSON object, for
 try {
   const res = await fetch(GATEWAY, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const text = await res.text();
-  const max = Number(process.env.CREW_CALL_MAX || 14000);
+  // an answer is cut to keep a run cheap, EXCEPT whoami: it carries the agent's own rules (14k to 30k characters) and lessons, and cutting it at 14k meant the second half of an agent's instructions was never read
+  const max = Number(process.env.CREW_CALL_MAX || (body && body.op === 'whoami' ? 80000 : 14000));
   console.log((res.ok ? '' : `HTTP ${res.status} `) + (text.length > max ? text.slice(0, max) + ` ...[cut: ${text.length - max} more characters; ask for fewer rows]` : text));
 } catch (e) {
   console.error('Could not reach the gateway: ' + e.message);

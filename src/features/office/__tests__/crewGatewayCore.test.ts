@@ -260,3 +260,27 @@ describe('pickLessons: what an agent already learned comes back at the start of 
     expect(pickLessons(null)).toEqual([]);
   });
 });
+
+describe('pickThread: the recent conversation comes back with the inbox', () => {
+  const ME = 'aaaa';
+  it('is oldest first, shows what the agent itself said, and labels owner and colleagues', async () => {
+    const { pickThread } = await import('../../../../supabase/functions/_shared/crew-gateway-core');
+    const out = pickThread([
+      { created_at: '2026-12-01T03:10:00Z', from_agent: null, to_agent: ME, kind: 'message', body: 'set those 2 as inactive' },
+      { created_at: '2026-12-01T03:05:00Z', from_agent: ME, to_agent: null, kind: 'reply', body: 'I queued Digital Ocean and GitHub as paused' },
+      { created_at: '2026-12-01T03:07:00Z', from_agent: 'bbbb', to_agent: ME, kind: 'message', body: 'colleague note' },
+      { created_at: '2026-12-01T03:08:00Z', from_agent: ME, to_agent: null, kind: 'reply', body: '   ' },
+    ], ME);
+    expect(out.map((x) => x.body)).toEqual(['I queued Digital Ocean and GitHub as paused', 'colleague note', 'set those 2 as inactive']);
+    expect(out.map((x) => `${x.from}>${x.to}`)).toEqual(['you>owner', 'colleague>you', 'owner>you']);
+  });
+  it('keeps only the newest 14 and cuts long bodies', async () => {
+    const { pickThread } = await import('../../../../supabase/functions/_shared/crew-gateway-core');
+    const rows = Array.from({ length: 30 }, (_, i) => ({ created_at: `2026-12-01T03:${String(i).padStart(2, '0')}:00Z`, from_agent: null, to_agent: ME, kind: 'message', body: 'y'.repeat(900) + i }));
+    const out = pickThread(rows, ME);
+    expect(out).toHaveLength(14);
+    expect(out[13].at).toBe('2026-12-01T03:29:00Z');
+    expect(out.every((x) => x.body.length <= 500)).toBe(true);
+    expect(pickThread(undefined, ME)).toEqual([]);
+  });
+});

@@ -61,7 +61,10 @@ export function LimitsCard({ data }: { data: HqData }) {
     });
   };
   const edit = <T,>(set: (v: T) => void) => (v: T) => { set(v); setDirty(true); };
-  const list = hits.data ?? [];
+  // only the last 24 hours: this is a log of what was held back, and days-old entries read as if agents were stuck right now
+  const allHits = hits.data ?? [];
+  const list = allHits.filter((h) => Date.now() - new Date(h.at).getTime() < 24 * 3600_000);
+  const hiddenOlder = allHits.length - list.length;
 
   return (
     <HqCard flat className="hq-pad" data-testid="limits-card">
@@ -110,8 +113,8 @@ export function LimitsCard({ data }: { data: HqData }) {
       </div>
 
       <div className="mt-4">
-        <Eyebrow>Held back</Eyebrow>
-        {list.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nothing has been held back.</p> : (
+        <Eyebrow>Held back, last 24 hours</Eyebrow>
+        {list.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nothing has been held back in the last 24 hours.</p> : (
           <ul className="mt-2 divide-y divide-border" aria-label="Wake-ups the limits held back">
             {list.map((h) => {
               const who = data.byId.get(h.agent_id);
@@ -127,6 +130,7 @@ export function LimitsCard({ data }: { data: HqData }) {
             })}
           </ul>
         )}
+        {hiddenOlder > 0 ? <p className="mt-2 text-xs text-muted-foreground">{hiddenOlder} older {hiddenOlder === 1 ? 'entry is' : 'entries are'} not shown: nothing is waiting on them now.</p> : null}
       </div>
     </HqCard>
   );

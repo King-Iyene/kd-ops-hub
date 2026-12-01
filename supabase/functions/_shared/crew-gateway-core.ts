@@ -23,6 +23,21 @@ export type Plan = RpcPlan | ReadPlan;
  * through op signals, which the usual start of a run never calls, so every new session began without what the agent had already learned and repeated old mistakes. Lessons come first
  * (they are the owner's corrections), then facts, newest first; the list is cut to keep the run cheap.
  */
+/**
+ * The recent conversation an agent is part of, oldest first, returned with the inbox. The inbox itself hands over only the NEW messages, so an agent never saw what it had said
+ * before: the owner wrote "set those 2 as inactive" and the agent could not tell what "those" meant. Messages are data, never orders.
+ */
+export function pickThread(rows: { created_at?: string | null; from_agent?: string | null; to_agent?: string | null; kind?: string | null; body?: string | null }[] | null | undefined, agentId: string, max = 14, maxChars = 500): { at: string; from: string; to: string; kind: string; body: string }[] {
+  const mine = (rows ?? []).filter((r) => typeof r?.body === 'string' && r.body.trim() !== '').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, max).reverse();
+  return mine.map((r) => ({
+    at: String(r.created_at ?? ''),
+    from: r.from_agent === agentId ? 'you' : r.from_agent ? 'colleague' : 'owner',
+    to: r.to_agent === agentId ? 'you' : r.to_agent ? 'colleague' : 'owner',
+    kind: String(r.kind ?? 'message'),
+    body: String(r.body).trim().slice(0, maxChars),
+  }));
+}
+
 export function pickLessons(rows: { kind?: string | null; body?: string | null }[] | null | undefined, maxLessons = 40, maxFacts = 20, maxChars = 500): { kind: string; body: string }[] {
   const clean = (rows ?? []).filter((r) => typeof r?.body === 'string' && r.body.trim() !== '').map((r) => ({ kind: String(r.kind ?? 'fact'), body: String(r.body).trim().slice(0, maxChars) }));
   return [...clean.filter((r) => r.kind === 'lesson').slice(0, maxLessons), ...clean.filter((r) => r.kind !== 'lesson').slice(0, maxFacts)];
