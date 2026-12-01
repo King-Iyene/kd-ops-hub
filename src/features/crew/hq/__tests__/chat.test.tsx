@@ -107,7 +107,7 @@ describe('ChatThread', () => {
     expect(screen.queryByRole('button', { name: /New messages/ })).toBeNull();
   });
 
-  it('Send is disabled until there is text; Ctrl+Enter sends; the box is cleared by the caller', () => {
+  it('Send is disabled until there is text; Enter sends (Shift+Enter does not); the box is cleared by the caller', () => {
     const onSend = vi.fn((_t: string, clear: () => void) => clear());
     render(<ChatThread {...props} onSend={onSend} thread={three} />);
     const send = screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
@@ -115,7 +115,9 @@ describe('ChatThread', () => {
     const box = screen.getByLabelText('Message Hale') as HTMLTextAreaElement;
     fireEvent.change(box, { target: { value: 'Run payroll early' } });
     expect(send.disabled).toBe(false);
-    fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true });
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: 'Enter' });
     expect(onSend.mock.calls[0][0]).toBe('Run payroll early');
     expect(box.value).toBe('');
   });

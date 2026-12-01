@@ -69,8 +69,8 @@ function Chat({ agent, onBack }: { agent: CrewAgent; onBack: () => void }) {
       <div className="border-t border-slate-800 p-3">
         <label htmlFor="visitor-ask" className="sr-only">Your question for {agent.name}</label>
         <Textarea id="visitor-ask" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={1000} placeholder={`Ask ${first(agent)} a question…`}
-          className="border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }} />
-        <div className="mt-2 flex items-center gap-2"><Btn onClick={send} disabled={!text.trim() || say.isPending}><Send className="mr-1 inline h-4 w-4" aria-hidden />Ask</Btn><span className="text-[11px] text-slate-500">Ctrl+Enter sends · {text.length}/1000</span></div>
+          className="border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+        <div className="mt-2 flex items-center gap-2"><Btn onClick={send} disabled={!text.trim() || say.isPending}><Send className="mr-1 inline h-4 w-4" aria-hidden />Ask</Btn><span className="text-[11px] text-slate-500">Enter sends · {text.length}/1000</span></div>
       </div>
     </div>
   );

@@ -46,4 +46,16 @@ describe('the "How to use the agents" guide in Settings', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Copy:/ })[0]);
     expect(writeText).toHaveBeenCalledWith('git --version\nnode --version\nclaude --version');
   });
+
+  it('answers the everyday situations step by step, with placeholders and no personal folder', () => {
+    render(<DaemonSetupGuide />);
+    const t = document.body.textContent ?? '';
+    expect(t).toContain('What do I do if');
+    expect(t).toContain('Which Claude account are the agents using');
+    expect(t).toContain('I formatted my PC');
+    expect(t).toContain('give someone else my PC');
+    expect(t).toContain('The internet went off');
+    expect(t).toContain('stop the agents for a while');
+    expect(t).not.toContain('G:\\GitHub Repos');
+  });
 });
