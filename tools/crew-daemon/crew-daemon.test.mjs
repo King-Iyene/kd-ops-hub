@@ -281,3 +281,17 @@ describe('the Zoho Mail and WorkDrive connectors share tool names, so the prompt
     expect(promptFor(task('engineering_head'))).not.toContain('mcp__claude_ai_Zoho_Mail__');
   });
 });
+
+describe('self-improvement comes first in every executive prompt', () => {
+  const p = promptFor({ name: 'Hale', slug: 'cfo', role: 'cfo', depth: 0, source: 'owner', reason: 'hi' });
+  it('tells every agent to save each correction as a lesson and never be told twice', () => {
+    expect(p).toContain('SELF-IMPROVEMENT IS YOUR NUMBER ONE PRIORITY');
+    expect(p).toContain('NEVER have to tell you the same thing twice');
+    expect(p).toContain('op note, kind lesson');
+    expect(p).toContain('"lessons" field of whoami');
+  });
+  it('comes before the company mandate, and every slug gets it', () => {
+    expect(p.indexOf('SELF-IMPROVEMENT')).toBeLessThan(p.indexOf('MANDATE'));
+    for (const slug of ['finance_head', 'controller', 'marketing_head', 'ndi_head', 'ops_head', 'people_head', 'engineering_head']) expect(promptFor({ name: 'X', slug, role: 'r', depth: 0, source: 'owner', reason: 'hi' })).toContain('SELF-IMPROVEMENT IS YOUR NUMBER ONE PRIORITY');
+  });
+});
