@@ -7631,6 +7631,7 @@ export type Database = {
           cliq_error: string | null
           cliq_error_at: string | null
           cliq_owner_id: string | null
+          dismissed_ids: string[]
           id: boolean
           last_event_scan_at: string | null
           notify_kinds: string[]
@@ -7653,6 +7654,7 @@ export type Database = {
           cliq_error?: string | null
           cliq_error_at?: string | null
           cliq_owner_id?: string | null
+          dismissed_ids?: string[]
           id?: boolean
           last_event_scan_at?: string | null
           notify_kinds?: string[]
@@ -7675,6 +7677,7 @@ export type Database = {
           cliq_error?: string | null
           cliq_error_at?: string | null
           cliq_owner_id?: string | null
+          dismissed_ids?: string[]
           id?: boolean
           last_event_scan_at?: string | null
           notify_kinds?: string[]
@@ -30245,6 +30248,7 @@ export type Database = {
         Args: { p_decision: string; p_note?: string; p_proposal: string }
         Returns: Json
       }
+      crew_dismiss_items: { Args: { p_ids: string[] }; Returns: undefined }
       crew_doc_create_reserve: {
         Args: { p_agent: string; p_proposal: string }
         Returns: Json
@@ -30624,6 +30628,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      crew_restore_item: { Args: { p_id: string }; Returns: undefined }
       crew_retire_agent: {
         Args: { p_agent: string; p_reason: string }
         Returns: Json
