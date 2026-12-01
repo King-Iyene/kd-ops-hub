@@ -240,3 +240,23 @@ describe('crew gateway: errors, limits, tokens', () => {
     for (const bad of [null, '', good, `Bearer ${good}x`, 'Bearer crew_short', `bearer ${good}`, `Bearer sbp_${'a1'.repeat(24)}`]) expect(bearer(bad as string | null)).toBeNull();
   });
 });
+
+describe('pickLessons: what an agent already learned comes back at the start of every run', () => {
+  it('puts the owner\'s lessons first, then facts, newest first, and drops empty notes', async () => {
+    const { pickLessons } = await import('../../../../supabase/functions/_shared/crew-gateway-core');
+    const out = pickLessons([
+      { kind: 'fact', body: 'newest fact' }, { kind: 'lesson', body: 'TimeCamp is dead: never raise it' }, { kind: 'fact', body: '   ' }, { kind: 'lesson', body: 'older lesson' }, { kind: null, body: 'no kind' },
+    ]);
+    expect(out.map((x) => x.body)).toEqual(['TimeCamp is dead: never raise it', 'older lesson', 'newest fact', 'no kind']);
+    expect(out[0].kind).toBe('lesson');
+  });
+  it('is cut to keep the run cheap, and copes with nothing', async () => {
+    const { pickLessons } = await import('../../../../supabase/functions/_shared/crew-gateway-core');
+    const many = Array.from({ length: 100 }, (_, i) => ({ kind: i % 2 ? 'lesson' : 'fact', body: 'x'.repeat(900) + i }));
+    const out = pickLessons(many, 40, 20, 500);
+    expect(out.filter((x) => x.kind === 'lesson')).toHaveLength(40);
+    expect(out.filter((x) => x.kind === 'fact')).toHaveLength(20);
+    expect(out.every((x) => x.body.length <= 500)).toBe(true);
+    expect(pickLessons(null)).toEqual([]);
+  });
+});

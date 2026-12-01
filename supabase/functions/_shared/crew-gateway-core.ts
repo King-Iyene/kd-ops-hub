@@ -18,6 +18,16 @@ export interface RpcPlan { fn: string; args: Json }
 export type ReadPlan = { read: 'whoami' | 'team' | 'proposals'; status?: string; limit?: number };
 export type Plan = RpcPlan | ReadPlan;
 
+/**
+ * The lessons an agent gets back at the start of every run (in whoami). What an agent saves with op note (a lesson the owner taught it, a fact it learned) used to be readable only
+ * through op signals, which the usual start of a run never calls, so every new session began without what the agent had already learned and repeated old mistakes. Lessons come first
+ * (they are the owner's corrections), then facts, newest first; the list is cut to keep the run cheap.
+ */
+export function pickLessons(rows: { kind?: string | null; body?: string | null }[] | null | undefined, maxLessons = 40, maxFacts = 20, maxChars = 500): { kind: string; body: string }[] {
+  const clean = (rows ?? []).filter((r) => typeof r?.body === 'string' && r.body.trim() !== '').map((r) => ({ kind: String(r.kind ?? 'fact'), body: String(r.body).trim().slice(0, maxChars) }));
+  return [...clean.filter((r) => r.kind === 'lesson').slice(0, maxLessons), ...clean.filter((r) => r.kind !== 'lesson').slice(0, maxFacts)];
+}
+
 export const OPS = [
   'whoami', 'team', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
   'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
