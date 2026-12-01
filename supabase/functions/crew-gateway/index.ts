@@ -8,7 +8,7 @@
 // pays, or touches GitHub, Vercel or Supabase: those need the owner's approval in the app and are applied by the database.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
-import { GatewayError, bearer, describeDbError, makeLimiter, plan, type Json } from '../_shared/crew-gateway-core.ts';
+import { GatewayError, bearer, describeDbError, makeLimiter, pickLessons, plan, type Json } from '../_shared/crew-gateway-core.ts';
 import { readReserve } from '../_shared/crew-post-core.ts';
 import { postTeamMessage } from '../_shared/crew-post.ts';
 import { READ_NOTE, READ_WINDOW_HOURS, readReadReserve } from '../_shared/crew-read-core.ts';
@@ -46,11 +46,13 @@ Deno.serve(async (req) => {
 
     if ('read' in p) {
       if (p.read === 'whoami') {
-        const [{ data: a }, { data: priv }] = await Promise.all([
+        const [{ data: a }, { data: priv }, { data: saved }] = await Promise.all([
           db.from('crew_agents').select('id, slug, name, title, role, department, company, reports_to, status, activity').eq('id', agentId).single(),
           db.from('crew_agent_private').select('persona, instructions, notes, model, advisor_model, allowed_actions, max_pending').eq('agent_id', agentId).single(),
+          db.from('crew_notes').select('kind, body').eq('agent_id', agentId).eq('status', 'active').order('created_at', { ascending: false }).limit(120),
         ]);
-        return reply({ ok: true, agent: a, ...priv });
+        // the agent's own saved lessons and facts come back with who it is, so a new session starts with what it already learned (see pickLessons)
+        return reply({ ok: true, agent: a, ...priv, lessons: pickLessons(saved) });
       }
       if (p.read === 'team') {
         const { data } = await db.from('crew_agents').select('slug, name, title, role, department, reports_to, status, activity').eq('active', true).order('department').order('name');
