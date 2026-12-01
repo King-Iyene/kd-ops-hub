@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  OWN_MARK, channelsUrl, chatMessagesUrl, classify, describeCliqStatus, findAnswers, isOwnMessage, parseChannels, parseMessages, readableText, trackNew,
+  OWN_MARK, channelsUrl, chatMessagesUrl, classify, describeCliqStatus, findAnswers, isOwnMessage, nextFromMs, parseChannels, parseMessages, readableText, trackNew,
   type CliqChannel, type CliqMessage,
 } from '../../../../supabase/functions/_shared/agent-cliq-monitor-core';
 import { buildRequest } from '../../../../supabase/functions/_shared/agent-deliver-core';
@@ -12,7 +12,9 @@ describe('Cliq watch: addresses', () => {
   it('only builds addresses on the Zoho Cliq host for a known data center', () => {
     expect(channelsUrl('com')).toBe('https://cliq.zoho.com/api/v2/channels?limit=100');
     expect(channelsUrl('eu', 'abc')).toContain('next_token=abc');
-    expect(chatMessagesUrl('com', 'CT_1', 1234.9)).toBe('https://cliq.zoho.com/api/v2/chats/CT_1/messages?limit=100&from_time=1234');
+    expect(chatMessagesUrl('com', 'CT_1', 1234.9)).toBe('https://cliq.zoho.com/api/v2/chats/CT_1/messages?limit=100&fromtime=1234');
+    expect(chatMessagesUrl('com', 'CT_1', 5)).not.toContain('from_time');
+    expect(chatMessagesUrl('com', 'CT_1', 5)).not.toContain('next_token');
     expect(chatMessagesUrl('com', '../etc', 1)).toBeNull();
     expect(chatMessagesUrl('x.evil' as never, 'CT_1', 1)).toBeNull();
   });
@@ -135,5 +137,21 @@ describe('Cliq watch: messages for a person', () => {
     expect(describeCliqStatus(401)).toContain('Reconnect to Zoho');
     expect(describeCliqStatus(429)).toContain('slow down');
     expect(describeCliqStatus(500)).toContain('HTTP 500');
+  });
+});
+
+describe('messages call uses only the parameters Zoho documents', () => {
+  const m = (time: number) => ({ id: String(time), time, senderId: 's', senderName: '', text: '', mentionIds: [], mentionNames: {}, threadChatId: null });
+  it('asks for a next page only when a full page came back, starting just after the newest message', () => {
+    expect(nextFromMs(99, [m(5)])).toBeNull();
+    expect(nextFromMs(100, [m(5), m(9), m(7)])).toBe(10);
+    expect(nextFromMs(100, [])).toBeNull();
+  });
+  it('counts every raw item so filtered-out system lines do not hide a full page', () => {
+    expect(parseMessages({ data: [{ id: 'a', time: 1, type: 'text', content: { text: 'x' }, sender: { id: '1' } }, { id: 'b', time: 2, type: 'join' }] }).raw).toBe(2);
+  });
+  it('shows what Zoho said for a 400', () => {
+    expect(describeCliqStatus(400, 'extra_param bad fromtime')).toBe('Zoho Cliq refused the read request (HTTP 400: extra_param bad fromtime).');
+    expect(describeCliqStatus(400)).toBe('Zoho Cliq refused the read request (HTTP 400).');
   });
 });

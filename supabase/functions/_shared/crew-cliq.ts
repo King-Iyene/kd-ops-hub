@@ -15,7 +15,7 @@ import { cliqAccessToken } from './agent-cliq.ts';
 import { accessSaver, readConnectionSecrets } from './agent-conn-secrets.ts';
 import { deliver } from './agent-deliver.ts';
 import type { ConnectionKind, Secrets } from './agent-deliver-core.ts';
-import { channelsUrl, chatMessagesUrl, describeCliqStatus, parseChannels, parseMessages, type CliqMessage } from './agent-cliq-monitor-core.ts';
+import { channelsUrl, chatMessagesUrl, describeCliqStatus, nextFromMs, parseChannels, parseMessages, type CliqMessage } from './agent-cliq-monitor-core.ts';
 import {
   dmChatsUrl, dmFailureText, formatChannelNotice, formatDecision, formatError, formatHelp, formatProposal, formatSaid, formatStatus, formatWelcome, parseDmChats,
   parseUserId, pickDmChat, planCommands, resolveAgent, userUrl,
@@ -40,14 +40,18 @@ const MAX_POSTS = 5;
 const NOTICE_EVERY_MS = 6 * 3_600_000;
 
 type Reply = { title: string; text: string };
-export type Get = (url: string) => Promise<{ ok: true; json: unknown } | { ok: false; status: number }>;
+export type Get = (url: string) => Promise<{ ok: true; json: unknown } | { ok: false; status: number; detail?: string }>;
+/** Zoho's error body names the problem (a bad parameter, a missing permission) and holds no secret: a short piece of it is kept for the message. */
+const zohoDetail = async (r: Response): Promise<string> => {
+  try { const j = await r.json(); const o = (j && typeof j === 'object' ? j : {}) as Record<string, unknown>; return [o.code, o.message].filter((x) => typeof x === 'string').join(' ').replace(/\s+/g, ' ').slice(0, 160); } catch { return ''; }
+};
 
 /** A GET to a fixed Zoho host with the access token (a failure is only a status, never a secret). Also used by the read-only channel op cliq_read. */
 export function zohoGet(token: string, doFetch: Fetch = fetch): Get {
   return async (url) => {
     try {
       const r = await doFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${token}`, Accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(15_000) });
-      if (r.status < 200 || r.status >= 300) { await r.body?.cancel().catch(() => {}); return { ok: false, status: r.status }; }
+      if (r.status < 200 || r.status >= 300) { const detail = r.status === 400 ? await zohoDetail(r) : (await r.body?.cancel().catch(() => {}), ''); return { ok: false, status: r.status, detail }; }
       return { ok: true, json: await r.json().catch(() => ({})) };
     } catch { return { ok: false, status: 0 }; }
   };
@@ -132,7 +136,7 @@ async function run(db: SupabaseClient, st: Settings, ownerId: string, doFetch: F
   const get: Get = async (url) => {
     try {
       const r = await doFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${tok.token}`, Accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(15_000) });
-      if (r.status < 200 || r.status >= 300) { await r.body?.cancel().catch(() => {}); return { ok: false, status: r.status }; }
+      if (r.status < 200 || r.status >= 300) { const detail = r.status === 400 ? await zohoDetail(r) : (await r.body?.cancel().catch(() => {}), ''); return { ok: false, status: r.status, detail }; }
       return { ok: true, json: await r.json().catch(() => ({})) };
     } catch { return { ok: false, status: 0 }; }
   };
@@ -221,21 +225,20 @@ async function run(db: SupabaseClient, st: Settings, ownerId: string, doFetch: F
 }
 
 export type Read = { ok: true; messages: CliqMessage[] } | { ok: false; error: string };
-const zohoError = (status: number) => (status === 0 ? 'Could not reach Zoho Cliq.' : describeCliqStatus(status));
+const zohoError = (status: number, detail = '') => (status === 0 ? 'Could not reach Zoho Cliq.' : describeCliqStatus(status, detail));
 
 /** The messages of one chat since a little before the mark (a channel's chat, or the owner's direct chat). */
 async function readChat(get: Get, dc: CliqDc, chatId: string, cursorMs: number): Promise<{ ok: true; messages: CliqMessage[] } | { ok: false; status: number; error: string }> {
   const messages: CliqMessage[] = [];
-  let tokenNext: string | null = null;
-  for (let page = 0; page < 3; page++) {
-    const url = chatMessagesUrl(dc, chatId, Math.max(0, cursorMs - 60_000), tokenNext);
+  let from: number | null = Math.max(0, cursorMs - 60_000);
+  for (let page = 0; page < 3 && from !== null; page++) {
+    const url = chatMessagesUrl(dc, chatId, from);
     if (!url) return { ok: false, status: 0, error: 'The chat address is not valid.' };
     const r = await get(url);
-    if (!r.ok) return { ok: false, status: r.status, error: zohoError(r.status) };
+    if (!r.ok) return { ok: false, status: r.status, error: zohoError(r.status, r.detail) };
     const p = parseMessages(r.json);
     messages.push(...p.messages);
-    tokenNext = p.next;
-    if (!tokenNext) break;
+    from = nextFromMs(p.raw, p.messages);
   }
   return { ok: true, messages };
 }
