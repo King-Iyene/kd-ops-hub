@@ -8,7 +8,7 @@
 // pays, or touches GitHub, Vercel or Supabase: those need the owner's approval in the app and are applied by the database.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
-import { GatewayError, bearer, describeDbError, makeLimiter, pickLessons, plan, type Json } from '../_shared/crew-gateway-core.ts';
+import { GatewayError, bearer, describeDbError, makeLimiter, pickLessons, pickThread, plan, type Json } from '../_shared/crew-gateway-core.ts';
 import { readReserve } from '../_shared/crew-post-core.ts';
 import { postTeamMessage } from '../_shared/crew-post.ts';
 import { READ_NOTE, READ_WINDOW_HOURS, readReadReserve } from '../_shared/crew-read-core.ts';
@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
           db.from('crew_notes').select('kind, body').eq('agent_id', agentId).eq('status', 'active').order('created_at', { ascending: false }).limit(120),
         ]);
         // the agent's own saved lessons and facts come back with who it is, so a new session starts with what it already learned (see pickLessons)
-        return reply({ ok: true, agent: a, ...priv, lessons: pickLessons(saved) });
+        // lessons FIRST: if a long reply is ever cut short, the end of it is lost, never what the agent has already learned
+        return reply({ ok: true, lessons: pickLessons(saved), agent: a, ...priv });
       }
       if (p.read === 'team') {
         const { data } = await db.from('crew_agents').select('slug, name, title, role, department, reports_to, status, activity').eq('active', true).order('department').order('name');
@@ -117,6 +118,11 @@ Deno.serve(async (req) => {
       const { error: doneErr } = await db.rpc('crew_report_done', { p_agent: agentId, p_proposal: r.proposal_id, p_result: { ok: true, url: made.url, doc_id: made.id, note: 'Zoho Writer document created' } });
       if (doneErr) console.error('crew-gateway report_done after doc create', doneErr.code);
       return reply({ ok: true, result: { created: true, url: made.url, doc_id: made.id } });
+    }
+    // the inbox hands over only the NEW messages: add the recent conversation (both directions, including what the agent itself said) so it can understand "those", "it", "what do you mean"
+    if (body.op === 'inbox') {
+      const { data: hist } = await db.from('crew_messages').select('created_at, from_agent, to_agent, kind, body').eq('viewer_chat', false).or(`to_agent.eq.${agentId},from_agent.eq.${agentId}`).order('created_at', { ascending: false }).limit(14);
+      return reply({ ok: true, result: data, recent_thread: pickThread(hist, agentId as string) });
     }
     return reply({ ok: true, result: data });
   } catch (e) {
