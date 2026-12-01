@@ -205,7 +205,7 @@ html:not(.dark) .hq-rail { border-color: hsl(var(--border) / 0.8); background: l
 
 /* presence auras around every face */
 .hq-face { transition: box-shadow 400ms ease, filter 400ms ease; }
-.hq-face[data-status='idle'] { --ring: var(--hq-ok); animation: hq-breathe 4.2s ease-in-out infinite; }
+.hq-face[data-status='idle'] { --ring: var(--hq-ok); box-shadow: none; animation: none; }
 .hq-face[data-status='working'] { box-shadow: 0 0 18px -2px hsl(var(--hq-signal) / 0.75); }
 .hq-face[data-status='thinking'] { box-shadow: 0 0 20px -2px hsl(280 90% 66% / 0.7); animation: hq-shimmer 2.6s ease-in-out infinite; }
 .hq-face[data-status='waiting_approval'] { box-shadow: 0 0 18px -2px hsl(var(--hq-warn) / 0.8); animation: hq-blink 1.5s ease-in-out infinite; }

@@ -355,14 +355,18 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   const seatedDrop = p.seated ? 9 : 0;
 
   // ground shadow and a soft cool light under the feet (the sci-fi touch)
-  if (!p.seated) {
-    ell(ctx, px, feet + 1, 8.5, 3.1, 'rgba(8,14,28,0.35)');
-    ctx.strokeStyle = `rgba(103,232,249,${0.28 + 0.1 * Math.sin(t / 700)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(px, feet + 1, 11, 4, 0, 0, Math.PI * 2); ctx.stroke();
-  } else {
-    ell(ctx, px, feet - 1, 7, 2.6, 'rgba(8,14,28,0.22)');
-  }
+  // the floor light shows what the agent is doing, for everyone in the office: green idle, blue working, violet thinking, amber needs you, grey offline
+  const light = p.dot ?? '#67e8f9';
+  const busy = p.dot === '#3b82f6' || p.dot === '#8b5cf6' || p.dot === '#f59e0b';
+  const ringA = p.dot === '#9ca3af' ? 0.25 : busy ? 0.55 + 0.25 * Math.sin(t / 380) : 0.5;
+  const rx = p.seated ? 12 : 11, ry = p.seated ? 4.5 : 4, ry0 = p.seated ? feet + 3 : feet + 1;
+  ell(ctx, px, p.seated ? feet - 1 : feet + 1, p.seated ? 7 : 8.5, p.seated ? 2.6 : 3.1, p.seated ? 'rgba(8,14,28,0.22)' : 'rgba(8,14,28,0.35)');
+  ctx.save();
+  ctx.globalAlpha = ringA;
+  ctx.strokeStyle = light;
+  ctx.lineWidth = busy ? 1.6 : 1.2;
+  ctx.beginPath(); ctx.ellipse(px, ry0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
 
   ctx.save();
   ctx.translate(px, feet + bob + seatedDrop);
