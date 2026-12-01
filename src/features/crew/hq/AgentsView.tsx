@@ -6,6 +6,7 @@ import { ago } from '../helpers';
 import { buildOrgTree, type OrgNode } from '../orgChart';
 import { useLatestRuns } from './hooks';
 import { usePausedIds } from './pause';
+import { PauseAllButton } from './PauseAll';
 import { AgentRunsLine } from './AgentLimits';
 import { UsageChip, UsageStrip, UsageView } from './UsageView';
 import { cn } from '@/lib/utils';
@@ -48,7 +49,10 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
         <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="The team">
           {SUBS.map((s) => <button key={s.key} type="button" role="tab" aria-selected={sub === s.key} onClick={() => onSub(s.key)} className={cn('hq-focus rounded-lg px-3 py-1.5 text-sm font-bold transition', sub === s.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{s.label}</button>)}
         </div>
-        <UsageStrip onOpen={sub === 'usage' ? undefined : () => onSub('usage')} />
+        <div className="flex flex-wrap items-center gap-2">
+          <PauseAllButton agents={data.agents} />
+          <UsageStrip onOpen={sub === 'usage' ? undefined : () => onSub('usage')} />
+        </div>
       </div>
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
