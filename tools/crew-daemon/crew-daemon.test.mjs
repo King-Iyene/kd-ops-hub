@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { accountConfigDir, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -223,5 +223,20 @@ describe('which tasks leave the connectors out (cheaper)', () => {
     expect(noConnectors({ source: 'inbox_sweep', reason: 'INBOX SWEEP. Read the owner\'s Zoho Mail' })).toBe(false);
     expect(noConnectors({ source: 'wake', reason: 'Hale Stone wrote to you: check the bank alert mail' })).toBe(false);
     expect(noConnectors({ source: 'x', reason: 'WEEKLY SELF-REVIEW' })).toBe(true);
+  });
+});
+
+describe('the gateway command path has no space', () => {
+  const copies = [];
+  const fs = { mkdirSync: () => undefined, copyFileSync: (a, b) => copies.push([a, b]) };
+  it('copies crew-call.mjs to a space-free folder when the code folder has a space', () => {
+    expect(spaceFreeCall('G:/GitHub Repos/kd-ops-hub/tools/crew-daemon/crew-call.mjs', 'C:/Users/KING/crew-work', fs)).toBe('C:/Users/KING/crew-work/crew-call.mjs');
+    expect(copies[0]).toEqual(['G:/GitHub Repos/kd-ops-hub/tools/crew-daemon/crew-call.mjs', 'C:/Users/KING/crew-work/crew-call.mjs']);
+  });
+  it('leaves a path with no space alone, and falls back to the original if the copy fails or the new folder also has a space', () => {
+    expect(spaceFreeCall('D:/code/crew-call.mjs', 'C:/x', fs)).toBe('D:/code/crew-call.mjs');
+    const bad = { mkdirSync: () => { throw new Error('denied'); }, copyFileSync: () => undefined };
+    expect(spaceFreeCall('G:/A B/crew-call.mjs', 'C:/work', bad)).toBe('G:/A B/crew-call.mjs');
+    expect(spaceFreeCall('G:/A B/crew-call.mjs', 'C:/My Work', fs)).toBe('G:/A B/crew-call.mjs');
   });
 });
