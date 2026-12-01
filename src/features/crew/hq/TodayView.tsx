@@ -11,6 +11,7 @@ import { DecisionCard } from './DecisionCard';
 import { useLatestRuns } from './hooks';
 import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
+import { PickupChip } from './Receipts';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
 import { useShortcutHint } from './store';
 import { UpdateCard } from './UpdateCard';
@@ -31,14 +32,19 @@ function Tile({ label, value, sub, tone, onClick }: { label: string; value: numb
   );
 }
 
-function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeof useHqActions> }) {
+export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeof useHqActions> }) {
   const cfo = data.agents.find((a) => a.slug === 'cfo');
   const briefs = data.messages.filter((m) => m.kind === 'brief' && m.to_owner && m.from_agent);
   const mine = briefs.filter((m) => m.from_agent === cfo?.id);
   const brief: CrewMessage | undefined = [...(mine.length ? mine : briefs)].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const author = brief?.from_agent ? data.byId.get(brief.from_agent) : cfo;
   const [text, setText] = useState('');
+  const [sentAt, setSentAt] = useState<string | null>(null);   // when the owner last wrote from this card: the answer is shown right under it
   const paused = usePausedIds();
+  const answer = useMemo(() => (sentAt && author
+    ? data.messages.filter((m) => m.from_agent === author.id && m.to_owner && m.kind !== 'brief' && m.created_at >= sentAt).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+    : undefined), [data.messages, sentAt, author]);
+  const go = () => { if (author && text.trim()) onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); }); };
   return (
     <HqCard glow className="hq-pad-xl">
       <div className="flex flex-wrap items-center gap-3">
@@ -56,8 +62,14 @@ function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeof useHq
       {author ? (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <Textarea aria-label={`Message ${author.name.split(' ')[0]}`} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={brief ? `Reply to ${author.name.split(' ')[0]}, or ask a follow-up…` : `Ask ${author.name.split(' ')[0]} for today's brief…`} className="min-h-10 flex-1 resize-none bg-background"
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (text.trim()) onSend.send(author.id, text.trim(), 'brief', () => setText('')); } }} />
-          <Btn tone="go" disabled={!text.trim() || onSend.sending} onClick={() => onSend.send(author.id, text.trim(), 'brief', () => setText(''))}><Send className="h-4 w-4" />Send</Btn>
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
+          <Btn tone="go" disabled={!text.trim() || onSend.sending} onClick={go}><Send className="h-4 w-4" />Send</Btn>
+        </div>
+      ) : null}
+      {author && sentAt ? (
+        <div className="mt-3 max-w-3xl space-y-2" role="status">
+          <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Sent. {author.name.split(' ')[0]} is on it <PickupChip agent={author} sentAt={sentAt} paused={paused.has(author.id)} /></p>
+          {answer ? <div className="rounded-xl bg-muted/60 p-3"><p className="text-xs font-bold">{author.name.split(' ')[0]} answered {ago(answer.created_at)}</p><Prose text={answer.body} lines={8} className="mt-1 [&_p]:text-[14px]" /></div> : <p className="text-xs text-muted-foreground">The answer will appear here as soon as {author.name.split(' ')[0]} has written it.</p>}
         </div>
       ) : null}
     </HqCard>
