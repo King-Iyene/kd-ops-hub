@@ -267,3 +267,17 @@ describe('proactive rounds', () => {
     expect(noConnectors({ source: 'proactive', reason: roundReason('ops_head') })).toBe(true);
   });
 });
+
+describe('the Zoho Mail and WorkDrive connectors share tool names, so the prompt names them in full', () => {
+  const task = (slug) => ({ name: 'Charles', slug, role: 'finance_head', depth: 0, source: 'owner', reason: 'hi' });
+  it('tells mail readers the exact Zoho_Mail tool names and warns not to use the WorkDrive ones for mail', () => {
+    const p = promptFor(task('finance_head'));
+    expect(p).toContain('mcp__claude_ai_Zoho_Mail__ZohoMCP_listProducts');
+    expect(p).toContain('mcp__claude_ai_Zoho_Mail__ZohoMCP_executeTool');
+    expect(p).toContain('does NOT mean mail is missing');
+  });
+  it('names the WorkDrive connector tools in full too, and gives no mail tools to an agent without mail', () => {
+    expect(promptFor(task('finance_head'))).toContain('mcp__claude_ai_Zoho_Workdrive__ZohoMCP_listProducts');
+    expect(promptFor(task('engineering_head'))).not.toContain('mcp__claude_ai_Zoho_Mail__');
+  });
+});
