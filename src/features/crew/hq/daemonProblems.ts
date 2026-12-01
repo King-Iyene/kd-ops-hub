@@ -46,7 +46,7 @@ export function problemsOf(h: DaemonHealth | undefined, now = Date.now()): Probl
   if (h.limit) {
     const resets = h.limit.resets_at ? new Date(h.limit.resets_at).getTime() : null;
     const when = resets ? (resets > now ? `It resets at ${new Date(resets).toLocaleString()}.` : 'It should have reset: the next task will tell.') : 'Claude did not say when it resets.';
-    list.push({ id: 'limit', severity: 'red', title: 'Your Claude plan limit is reached', why: `The agents are stopped until it resets. ${when}`, fix: 'Wait for the reset, or switch the agents to another Claude account in Agents → Token usage → Account the agents use. Do not keep sending messages: they queue up and run later.', detail: h.limit.text, at: h.limit.at });
+    list.push({ id: 'limit', severity: 'red', title: 'The Claude account in use has run out of usage', why: `The agents wait; nothing is switched for you. ${when}`, fix: 'Switch to your other Claude account yourself in Agents → Token usage → Account the agents use, or wait for the reset. Messages you send meanwhile queue up and run later.', detail: h.limit.text, at: h.limit.at });
   }
   if (!off) {
     for (const a of h.agents ?? []) {

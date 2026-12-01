@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -198,12 +198,21 @@ describe('Claude limit failover', () => {
   });
   it('moves to another signed-in account when the wanted one is out of usage, and back to the PC login if that is free', () => {
     const m = new Map([['', now + 5000]]);
-    expect(pickAccount(null, ['ndi'], m, now)).toBe('ndi');
-    expect(pickAccount('ndi', ['ndi'], new Map([['ndi', now + 5000]]), now)).toBeNull();
+    expect(pickAccount(null, ['ndi'], m, now, true)).toBe('ndi');
+    expect(pickAccount('ndi', ['ndi'], new Map([['ndi', now + 5000]]), now, true)).toBeNull();
+  });
+  it('does NOT switch account by itself unless automatic switching is turned on: the owner switches by hand', () => {
+    expect(pickAccount(null, ['ndi'], new Map([['', now + 5000]]), now)).toBeNull();
+    expect(pickAccount('ndi', ['main'], new Map([['ndi', now + 5000]]), now)).toBe('ndi');
+  });
+  it('waits while the account in use is out of usage', () => {
+    expect(waitingOnActive('ndi', new Map([['ndi', now + 5000]]), now)).toBe(true);
+    expect(waitingOnActive('ndi', new Map([['', now + 5000]]), now)).toBe(false);
+    expect(waitingOnActive('ndi', new Map([['ndi', now + 5000]]), now + 6000)).toBe(false);
   });
   it('stays put when every account is out, and says so', () => {
     const m = new Map([['', now + 5000], ['ndi', now + 5000]]);
-    expect(pickAccount('ndi', ['ndi'], m, now)).toBe('ndi');
+    expect(pickAccount('ndi', ['ndi'], m, now, true)).toBe('ndi');
     expect(allLimited(['ndi'], m, now)).toBe(true);
     expect(allLimited(['ndi'], new Map([['', now + 5000]]), now)).toBe(false);
     expect(allLimited(['ndi'], m, now + 6000)).toBe(false);

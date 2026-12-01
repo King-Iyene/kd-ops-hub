@@ -15,13 +15,13 @@ import type { HqData } from './useHq';
 
 function Branch({ node, onOpen, paused, depth }: { node: OrgNode; onOpen: (a: CrewAgent) => void; paused: ReadonlySet<string>; depth: number }) {
   return (
-    <li className="relative">
-      <button type="button" onClick={() => onOpen(node.agent)} className="hq-focus inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-semibold transition hover:border-[hsl(var(--hq-signal)/0.5)]">
-        <Face agent={node.agent} size={24} paused={paused.has(node.agent.id)} />
-        <span>{node.agent.name.split(' ')[0]}</span><span className="hidden text-xs font-normal text-muted-foreground sm:inline">{node.agent.title}</span>
+    <li className="hq-tree-item">
+      <button type="button" onClick={() => onOpen(node.agent)} className="hq-focus hq-tree-node">
+        <Face agent={node.agent} size={30} paused={paused.has(node.agent.id)} />
+        <span className="min-w-0"><span className="block truncate text-sm font-semibold">{node.agent.name.split(' ')[0]}</span><span className="block truncate text-xs font-normal text-muted-foreground">{node.agent.title}</span></span>
       </button>
       {node.reports.length ? (
-        <ul className={`ml-5 mt-2 space-y-2 border-l border-border pl-4 ${depth > 2 ? 'ml-3 pl-3' : ''}`}>
+        <ul className={cn('hq-tree', depth > 2 && 'hq-tree-tight')}>
           {node.reports.map((r) => <Branch key={r.agent.id} node={r} onOpen={onOpen} paused={paused} depth={depth + 1} />)}
         </ul>
       ) : null}
@@ -56,8 +56,8 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
         <HqCard flat className="h-fit hq-pad">
           <Eyebrow>Who reports to whom</Eyebrow>
           <ul className="mt-3 space-y-2">
-            <li><span className="inline-flex items-center gap-2 rounded-full bg-[hsl(var(--hq-signal)/0.13)] px-3 py-1.5 text-sm font-bold text-[hsl(var(--hq-signal-ink))]">You, the owner</span>
-              <ul className="ml-5 mt-2 space-y-2 border-l border-border pl-4">{tree.map((n) => <Branch key={n.agent.id} node={n} onOpen={onOpen} paused={paused} depth={1} />)}</ul>
+            <li><span className="hq-tree-root">You, the owner</span>
+              <ul className="hq-tree">{tree.map((n) => <Branch key={n.agent.id} node={n} onOpen={onOpen} paused={paused} depth={1} />)}</ul>
             </li>
           </ul>
         </HqCard>

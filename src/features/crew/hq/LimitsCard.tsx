@@ -1,7 +1,7 @@
 // The daily token limit: where the owner sees today's use against the budget, changes the limits, and sees what was held back.
 // The limit itself is enforced in the database; this is only the window onto it. Also the slim banner shown when the budget is at warning or reached.
 import { useEffect, useState } from 'react';
-import { Gauge, TriangleAlert } from 'lucide-react';
+import { Gauge } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { ago } from '../helpers';
@@ -21,10 +21,10 @@ export function LimitBanner({ onOpen, className, slim }: { onOpen?: () => void; 
   const words = bannerWords(state, percentUsed(status.tokens_today, status.daily_token_budget));
   if (!words) return null;
   return (
-    <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3', slim ? 'py-1 text-xs' : 'py-2 text-sm', words.tone === 'risk' ? 'border-[hsl(var(--hq-risk)/0.45)] bg-[hsl(var(--hq-risk)/0.08)]' : 'border-[hsl(var(--hq-warn)/0.45)] bg-[hsl(var(--hq-warn)/0.1)]', className)}>
-      <TriangleAlert className={cn('h-4 w-4 shrink-0', words.tone === 'risk' ? 'text-[hsl(var(--hq-risk))]' : 'text-[hsl(var(--hq-warn))]')} aria-hidden />
+    <div role="status" className={cn('hq-notice flex flex-wrap items-center gap-x-4 gap-y-1', slim && 'hq-notice-slim', className)} data-tone={words.tone}>
+      <span className="hq-notice-dot" aria-hidden />
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{words.text}</span>
-      {onOpen ? <button type="button" onClick={onOpen} className="hq-focus shrink-0 rounded text-xs font-bold underline">See usage and limits</button> : null}
+      {onOpen ? <button type="button" onClick={onOpen} className="hq-focus hq-notice-action">See usage and limits</button> : null}
     </div>
   );
 }

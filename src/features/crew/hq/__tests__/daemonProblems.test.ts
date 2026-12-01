@@ -24,7 +24,7 @@ describe('what the daemon reports becomes plain problems', () => {
     expect(p.id).toBe('limit');
     expect(p.severity).toBe('red');
     expect(p.why).toContain('resets at');
-    expect(p.fix).toContain('another Claude account');
+    expect(p.fix).toContain('other Claude account');
     expect(p.detail).toBe('Claude AI usage limit reached');
   });
   it('names the agent with a rejected key or a missing key, only while the PC is connected', () => {

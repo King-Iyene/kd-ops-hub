@@ -34,7 +34,7 @@ describe('the "Is the agents’ computer working?" card', () => {
   it('shows the Claude limit and the real error message under Details', () => {
     set(good({ limit: { at: new Date().toISOString(), resets_at: new Date(Date.now() + 7200_000).toISOString(), text: 'Claude AI usage limit reached' } }));
     render(<DaemonHealthCard />);
-    expect(screen.getByText('Your Claude plan limit is reached')).toBeTruthy();
+    expect(screen.getByText('The Claude account in use has run out of usage')).toBeTruthy();
     expect(screen.getByText('Claude AI usage limit reached')).toBeTruthy();
   });
 
@@ -53,7 +53,7 @@ describe('the banner at the top of Crew HQ', () => {
     unmount();
     set(good({ limit: { at: new Date().toISOString(), resets_at: null, text: 'limit' } }));
     render(<DaemonBanner onOpen={() => undefined} />);
-    expect(screen.getByRole('alert').textContent).toContain('Your Claude plan limit is reached');
+    expect(screen.getByRole('alert').textContent).toContain('The Claude account in use has run out of usage');
     expect(screen.getByRole('button', { name: 'What to do' })).toBeTruthy();
   });
 });
