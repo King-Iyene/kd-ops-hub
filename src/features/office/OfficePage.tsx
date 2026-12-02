@@ -1,5 +1,6 @@
 import { asWingState } from './world/wingGlow';
 import { isAgentReporting } from './world/reporting';
+import { AgentOfficeIso } from './AgentOfficeIso';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bot, Copy, RotateCw, Undo2 as UndoIcon, Redo2 as RedoIcon, X as CloseIcon, Save as SaveIcon, Map as MapIcon, BellRing, Download, Hand, MoreHorizontal, Settings, Building2, Link as LinkIcon, UserPlus, Volume2, VolumeX, Pencil, Trash2, Minus, Plus, Footprints, LocateFixed, MessageCircle, Mic, Search, Video, Users, UserCircle } from 'lucide-react';
@@ -138,6 +139,7 @@ function OfficeRoom() {
   // one word about the agents' wing, for everyone (the agents themselves are for the owner only)
   const { data: wingRaw } = useQuery({ queryKey: ['crew', 'wing-state'], refetchInterval: 30_000, staleTime: 20_000, queryFn: async () => { const { data } = await supabase.rpc('crew_wing_state'); return data as string | null; } });
   const wingState = asWingState(wingRaw);
+  const [isoOpen, setIsoOpen] = useState(false);
   const { data: lastSeen } = useLastSeen();
   const { data: myAvatar } = useMyAvatar(profile?.id);
   const actions = useOfficeMutations();
@@ -1658,6 +1660,12 @@ function OfficeRoom() {
           }}
         >
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
+          {template === 'team' ? (
+            <button type="button" onClick={() => setIsoOpen(true)} className="hq-focus fixed bottom-20 left-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-card/90 px-3 py-2 text-sm font-semibold shadow-lg backdrop-blur-md hover:bg-card" aria-label="Open the agents' office in 3D">
+              <span aria-hidden>▣</span>Agents&rsquo; office 3D
+            </button>
+          ) : null}
+          {isoOpen ? <AgentOfficeIso map={map} items={items} agents={agentInfos} wingState={wingState} onClose={() => setIsoOpen(false)} /> : null}
           <OfficeCanvas
             wingState={template === 'team' ? wingState : null}
             vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isCrewOwner} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
