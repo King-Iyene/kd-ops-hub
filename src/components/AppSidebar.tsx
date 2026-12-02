@@ -298,6 +298,9 @@ export function AppSidebar() {
 
   const activeHubConfig = activeHub ? SIDEBAR_HUBS.find((h) => h.key === activeHub) : null;
 
+  // the Virtual Office gets the whole window: no sidebar at all (the people list opens from the map controls)
+  if (activeHubConfig?.key === 'office') return null;
+
   if (activeHubConfig && !sidebarCollapsed) {
     const HubIcon = HUB_ICONS[activeHubConfig.icon] ?? Layers;
     const hubNavGroups = activeHubConfig.groups
