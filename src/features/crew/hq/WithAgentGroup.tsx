@@ -2,7 +2,7 @@
 // every badge. When the agent writes back they return to the stack with its reply above them. Derived from the messages; nothing is stored.
 import { useState } from 'react';
 import { Check, Clock, X } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from './Composer';
 import type { CrewProposal, CrewMessage } from '../crewDb';
 import { ago } from '../helpers';
 import type { HqActions } from './actions';

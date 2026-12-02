@@ -138,6 +138,16 @@ Deno.serve(async (req) => {
     // the inbox hands over only the NEW messages: add the recent conversation (both directions, including what the agent itself said) so it can understand "those", "it", "what do you mean"
     if (body.op === 'inbox') {
       const { data: hist } = await db.from('crew_messages').select('created_at, from_agent, to_agent, kind, body').eq('viewer_chat', false).or(`to_agent.eq.${agentId},from_agent.eq.${agentId}`).order('created_at', { ascending: false }).limit(14);
+      // pictures the owner attached: each becomes a short-lived link (15 minutes) so the session can fetch and look at it; the stored path never leaves the database
+      const rows = Array.isArray(data) ? data as Array<Record<string, unknown>> : [];
+      for (const m of rows) {
+        const atts = Array.isArray(m.attachments) ? m.attachments as Array<{ path?: string; name?: string; type?: string }> : [];
+        m.attachments = (await Promise.all(atts.slice(0, 4).map(async (a) => {
+          if (typeof a.path !== 'string') return null;
+          const { data: signed } = await db.storage.from('crew-attachments').createSignedUrl(a.path, 900);
+          return signed?.signedUrl ? { name: a.name ?? 'picture', type: a.type ?? 'image/jpeg', url: signed.signedUrl } : null;
+        }))).filter(Boolean);
+      }
       return reply({ ok: true, result: data, recent_thread: pickThread(hist, agentId as string) });
     }
     return reply({ ok: true, result: data });

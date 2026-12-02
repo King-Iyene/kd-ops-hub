@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Brain, Copy, KeyRound } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from './Composer';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { CrewAgent, CrewNote } from '../crewDb';
@@ -103,7 +103,7 @@ function Messages({ agent, data, paused }: { agent: CrewAgent; data: HqData; pau
   const p = pickup(agent, wakes.data, lastMine?.created_at ?? new Date().toISOString(), paused);
   return (
     <ChatThread agent={agent} key={agent.id} firstName={first} thread={thread} pickup={p} sending={actions.sending} placeholder={`Tell ${first} what to do, or ask…`}
-      onSend={(text, clear) => actions.send(agent.id, text, 'message', clear)}
+      onSend={(text, clear, files) => actions.send(agent.id, text, 'message', clear, files)}
       notice={paused ? <p className="mb-1.5 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null} />
   );
 }

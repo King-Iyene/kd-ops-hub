@@ -1,7 +1,6 @@
 // TODAY: the briefing. Hale's latest brief, four live numbers, the team's pulse, and the three decisions that matter most.
 import { useMemo, useState } from 'react';
 import { Check, Keyboard, Send, X } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ago } from '../helpers';
@@ -13,6 +12,7 @@ import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
 import { PickupChip } from './Receipts';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
+import { Composer, AttachmentThumbs } from './Composer';
 import { useDismissed, useShortcutHint } from './store';
 import { UpdateCard } from './UpdateCard';
 import { STATUS_WORD, statusTone } from './tones';
@@ -53,7 +53,6 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
     ? data.messages.filter((m) => m.created_at > brief.created_at && m.kind !== 'brief' && ((m.from_agent === author.id && m.to_owner) || (!m.from_agent && m.to_agent === author.id))).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-6)
     : []), [data.messages, brief, author]);
   const answered = thread.some((m) => m.from_agent === author?.id);
-  const go = () => { if (author && text.trim()) onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); }); };
   const first = author?.name.split(' ')[0] ?? 'them';
   const hasThread = thread.length > 0 || !!(author && sentAt && !answered);
   const closed = !brief && !!latest;   // marked done: a compact line, not a big empty card
@@ -83,11 +82,8 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
             <p className="text-sm text-muted-foreground">{closed ? `You marked this brief done. ${first} writes the next one in the morning, or ask for a fresh one now.` : 'No brief yet. Your Chief of Staff writes one each morning after the stand-up; ask for one now and it will be here when they have it.'}</p>
           )}
           {author ? (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Textarea aria-label={`Message ${first}`} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={brief ? `Reply to ${first}, or ask a follow-up…` : `Ask ${first} for today's brief…`} className="min-h-10 flex-1 resize-none bg-background"
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
-              <Btn tone="go" disabled={!text.trim() || onSend.sending} onClick={go}><Send className="h-4 w-4" />Send</Btn>
-            </div>
+            <Composer ariaLabel={`Message ${first}`} value={text} onChange={setText} sending={onSend.sending} placeholder={brief ? `Reply to ${first}, or ask a follow-up…` : `Ask ${first} for today's brief…`}
+              onSubmit={(files, done) => onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); done(); }, files)} />
           ) : null}
         </div>
         {hasThread ? (
@@ -97,7 +93,8 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
                 {thread.map((m) => (
                   <li key={m.id} className={cn('rounded-xl p-3 text-sm', m.from_agent ? 'mr-6 bg-muted/60' : 'ml-6 border border-[hsl(var(--hq-signal)/0.35)] bg-[hsl(var(--hq-signal)/0.08)]')}>
                     <p className="text-xs font-bold">{m.from_agent ? first : 'You'} <span className="font-normal text-muted-foreground">· {ago(m.created_at)}</span></p>
-                    <Prose text={m.body} lines={8} className="mt-1 [&_p]:text-[14px]" />
+                    {m.attachments?.length && m.body === '(a picture)' ? null : <Prose text={m.body} lines={8} className="mt-1 [&_p]:text-[14px]" />}
+                    <AttachmentThumbs items={m.attachments} />
                   </li>
                 ))}
               </ul>

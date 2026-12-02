@@ -2,7 +2,7 @@
 // kept out of every count and the stack. He can read them, dismiss them, or send his answer on to the colleague who took over (never to the agent who left).
 import { useState } from 'react';
 import { Check, Send, X } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from './Composer';
 import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ago } from '../helpers';
 import type { HqActions } from './actions';

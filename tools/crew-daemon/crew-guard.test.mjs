@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { engineerDecision, tokenize } from './crew-guard.mjs';
+import { attachmentReadDecision, engineerDecision, tokenize } from './crew-guard.mjs';
 
 const ROOT = 'C:/Users/KING/crew-work/abc';
 const env = { CREW_ENGINEER_ROOT: ROOT, CREW_CALL: 'C:/Users/KING/crew-daemon/crew-call.mjs' };
@@ -85,5 +85,25 @@ describe('engineer guard: shell tricks, secrets, network, files', () => {
     expect(tokenize(`git commit -m "a b" -m 'c; d'`)).toEqual(['git', 'commit', '-m', 'a b', '-m', 'c; d']);
     expect(tokenize('echo "$HOME"')).toBeNull();
     expect(tokenize("echo 'unterminated")).toBeNull();
+  });
+});
+
+describe('executive sessions may read only the pictures the owner attached', () => {
+  const env = { CREW_ATTACH_DIR: '/work/attachments' };
+  it('allows a picture inside the attachments folder', () => {
+    expect(attachmentReadDecision({ file_path: '/work/attachments/1-1.jpg' }, env)).toBeNull();
+    expect(attachmentReadDecision({ file_path: '/work/attachments/2-1.PNG' }, env)).toBeNull();
+  });
+  it('refuses everything else: other folders, keys, traversal, non-pictures, the folder itself, no folder configured', () => {
+    expect(attachmentReadDecision({ file_path: '/work/crew-daemon.env' }, env)).not.toBeNull();
+    expect(attachmentReadDecision({ file_path: '/work/attachments/../crew-daemon.env.png' }, env)).not.toBeNull();
+    expect(attachmentReadDecision({ file_path: '/work/attachments/notes.txt' }, env)).not.toBeNull();
+    expect(attachmentReadDecision({ file_path: '/etc/passwd.jpg' }, env)).not.toBeNull();
+    expect(attachmentReadDecision({ file_path: '/work/attachments' }, env)).not.toBeNull();
+    expect(attachmentReadDecision({}, env)).not.toBeNull();
+    expect(attachmentReadDecision({ file_path: '/work/attachments/a.jpg' }, {})).not.toBeNull();
+  });
+  it('leaves the engineering head\'s own repository reading as it was', () => {
+    expect(attachmentReadDecision({ file_path: '/repo/src/a.ts' }, { CREW_READ_ANY: '1' })).toBeNull();
   });
 });

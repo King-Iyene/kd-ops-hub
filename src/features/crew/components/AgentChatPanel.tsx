@@ -45,8 +45,8 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
   const paused = pausedIds.has(agentId);
   const lastMine = [...thread].reverse().find((m) => m.from_agent === null);
   const p = pickup(agent, wakes.data, lastMine?.created_at ?? new Date().toISOString(), paused);
-  const send = (body: string, clear: () => void) => {
-    say.mutate({ agentId, body }, {
+  const send = (body: string, clear: () => void, files?: File[]) => {
+    say.mutate({ agentId, body, files }, {
       onSuccess: () => { clear(); setListenText(''); toast({ title: 'Sent', description: `${agent.name} reads it the next time they run.` }); },
       onError: (e) => toast({ title: 'Not sent', description: e.message, variant: 'destructive' }),
     });

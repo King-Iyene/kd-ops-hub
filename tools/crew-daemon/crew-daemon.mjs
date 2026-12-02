@@ -12,7 +12,7 @@
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { hostname } from 'node:os';
 import { createHash } from 'node:crypto';
-import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,12 +21,18 @@ const ENV_FILE = process.env.CREW_ENV_FILE || join(HERE, 'crew-daemon.env');
 const LOG_FILE = join(HERE, 'crew-daemon.log');
 // each executive's session runs in its own empty folder, so it cannot see this program or the keys file
 const WORK_DIR = join(HERE, 'work');
+const ATTACH_DIR = join(WORK_DIR, 'attachments');   // pictures the owner attached to a message are saved here for the session to look at
 const CALL_SRC = join(HERE, 'crew-call.mjs').replace(/\\/g, '/');
 // A folder with a space in its name ("G:/GitHub Repos/...") makes the agent quote the path, and Claude Code then does NOT match an unquoted allow rule: every gateway call is refused,
 // the session ends after 2 turns having done nothing (no run, no reply) while still spending tokens. So the path is shown quoted in every prompt, and the allow rule is given in every spelling.
 export const callCommand = (call = CALL) => (/\s/.test(call) ? `node "${call}"` : `node ${call}`);
 export const callRules = (call = CALL) => (/\s/.test(call) ? [`Bash(node "${call}":*)`, `Bash(node '${call}':*)`, `Bash(node ${call}:*)`] : [`Bash(node ${call}:*)`]);
 try { mkdirSync(WORK_DIR, { recursive: true }); } catch { /* it will fail loudly when a task starts */ }
+/** Pictures the owner attached are only needed while the executive answers: anything older than two days is removed. */
+export function sweepAttachments(dir = ATTACH_DIR, maxAgeMs = 2 * 86_400_000, now = Date.now()) {
+  try { for (const f of readdirSync(dir)) { const p = join(dir, f); if (now - statSync(p).mtimeMs > maxAgeMs) rmSync(p, { force: true }); } } catch { /* no folder yet: nothing to sweep */ }
+}
+sweepAttachments();
 
 function loadEnv(file) {
   const out = {};
@@ -213,6 +219,7 @@ export function promptFor(task) {
   return [
     `You are ${task.name} (${task.slug}), an AI executive of the owner's companies. You work ONLY through the Crew gateway.`,
     `You talk to the Crew gateway ONLY with this command, one operation per call: ${callCommand()} '{"op":"...", ...}'   (it adds your key by itself; keep outputs short; for lists ask for few rows).`,
+    'If a message in your inbox has "attachments" with a "file" path, the owner attached a picture: open it with the Read tool on that exact path and use what you see (read it carefully, including any text in it) before you answer. Read is for those pictures only.',
     'You cannot write to any finance table, pay anyone or change anything: you read, you message, and you put proposals in the owner approval queue.',
     'To change KDOps finance data (subscriptions, vendors, clients, invoices, budgets, expenses...) propose app.create / app.update / app.soft_delete with a "source"; call {"op":"app_schema"} first for the writable sources and exact columns.',
     'Only if your rules give you a standing permission to post to the team in Cliq, do it ONLY with op cliq_post {"kind":"tracking_followup"|"announcement","text":"...","tag":["Full Name"]}: the database enforces the safety rules (no secrets, money, hiring or firing in a post), logs every post, and a refusal explains itself. There is NO limit on reminders: the team must track time, be in the virtual office and keep their tasks up to date, so remind again whenever it is needed. If someone does not respond to a reminder, escalate: tag their manager as well (for a task follow-up use step 2 two hours after step 1; for a tracking reminder add the manager\'s full name to the tag list). Stay respectful and short.',
@@ -266,7 +273,7 @@ const ZOHO_WD = 'mcp__claude_ai_Zoho_Workdrive__';
 const ZOHO_WD_TOOLS = ['ZohoMCP_listProducts', 'ZohoMCP_getFeatures', 'ZohoMCP_listTools', 'ZohoMCP_getSchema', 'ZohoMCP_executeTool'].map((t) => ZOHO_WD + t);
 const GUARD = join(HERE, 'crew-guard.mjs').replace(/\\/g, '/');
 const HOOKS_FILE = join(HERE, 'crew-hooks.json');
-writeFileSync(HOOKS_FILE, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'mcp__claude_ai_Zoho_(Workdrive|Mail)__.*', hooks: [{ type: 'command', command: `node "${GUARD}"` }] }] } }));
+writeFileSync(HOOKS_FILE, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Read|mcp__claude_ai_Zoho_(Workdrive|Mail)__.*', hooks: [{ type: 'command', command: `node "${GUARD}"` }] }] } }));
 // Zoho Mail (the owner's company mail): only the finance team may READ it (the gate refuses everything but reading and searching), and only these three.
 const ZOHO_MAIL = 'mcp__claude_ai_Zoho_Mail__';
 const ZOHO_MAIL_TOOLS = ['ZohoMCP_listProducts', 'ZohoMCP_getFeatures', 'ZohoMCP_listTools', 'ZohoMCP_getSchema', 'ZohoMCP_executeTool'].map((t) => ZOHO_MAIL + t);
@@ -320,7 +327,8 @@ function subsyncReadOnly() {
     return SUBSYNC_RO_DIR;
   } catch (e) { log(`could not refresh the SubSync read-only copy: ${e.message}`.slice(0, 220)); return existsSync(join(SUBSYNC_RO_DIR, '.git')) ? SUBSYNC_RO_DIR : null; }
 }
-const readToolsFor = (slug) => [...(slug === 'engineering_head' ? ['Read', 'Glob', 'Grep'] : []), ...DRIVE_READ_TOOLS, ...ZOHO_WD_TOOLS, ...(INFRA_SLUGS.has(slug) ? FINANCE_READ_TOOLS : []), ...(MAIL_SLUGS.has(slug) ? ZOHO_MAIL_TOOLS : [])];
+// Read is for everyone, but the safety gate (crew-guard.mjs) lets it open ONLY the pictures the owner attached; the engineering head keeps reading the repository
+const readToolsFor = (slug) => ['Read', ...(slug === 'engineering_head' ? ['Glob', 'Grep'] : []), ...DRIVE_READ_TOOLS, ...ZOHO_WD_TOOLS, ...(INFRA_SLUGS.has(slug) ? FINANCE_READ_TOOLS : []), ...(MAIL_SLUGS.has(slug) ? ZOHO_MAIL_TOOLS : [])];
 const DRIVE_WRITE_TOOL ={ 'drive.create': 'create_file', 'drive.update': 'update_file', 'drive.trash': 'trash_file' };
 
 // Weekly self-reviews and meetings never need Drive, mail or Zoho: leaving the connector tools out of those runs saves about half of a run's base cost (measured: about 38k to 20k cached tokens)
@@ -387,7 +395,7 @@ function runTaskInner(task) {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
     const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', ...effortArgs(tier), ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', ...callRules(), ...readToolsFor(task.slug), ...roDirs.flatMap((d) => ['--add-dir', d]), '--settings', HOOKS_FILE], {
       cwd: WORK_DIR,
-      env: { ...process.env, CREW_KEY: key, CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '', ...accountEnv(task) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+      env: { ...process.env, CREW_KEY: key, CREW_ATTACH_DIR: ATTACH_DIR, CREW_READ_ANY: task.slug === 'engineering_head' ? '1' : '', CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '', ...accountEnv(task) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
     child.stdin.on('error', () => undefined);
     child.stdin.end(promptFor(task));

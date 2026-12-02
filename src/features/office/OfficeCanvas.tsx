@@ -1,5 +1,7 @@
-import { ROOF_PULSE, ROOF_TINT, WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
-import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
+import { ROOF_PULSE, ROOF_TINT, WING_ACCENT, WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
+import { drawRoomGlow } from './world/wingFx';
+import { SUITE_ROOMS } from './world/wing';
+import { WING } from './world/wing';
 import { buildRoofs, insideRoof, type Roof } from './world/buildings';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
@@ -1233,19 +1235,8 @@ export function OfficeCanvas(props: Props) {
       // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
       if (p.wingState && (roofAlphas.current.get('suite') ?? 1) < 0.5) {
         const col = WING_COLOR[p.wingState];
-        const off = p.wingState === 'offline';
-        for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {
-          const x = r.x0 * TILE, y = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
-          ctx.save();
-          ctx.globalAlpha = off ? 0.06 : 0.09;
-          ctx.fillStyle = col;
-          ctx.fillRect(x, y, w, h);
-          ctx.globalAlpha = off ? 0.5 : 0.85;
-          ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = off ? 6 : 18;
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
-          ctx.restore();
-        }
+        // every room under the roof glows: the hall, Hale's office, the lounge, the kitchen, the WC and the boardroom, each lit from its own walls, the light moving
+        SUITE_ROOMS.forEach((r, i) => drawRoomGlow(ctx, r.x0 * TILE, r.y0 * TILE, (r.x1 - r.x0 + 1) * TILE, (r.y1 - r.y0 + 1) * TILE, p.wingState!, col, WING_ACCENT[p.wingState!], now, i * 1.3, TILE));
         // signs above the doors of the suite's rooms, on the wall beside each doorway (never over furniture)
         ctx.save();
         ctx.font = '700 8px system-ui, sans-serif';
@@ -1502,7 +1493,7 @@ export function OfficeCanvas(props: Props) {
           if (next > 0.5) closedRoofs.push(room);
           if (room.x1 + 1 < view.x0 || room.x0 > view.x1 || room.y1 + 1 < view.y0 || room.y0 > view.y1 + 2) continue;
           const isFloor = room.id === 'suite';
-          drawRoofRoom(ctx, room, theme, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null, tint: isFloor && p.wingState ? ROOF_TINT[p.wingState] : null, pulse: isFloor && p.wingState ? ROOF_PULSE[p.wingState] : 0 });
+          drawRoofRoom(ctx, room, theme, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null, tint: isFloor && p.wingState ? ROOF_TINT[p.wingState] : null, state: isFloor ? p.wingState : null, pulse: isFloor && p.wingState ? ROOF_PULSE[p.wingState] : 0 });
         }
       }
       const labelHidden = (z: { x: number; y: number; w: number; h: number }) => closedRoofs.some((r) => z.x + z.w / 2 >= r.x0 && z.x + z.w / 2 <= r.x1 + 1 && z.y + z.h / 2 >= r.y0 && z.y + z.h / 2 <= r.y1 + 1);
