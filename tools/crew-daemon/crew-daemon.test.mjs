@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
+import { onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -587,5 +587,23 @@ describe('the agents work like people in a good office', () => {
   });
   it('stays affordable: the whole shared prompt is still short', () => {
     expect(t('finance_head').length).toBeLessThan(22000);
+  });
+});
+
+describe('online engineer', () => {
+  it('starts the workflow on main with the task, the arthur branch and the proposal id, and nothing else', () => {
+    const a = onlineDispatchArgs({ id: 'abc-123', payload: { task: 'Fix the budgets update', paths_hint: ['supabase/migrations/x.sql'] } }, 'arthur/fix-budgets-abc123');
+    expect(a.slice(0, 3)).toEqual(['workflow', 'run', 'arthur-online.yml']);
+    expect(a).toContain('branch=arthur/fix-budgets-abc123');
+    expect(a).toContain('proposal_id=abc-123');
+    expect(a.find((x) => x.startsWith('task='))).toContain('Fix the budgets update');
+    expect(a.find((x) => x.startsWith('task='))).toContain('supabase/migrations/x.sql');
+    expect(a.join(' ')).not.toMatch(/--force|main:|delete/);
+  });
+  it('strips control characters and caps the task at 4000 characters', () => {
+    const a = onlineDispatchArgs({ id: 'x', payload: { task: 'ab' + 'c'.repeat(5000) } }, 'arthur/x-x');
+    const t = a.find((x) => x.startsWith('task=')).slice(5);
+    expect(t.length).toBeLessThanOrEqual(4000);
+    expect(t).not.toMatch(/[ -]/);
   });
 });

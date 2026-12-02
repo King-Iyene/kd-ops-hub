@@ -829,9 +829,34 @@ function engineerSession(key, p, dir, branch, retry) {
   });
 }
 
+/** The GitHub repository the online engineer works on. */
+const ONLINE_REPO = 'King-Iyene/kd-ops-hub';
+/** The arguments that start the online engineer (the GitHub Actions workflow arthur-online.yml) for an approved task. */
+export function onlineDispatchArgs(p, branch) {
+  const hint = Array.isArray(p.payload?.paths_hint) ? p.payload.paths_hint.slice(0, 20).map((x) => String(x).slice(0, 300)) : [];
+  const task = (String(p.payload?.task ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').slice(0, 4000) + (hint.length ? '\nPaths that may be relevant: ' + hint.join(', ') : '')).trim();
+  return ['workflow', 'run', 'arthur-online.yml', '--repo', ONLINE_REPO, '--ref', 'main', '-f', 'task=' + task, '-f', 'branch=' + branch, '-f', 'proposal_id=' + String(p.id ?? '')];
+}
+const ghRun = (args) => new Promise((resolve) => execFile('gh', args, { windowsHide: true, timeout: 60_000 }, (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout) + String(stderr) })));
+/** Online mode is switched on by the repository variable ARTHUR_ONLINE=true (set once the ANTHROPIC_API_KEY secret exists). Anything else keeps the local session. */
+async function arthurOnline() {
+  const r = await ghRun(['variable', 'get', 'ARTHUR_ONLINE', '--repo', ONLINE_REPO]);
+  return r.ok && r.out.trim().toLowerCase() === 'true';
+}
+
 /** One engineer task, start to finish: worktree, session (one retry at most), usage, cleanup. The proposal is tried once by this daemon. */
 async function runEngineerTask(slug, key, p) {
   const branch = branchFor(p);
+  if (await arthurOnline()) {
+    const d = await ghRun(onlineDispatchArgs(p, branch));
+    if (d.ok) {
+      log(`engineer ${p.id}: started online on ${branch}`);
+      try { await gateway(key, { op: 'report_done', proposal_id: p.id, result: { ok: true, branch, note: 'Started online (GitHub Actions: Arthur online engineer). It builds on this branch, opens the pull request and merges it when CI is green, unless it touches migrations, payments, payroll or workflows: then it waits for you.' } }); } catch (e) { log(`engineer: could not report the online start: ${e.message}`); }
+      engineerBusy = false;
+      return;
+    }
+    log(`engineer ${p.id}: the online start failed (${d.out.slice(0, 200)}); using the local session instead`);
+  }
   const dir = await makeWorktree(String(p.id));
   let prUrl = null, reported = false;
   try {
