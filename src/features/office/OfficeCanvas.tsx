@@ -1447,34 +1447,7 @@ export function OfficeCanvas(props: Props) {
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.restore();
       }
-      if (p.agents && p.agents.length > 0) {
-        const byId = new Map(p.agents.map((a) => [a.id, a]));
-        const kindColor = (a: AgentInfo, s: AgentSim): string | null => {
-          if (a.status === 'meeting') return '#f0507f';
-          if (a.status === 'waiting_approval') return '#e0a526';
-          if (s.trip && !s.moving && s.mode === 'wander') return '#22d3ee';
-          if (a.status === 'working' || a.status === 'thinking') return '#4c9aff';
-          if (s.act?.kind === 'coffee') return '#f59e0b';
-          if (s.act?.kind === 'lounge') return '#34d399';
-          return null;
-        };
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (const [id, s] of agentSims) {
-          const a = byId.get(id); if (!a) continue;
-          const c = kindColor(a, s); if (!c) continue;
-          const cx = s.x * TILE, cy = s.y * TILE, r = TILE * 2.3, pulse = 0.75 + 0.25 * Math.sin(now / 420 + cx);
-          const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
-          g.addColorStop(0, c + 'aa'); g.addColorStop(1, c + '00');
-          ctx.globalAlpha = 0.34 * pulse; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-          const partner = s.trip && !s.moving ? agentSims.get(s.trip.to) : undefined;
-          if (partner && !partner.moving && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.2) {
-            ctx.globalAlpha = 0.7 * pulse; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 10;
-            ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(partner.x * TILE, partner.y * TILE - 14); ctx.stroke(); ctx.shadowBlur = 0;
-          }
-        }
-        ctx.restore();
-      }
+      // (the agents themselves never glow: what they are doing shows in the rings of the office, in their status ring and in their speech bubbles)
       drawZoneLabels(ctx, p.map.zones.filter((z) => z.x + z.w >= view.x0 && z.x <= view.x1 && z.y + z.h >= view.y0 && z.y <= view.y1), theme);
 
       // edit mode: grid, the build area and a preview of what is about to be placed
