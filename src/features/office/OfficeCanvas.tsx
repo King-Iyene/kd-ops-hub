@@ -1159,7 +1159,7 @@ export function OfficeCanvas(props: Props) {
       }
       const rugs = sortCache.current.rugs.filter(onScreen);
       drawItems(ctx, rugs, theme, now);
-      drawWalls(ctx, p.map, { ...theme, dark: true }, now, view);
+      drawWalls(ctx, p.map, theme, now, view);
       const rest = sortCache.current.rest;
       // people outside the view are not drawn at all (with a crowd most of them are off screen)
       perf.online = p.roster.length;
@@ -1178,7 +1178,7 @@ export function OfficeCanvas(props: Props) {
           pi += 1;
         }
         while (qi < petList.length && depth(petList[qi]) < depth(it)) { drawItems(ctx, [petList[qi]], theme, now); qi += 1; }
-        if (it.t === 'wallslab') { if (onScreen(it)) { drawWallSlab(ctx, it.x, it.y, it.r === 1, it.y === 31 || it.y === 11, true); } }
+        if (it.t === 'wallslab') { if (onScreen(it)) { drawWallSlab(ctx, it.x, it.y, it.r === 1, it.y === 31 || it.y === 11, theme.dark); } }
         else if (onScreen(it)) drawItems(ctx, [it], theme, now);
       }
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
