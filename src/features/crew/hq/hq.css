@@ -184,3 +184,22 @@ html.dark .crew-hq { color-scheme: dark; }
 .crew-hq select, .crew-hq select option, .crew-hq select optgroup { background-color: hsl(var(--popover)); color: hsl(var(--popover-foreground)); }
 .crew-hq select option:checked { background-color: hsl(var(--hq-signal) / 0.28); color: hsl(var(--popover-foreground)); }
 .hq-select, .hq-select option { background-color: hsl(var(--popover)) !important; color: hsl(var(--popover-foreground)) !important; }
+
+/* Settings, arranged: a status hero with three facts, numbered steps, and folds for the long help */
+.hq-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; }
+.hq-hero-main { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 18rem; }
+.hq-hero-dot { width: 14px; height: 14px; border-radius: 9999px; flex-shrink: 0; background: hsl(var(--hq-idle)); box-shadow: 0 0 0 5px hsl(var(--hq-idle) / 0.15); }
+.hq-hero-dot[data-tone='ok'] { background: hsl(var(--hq-ok)); box-shadow: 0 0 0 5px hsl(var(--hq-ok) / 0.15); }
+.hq-hero-dot[data-tone='warn'] { background: hsl(var(--hq-warn)); box-shadow: 0 0 0 5px hsl(var(--hq-warn) / 0.15); }
+.hq-hero-dot[data-tone='risk'] { background: hsl(var(--hq-risk)); box-shadow: 0 0 0 5px hsl(var(--hq-risk) / 0.15); }
+.hq-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.hq-facts > div { min-width: 7.5rem; padding: 8px 12px; border: 1px solid hsl(var(--border)); border-radius: 10px; background: hsl(var(--muted) / 0.5); }
+.hq-facts dt { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.hq-facts dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; }
+.hq-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.hq-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.hq-steps li > span { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; font-size: 12px; font-weight: 700; background: hsl(var(--hq-signal) / 0.14); color: hsl(var(--hq-signal-ink)); }
+.hq-steps b { font-size: 14px; font-weight: 600; }
+.hq-steps p { margin: 1px 0 0; font-size: 12.5px; color: hsl(var(--muted-foreground)); }
+.hq-fold { border: 1px solid hsl(var(--border)); border-radius: var(--hq-radius); background: hsl(var(--card)); padding: 12px 16px; font-size: 14px; }
+.hq-fold > summary { cursor: pointer; font-weight: 600; }

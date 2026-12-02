@@ -80,18 +80,29 @@ export function SettingsView({ data, sub, onSub }: { data: HqData; sub: Settings
           {cur.key === 'computer' ? (
             <>
               <DaemonHealthCard />
-              <HqCard flat className="hq-pad">
-                <Eyebrow>Set up</Eyebrow>
-                <h3 className="mt-1 text-base font-bold">Put the agents on a computer</h3>
-                <p className="mb-3 mt-1 text-sm text-muted-foreground">One button makes one file. Open the file on the computer that should run the agents. It installs everything and starts them. You type nothing.</p>
-                <SetupDownload />
-              </HqCard>
-              <DaemonSetupGuide />
-              <details className="rounded-2xl border bg-card/40 px-4 py-3 text-sm">
-                <summary className="cursor-pointer font-semibold">Advanced: only the keys file</summary>
-                <p className="mt-2 text-xs text-muted-foreground">For a computer that already has the agents set up the older way. Most people never need this.</p>
-                <div className="hq-embed mt-2"><DaemonKeys /></div>
-              </details>
+              <div className="grid gap-[var(--hq-gap)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                <HqCard flat className="hq-pad">
+                  <Eyebrow>Set up a computer</Eyebrow>
+                  <h3 className="mt-1 text-base font-semibold">Three steps, nothing to type</h3>
+                  <ol className="hq-steps mt-3">
+                    <li><span>1</span><div><b>Download the file</b><p>One button makes it for you.</p></div></li>
+                    <li><span>2</span><div><b>Open it on the computer that should run the agents</b><p>It installs everything and starts them.</p></div></li>
+                    <li><span>3</span><div><b>Wait a minute</b><p>The status above turns to All good.</p></div></li>
+                  </ol>
+                  <div className="mt-4"><SetupDownload /></div>
+                </HqCard>
+                <div className="space-y-[var(--hq-gap)] min-w-0">
+                  <details className="hq-fold">
+                    <summary>Step-by-step help with pictures of what you will see</summary>
+                    <div className="mt-3"><DaemonSetupGuide /></div>
+                  </details>
+                  <details className="hq-fold">
+                    <summary>Advanced: only the keys file</summary>
+                    <p className="mt-2 text-xs text-muted-foreground">For a computer that already has the agents set up the older way. Most people never need this.</p>
+                    <div className="hq-embed mt-2"><DaemonKeys /></div>
+                  </details>
+                </div>
+              </div>
             </>
           ) : null}
           {cur.key === 'account' ? <ClaudeAccountsCard /> : null}
