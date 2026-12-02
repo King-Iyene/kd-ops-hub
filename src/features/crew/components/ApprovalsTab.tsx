@@ -6,17 +6,24 @@ import { useToast } from '@/hooks/use-toast';
 import type { CrewAgent, CrewProposal } from '../crewDb';
 import { useCrewAgents, useCrewProposals, useDecideProposal, useMarkDone } from '../useCrew';
 import { approveLabel, describeAction, riskOrder } from '../orgChart';
-import { Avatar, Empty, RiskBadge } from './shared';
+import { Empty } from './shared';
+import { Chip, Face } from '../hq/ui';
+import { cn } from '@/lib/utils';
+import type { Tone } from '../hq/tones';
 import { AppChangeView } from './AppChangeView';
 import { DocCreateView } from './DocCreateView';
 import { agentName, ago } from '../helpers';
 
-type Group = 'waiting' | 'carry_out' | 'history';
+export type Group = 'waiting' | 'carry_out' | 'history';
 const GROUPS: { key: Group; label: string }[] = [
   { key: 'waiting', label: 'Waiting for you' },
   { key: 'carry_out', label: 'Approved: to carry out' },
   { key: 'history', label: 'History' },
 ];
+
+const RISK_TONE: Record<string, Tone> = { high: 'risk', medium: 'warn', low: 'ok' };
+const STATUS_TONE: Record<string, Tone> = { executed: 'ok', approved: 'ok', rejected: 'risk', failed: 'risk', withdrawn: 'neutral', pending: 'warn' };
+const STATUS_EDGE: Record<string, string> = { executed: '152 58% 42%', approved: '152 58% 42%', rejected: '4 78% 56%', failed: '4 78% 56%', withdrawn: '215 14% 45%', pending: '36 92% 52%' };
 
 function Json({ value }: { value: unknown }) {
   return <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(value, null, 2)}</pre>;
@@ -43,9 +50,9 @@ function ProposalCard({ p, agents, group }: { p: CrewProposal; agents: CrewAgent
   });
 
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div style={{ boxShadow: `inset 3px 0 0 hsl(${STATUS_EDGE[p.status] ?? '215 14% 55%'})` }} className="min-w-0 rounded-2xl border border-border bg-card p-4 pl-5">
       <div className="flex items-start gap-3">
-        {agent ? <Avatar agent={agent} /> : null}
+        {agent ? <Face agent={agent} size={36} className="shrink-0" /> : null}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">{agentName(agents, p.agent_id)}</span>
@@ -54,8 +61,9 @@ function ProposalCard({ p, agents, group }: { p: CrewProposal; agents: CrewAgent
             {p.remind_count > 0 && group === 'waiting' ? <span className="text-amber-600">· reminded {p.remind_count}×</span> : null}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{describeAction(p.action, p.payload)}</span>
-            <RiskBadge risk={p.risk} />
+            <Chip tone="signal">{describeAction(p.action, p.payload)}</Chip>
+            <Chip tone={RISK_TONE[p.risk] ?? 'neutral'}>{p.risk} risk</Chip>
+            {group === 'history' ? <Chip tone={STATUS_TONE[p.status] ?? 'neutral'}>{p.status}</Chip> : null}
           </div>
           <p className="mt-2 text-sm font-medium">{p.summary}</p>
           {p.rationale ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{p.rationale}</p> : null}
@@ -117,23 +125,24 @@ function ProposalCard({ p, agents, group }: { p: CrewProposal; agents: CrewAgent
             </div>
           ) : null}
 
-          {group === 'history' ? <p className="mt-2 text-xs text-muted-foreground">{p.status}{p.decided_at ? ` · ${ago(p.decided_at)}` : ''}</p> : null}
+          {group === 'history' && p.decided_at ? <p className="mt-2 text-xs text-muted-foreground">Decided {ago(p.decided_at)}</p> : null}
         </div>
       </div>
     </div>
   );
 }
 
-export function ApprovalsTab() {
-  const [group, setGroup] = useState<Group>('waiting');
+export function ApprovalsTab({ groups }: { groups?: Group[] } = {}) {
+  const shownGroups = GROUPS.filter((g) => !groups || groups.includes(g.key));
+  const [group, setGroup] = useState<Group>(shownGroups[0]?.key ?? 'waiting');
   const agents = useCrewAgents();
   const list = useCrewProposals(group);
   const sorted = [...(list.data ?? [])].sort((a, b) => (group === 'waiting' ? riskOrder(a.risk) - riskOrder(b.risk) || a.created_at.localeCompare(b.created_at) : 0));
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {GROUPS.map((g) => (
-          <Button key={g.key} size="sm" variant={group === g.key ? 'default' : 'outline'} onClick={() => setGroup(g.key)}>{g.label}</Button>
+      <div className="inline-flex flex-wrap rounded-xl bg-muted p-1" role="tablist" aria-label="Decisions">
+        {shownGroups.map((g) => (
+          <button key={g.key} type="button" role="tab" aria-selected={group === g.key} onClick={() => setGroup(g.key)} className={cn('hq-focus rounded-lg px-3 py-1 text-xs font-bold transition', group === g.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{g.label}</button>
         ))}
       </div>
       {list.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
@@ -141,7 +150,7 @@ export function ApprovalsTab() {
       {!list.isLoading && sorted.length === 0 ? (
         <Empty>{group === 'waiting' ? 'Nothing is waiting for you. The agents propose; you decide.' : group === 'carry_out' ? 'Nothing approved is waiting to be carried out.' : 'No decisions yet.'}</Empty>
       ) : null}
-      <div className="space-y-3">{sorted.map((p) => <ProposalCard key={p.id} p={p} agents={agents.data} group={group} />)}</div>
+      <div className={cn('gap-3', group === 'history' ? 'grid xl:grid-cols-2' : 'space-y-3')}>{sorted.map((p) => <ProposalCard key={p.id} p={p} agents={agents.data} group={group} />)}</div>
     </div>
   );
 }
