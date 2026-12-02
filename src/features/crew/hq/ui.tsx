@@ -96,7 +96,7 @@ export function Section({ title, hint, action, children, className }: { title: s
   return (
     <section className={cn('space-y-3', className)}>
       <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0"><Eyebrow>{title}</Eyebrow>{hint ? <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p> : null}</div>
+        <div className="hq-section-head min-w-0"><Eyebrow>{title}</Eyebrow>{hint ? <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p> : null}</div>
         {action}
       </div>
       {children}
@@ -109,7 +109,7 @@ export function Btn({ tone = 'ghost', className, ...p }: React.ButtonHTMLAttribu
     <button
       type="button" {...p}
       className={cn('hq-focus inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50',
-        tone === 'go' && 'hq-signal-btn shadow-sm disabled:!bg-muted disabled:!text-foreground/60 disabled:!opacity-100 disabled:shadow-none disabled:ring-1 disabled:ring-border', tone === 'soft' && 'bg-muted text-foreground hover:bg-muted/70', tone === 'ghost' && 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        tone === 'go' && 'hq-signal-btn shadow-sm disabled:!bg-muted disabled:!text-foreground/60 disabled:!opacity-100 disabled:shadow-none disabled:ring-1 disabled:ring-border', tone === 'soft' && 'hq-btn-soft text-foreground', tone === 'ghost' && 'text-muted-foreground hover:bg-muted hover:text-foreground',
         tone === 'danger' && 'bg-[hsl(var(--hq-risk)/0.12)] text-[hsl(var(--hq-risk))] hover:bg-[hsl(var(--hq-risk)/0.2)]', className)}
     />
   );
@@ -119,7 +119,7 @@ export function Btn({ tone = 'ghost', className, ...p }: React.ButtonHTMLAttribu
 /** Comfortable or compact, for lists that get long (kept in this browser). */
 export function DensityToggle({ value, onChange }: { value: 'comfortable' | 'compact'; onChange: (v: 'comfortable' | 'compact') => void }) {
   return (
-    <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label="Density">
+    <div className="hq-segment inline-flex rounded-xl p-1" role="group" aria-label="Density">
       {(['comfortable', 'compact'] as const).map((d) => (
         <button key={d} type="button" aria-pressed={value === d} onClick={() => onChange(d)} className={cn('hq-focus rounded-lg px-2.5 py-1.5 text-xs font-bold capitalize transition', value === d ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{d}</button>
       ))}

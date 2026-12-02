@@ -22,7 +22,7 @@ function greeting(d = new Date()) { const h = d.getHours(); return h < 5 ? 'Work
 
 function Tile({ label, value, sub, tone, onClick }: { label: string; value: number | string; sub: string; tone?: 'risk' | 'warn' | 'signal' | 'ok'; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`${label}: ${value}. ${sub}`} className="hq-focus hq-card hq-card-flat hq-interactive group p-4 text-left">
+    <button type="button" onClick={onClick} aria-label={`${label}: ${value}. ${sub}`} data-tone={tone} className="hq-focus hq-card hq-card-flat hq-interactive hq-tile group p-4 text-left">
       <span className="flex items-start justify-between"><Eyebrow>{label}</Eyebrow><ArrowUpRight className="h-4 w-4 text-muted-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden /></span>
       <span className="mt-2 flex items-baseline gap-2">
         <span className={cn('hq-num text-4xl font-bold leading-none', tone === 'risk' && 'text-[hsl(var(--hq-risk))]', tone === 'warn' && 'text-[hsl(var(--hq-warn))]', tone === 'signal' && 'text-[hsl(var(--hq-signal-ink))]', tone === 'ok' && 'text-[hsl(var(--hq-ok))]')}>{value}</span>
@@ -130,7 +130,7 @@ function Pulse({ agents, onOpen }: { agents: CrewAgent[]; onOpen: (a: CrewAgent)
         const last = runs.byAgent.get(a.id) ?? a.last_seen_at;
         return (
           <li key={a.id} className="shrink-0">
-            <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} className="hq-focus hq-card hq-card-flat hq-interactive flex w-[9.5rem] flex-col items-center gap-2 p-3 text-center">
+            <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} data-status={isPaused ? 'paused' : a.status} className="hq-focus hq-card hq-card-flat hq-interactive hq-presence flex w-[9.5rem] flex-col items-center gap-2 p-3 text-center">
               <Face agent={a} size={48} paused={isPaused} />
               <span className="min-w-0 max-w-full"><span className="block truncate text-sm font-bold">{a.name.split(' ')[0]}</span><span className="block truncate text-[11px] text-muted-foreground">{a.title}</span></span>
               {isPaused ? <Chip>Paused</Chip> : <Chip tone={statusTone(a.status)}>{STATUS_WORD[a.status] ?? a.status}</Chip>}

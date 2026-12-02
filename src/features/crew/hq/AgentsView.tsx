@@ -78,7 +78,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                 const last = runs.byAgent.get(a.id) ?? a.last_seen_at;
                 return (
                   <li key={a.id} className="min-w-0">
-                    <HqCard interactive risk="none" className={`flex h-full flex-col gap-3 hq-pad ${isPaused ? 'opacity-80' : ''}`}>
+                    <HqCard interactive risk="none" data-status={isPaused ? 'paused' : a.status} className={`hq-presence flex h-full flex-col gap-3 hq-pad ${isPaused ? 'opacity-80' : ''}`}>
                       <button type="button" onClick={() => onOpen(a)} className="hq-focus flex min-w-0 items-center gap-3 rounded-xl text-left" aria-label={`Open ${a.name}'s profile`}>
                         <Face agent={a} size={52} paused={isPaused} />
                         <span className="min-w-0 flex-1"><span className="block truncate font-bold">{a.name}</span><span className="block truncate text-xs text-muted-foreground">{a.title}</span><span className="mt-1 block"><StatusLine agent={a} paused={isPaused} /></span></span>

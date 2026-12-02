@@ -152,7 +152,7 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
       {empty ? <EmptyState title="Nothing on the board yet" action={<Btn tone="soft" onClick={() => onNavigate('work', { sub: 'orders' })}>Give an order</Btn>}>Orders, proposals and meetings show up here.</EmptyState> : (
         <div className="grid gap-4 lg:grid-cols-4">
           {LANES.map((l) => (
-            <section key={l.key} aria-label={l.label} className={cn('min-w-0 rounded-2xl bg-muted/40 p-3', only !== 'all' && only !== l.key && 'hidden lg:block')}>
+            <section key={l.key} aria-label={l.label} className={cn('hq-lane min-w-0 rounded-2xl p-3', only !== 'all' && only !== l.key && 'hidden lg:block')}>
               <header className="mb-3 flex items-center justify-between gap-2 px-1">
                 <div><h3 className="flex items-center gap-2 text-sm font-bold"><span className="hq-dot" data-tone={l.key === 'progress' ? 'signal' : l.key === 'waiting' ? 'warn' : l.key === 'done' ? 'ok' : undefined} aria-hidden />{l.label}</h3><p className="text-[11px] text-muted-foreground">{l.hint}</p></div>
                 <span className="hq-num rounded-full bg-card px-2 py-0.5 text-xs font-bold">{lanes[l.key].length}</span>

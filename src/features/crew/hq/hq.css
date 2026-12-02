@@ -227,3 +227,33 @@ html:not(.dark) .hq-tree-item::before { border-top-color: hsl(var(--border)); }
 .hq-settings-item[aria-current='page'] { background: linear-gradient(120deg, hsl(var(--hq-signal) / 0.2), hsl(var(--hq-signal) / 0.05)); color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1px hsl(var(--hq-signal) / 0.28); }
 .hq-settings-item span.hq-settings-ico { display: inline-flex; height: 28px; width: 28px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9px; background: hsl(0 0% 100% / 0.06); }
 html:not(.dark) .hq-settings-item:hover { background: hsl(215 25% 94%); }
+
+/* ── screen by screen ── */
+/* section titles: a small brass tick leads each one */
+.hq-section-head { position: relative; padding-left: 12px; }
+.hq-section-head::before { content: ''; position: absolute; left: 0; top: 2px; width: 3px; height: 11px; border-radius: 3px; background: linear-gradient(180deg, hsl(var(--hq-brass)), hsl(var(--hq-signal))); }
+/* Today: the four numbers are instruments. A fine line at the top takes the colour of the state, the number carries it. */
+.hq-tile { overflow: hidden; }
+.hq-tile::after { left: 0; right: 0; height: 2px; opacity: 1; background: hsl(var(--hq-idle) / 0.5); }
+.hq-tile[data-tone='ok']::after { background: linear-gradient(90deg, hsl(var(--hq-ok) / 0.9), transparent); }
+.hq-tile[data-tone='warn']::after { background: linear-gradient(90deg, hsl(var(--hq-warn)), transparent); }
+.hq-tile[data-tone='risk']::after { background: linear-gradient(90deg, hsl(var(--hq-risk)), transparent); }
+.hq-tile[data-tone='signal']::after { background: linear-gradient(90deg, hsl(var(--hq-signal)), transparent); }
+/* a card that stands for an agent leans toward what the agent is doing */
+.hq-presence[data-status='working'], .hq-presence[data-status='walking'] { --spine: var(--hq-signal); }
+.hq-presence[data-status='thinking'] { --spine: var(--hq-think); }
+.hq-presence[data-status='waiting_approval'] { --spine: var(--hq-warn); }
+.hq-presence[data-status='meeting'] { --spine: var(--hq-meet); }
+.hq-presence[data-status='idle'] { --spine: var(--hq-ok); }
+.hq-presence[data-status='offline'], .hq-presence[data-status='paused'] { --spine: var(--hq-idle); }
+.hq-presence::after { left: 0; right: 0; top: auto; bottom: 0; height: 2px; opacity: 1; background: linear-gradient(90deg, transparent, hsl(var(--spine) / 0.85), transparent); }
+html:not(.dark) .hq-presence::after { opacity: 1; }
+/* buttons and toggles in glass */
+.hq-btn-soft { background: hsl(0 0% 100% / 0.07); box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.1); }
+.hq-btn-soft:hover { background: hsl(var(--hq-signal) / 0.14); box-shadow: inset 0 0 0 1px hsl(var(--hq-signal) / 0.35); }
+html:not(.dark) .hq-btn-soft { background: hsl(215 25% 95%); box-shadow: inset 0 0 0 1px hsl(var(--border)); }
+.hq-segment { background: hsl(0 0% 100% / 0.06); box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.08); }
+html:not(.dark) .hq-segment { background: hsl(215 25% 94%); }
+/* the Work board lanes: recessed glass troughs so the cards stand out of them */
+.hq-lane { background: hsl(0 0% 0% / 0.18); box-shadow: inset 0 1px 3px hsl(0 0% 0% / 0.3), inset 0 0 0 1px hsl(0 0% 100% / 0.05); }
+html:not(.dark) .hq-lane { background: hsl(215 25% 93% / 0.8); box-shadow: inset 0 1px 2px hsl(215 30% 20% / 0.08), inset 0 0 0 1px hsl(var(--border)); }
