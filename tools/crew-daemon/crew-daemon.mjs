@@ -277,7 +277,7 @@ export function promptFor(task) {
   const reason = String(task.reason ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').slice(0, 3000);
   return [
     `You are ${task.name} (${task.slug}), an AI executive of the owner's companies. You work ONLY through the Crew gateway.`,
-    `You talk to the Crew gateway ONLY with this command, one operation per call: ${callCommand()} '{"op":"...", ...}'   (it adds your key by itself; keep outputs short; for lists ask for few rows).`,
+    `You talk to the Crew gateway ONLY with this command, one operation per call: ${callCommand()} '{"op":"...", ...}'   (it adds your key by itself; keep outputs short; for lists ask for few rows. QUOTING, to never waste a turn: the JSON sits inside single quotes, so NEVER type an apostrophe or single quote inside it: write it as \\u0027 (Hale\\u0027s, don\\u0027t) and use plain words instead of double quotes inside text; message kinds are only message, reply, report, alert, challenge, reminder, brief, question; send each command ONCE, correctly, and do not re-run a command that already succeeded).`,
     'If a message in your inbox has "attachments" with a "file" path, the owner attached a picture: open it with the Read tool on that exact path and use what you see (read it carefully, including any text in it) before you answer. Read is for those pictures only.',
     'You cannot write to any finance table, pay anyone or change anything: you read, you message, and you put proposals in the owner approval queue.',
     'To change KDOps finance data (subscriptions, vendors, clients, invoices, budgets, expenses...) propose app.create / app.update / app.soft_delete with a "source"; call {"op":"app_schema"} first for the writable sources and exact columns.',

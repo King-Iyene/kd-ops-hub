@@ -578,6 +578,13 @@ describe('the agents work like people in a good office', () => {
       expect(p).toContain('TAKE INITIATIVE');
     }
   });
+  it('tells every agent how to quote a command so an apostrophe never breaks it and no turn is wasted', () => {
+    const p = t('finance_head');
+    expect(p).toContain('NEVER type an apostrophe');
+    expect(p).toContain('Hale\\u0027s');
+    expect(p).toContain('send each command ONCE');
+    expect(JSON.parse('{"body":"Hale\u0027s note"}').body).toBe("Hale's note");
+  });
   it('stays affordable: the whole shared prompt is still short', () => {
     expect(t('finance_head').length).toBeLessThan(22000);
   });
