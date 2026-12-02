@@ -51,8 +51,8 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="crew-hq hq-cc flex w-full flex-col gap-0 border-l bg-background p-0 sm:max-w-xl">
-        <SheetHeader className="space-y-3 border-b p-4 text-left">
+      <SheetContent side="right" className="crew-hq hq-cc flex w-full flex-col gap-0 border-l p-0 sm:max-w-xl">
+        <SheetHeader className="hq-cc-head space-y-3 border-b p-4 text-left">
           <div className="flex items-start justify-between gap-3 pr-8">
             <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>{total + data.updates.length === 0 ? 'Nothing needs you right now.' : total ? `${total} ${total === 1 ? 'thing needs' : 'things need'} you` : `${data.updates.length} to read`}</SheetDescription></div>
             <Btn tone="soft" onClick={() => openHq()}>Open Crew HQ<ArrowUpRight className="h-4 w-4" /></Btn>
@@ -73,7 +73,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
           {item ? (
             <section aria-label="Needs your decision" className="space-y-3">
-              <p className="hq-eyebrow">Needs your decision</p>
+              <p className="hq-eyebrow hq-kind" data-kind="decide">Needs your decision</p>
               <div className="flex items-center gap-2">
                 <Btn tone="soft" aria-label="Previous decision" disabled={total < 2} onClick={() => step(-1)}><ChevronLeft className="h-4 w-4" /></Btn>
                 <div className="min-w-0 flex-1"><p className="hq-num text-xs font-bold" aria-live="polite">Decision {sel.index + 1} of {total}</p>
@@ -91,10 +91,10 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
           {workingNow.length ? (
             <section aria-label="Working now" className="space-y-2">
-              <p className="hq-eyebrow">Working now</p>
+              <p className="hq-eyebrow hq-kind" data-kind="working">Working now</p>
               <ul className="hq-roster">
                 {workingNow.map((a) => (
-                  <li key={a.id}><button type="button" onClick={() => openHq(`?view=agents&agent=${a.id}`)} className="hq-roster-row hq-focus"><Face agent={a} size={28} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.name.split(' ')[0]}</span><span className="block truncate text-xs text-muted-foreground">{a.activity || 'Working'}</span></span></button></li>
+                  <li key={a.id}><button type="button" data-status={a.status} onClick={() => openHq(`?view=agents&agent=${a.id}`)} className="hq-roster-row hq-focus"><Face agent={a} size={28} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.name.split(' ')[0]}</span><span className="block truncate text-xs text-muted-foreground">{a.activity || 'Working'}</span></span></button></li>
                 ))}
               </ul>
             </section>
@@ -102,7 +102,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
           {data.updates.length ? (
             <section className="space-y-2">
-              <div className="flex items-center justify-between"><p className="hq-eyebrow">Updates ({data.updates.length})</p>{data.updates.length > 1 ? <Btn tone="soft" className="min-h-8 px-3 py-1 text-xs" onClick={() => actions.markUpdateRead(data.updates.map((m) => m.id))}>Got it on all</Btn> : null}</div>
+              <div className="flex items-center justify-between"><p className="hq-eyebrow hq-kind" data-kind="updates">Updates ({data.updates.length})</p>{data.updates.length > 1 ? <Btn tone="soft" className="min-h-8 px-3 py-1 text-xs" onClick={() => actions.markUpdateRead(data.updates.map((m) => m.id))}>Got it on all</Btn> : null}</div>
               <ul className="space-y-2">
                 {data.updates.slice(0, showAllUpdates ? 30 : 3).map((m) => <UpdateCard key={m.id} m={m} data={data} actions={actions} paused={paused} focus={m.id === focusId} />)}
               </ul>

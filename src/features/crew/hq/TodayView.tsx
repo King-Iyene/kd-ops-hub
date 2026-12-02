@@ -1,7 +1,6 @@
 // TODAY: the briefing. Hale's latest brief, four live numbers, the team's pulse, and the three decisions that matter most.
 import { useMemo, useState } from 'react';
 import { Check, Keyboard, Send, X } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ago } from '../helpers';
@@ -13,6 +12,7 @@ import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
 import { PickupChip } from './Receipts';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
+import { Composer, AttachmentThumbs } from './Composer';
 import { useDismissed, useShortcutHint } from './store';
 import { UpdateCard } from './UpdateCard';
 import { STATUS_WORD, statusTone } from './tones';
@@ -22,7 +22,7 @@ function greeting(d = new Date()) { const h = d.getHours(); return h < 5 ? 'Work
 
 function StripItem({ tone, value, label, onClick }: { tone: 'risk' | 'warn' | 'signal' | 'ok' | 'neutral'; value: number | string; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="hq-strip-item hq-focus" aria-label={`${value} ${label}`}>
+    <button type="button" onClick={onClick} data-tone={tone === 'neutral' ? undefined : tone} className="hq-strip-item hq-focus" aria-label={`${value} ${label}`}>
       <span className="hq-dot" data-tone={tone === 'neutral' ? undefined : tone} aria-hidden />
       <span className="hq-num font-semibold">{value}</span>
       <span className="text-muted-foreground">{label}</span>
@@ -35,8 +35,10 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
   const briefs = data.messages.filter((m) => m.kind === 'brief' && m.to_owner && m.from_agent);
   const mine = briefs.filter((m) => m.from_agent === cfo?.id);
   const { dismissed, dismiss } = useDismissed();
-  const brief: CrewMessage | undefined = [...(mine.length ? mine : briefs)].filter((m) => !dismissed.has(m.id)).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  const author = brief?.from_agent ? data.byId.get(brief.from_agent) : cfo;
+  // the newest brief is THE brief: once it is marked done, nothing takes its place (an older one must never come back); the next morning's brief does
+  const latest: CrewMessage | undefined = [...(mine.length ? mine : briefs)].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const brief: CrewMessage | undefined = latest && !dismissed.has(latest.id) ? latest : undefined;
+  const author = (brief ?? latest)?.from_agent ? data.byId.get((brief ?? latest)!.from_agent!) : cfo;
   const [text, setText] = useState('');
   const [showOld, setShowOld] = useState(false);
   const [sentAt, setSentAt] = useState<string | null>(null);   // when the owner last wrote from this card: the answer is shown right under it
@@ -51,53 +53,61 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
     ? data.messages.filter((m) => m.created_at > brief.created_at && m.kind !== 'brief' && ((m.from_agent === author.id && m.to_owner) || (!m.from_agent && m.to_agent === author.id))).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-6)
     : []), [data.messages, brief, author]);
   const answered = thread.some((m) => m.from_agent === author?.id);
-  const go = () => { if (author && text.trim()) onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); }); };
+  const first = author?.name.split(' ')[0] ?? 'them';
+  const hasThread = thread.length > 0 || !!(author && sentAt && !answered);
+  const closed = !brief && !!latest;   // marked done: a compact line, not a big empty card
   return (
     <HqCard glow className="hq-pad-xl">
-      <div className="flex flex-wrap items-center gap-3">
-        {author ? <Face agent={author} size={52} paused={paused.has(author.id)} /> : null}
-        <div className="min-w-0 flex-1 basis-40">
-          <Eyebrow>{greeting()}<span className="hidden sm:inline"> · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span></Eyebrow>
-          <h2 className="hq-h2 md:text-xl">{author ? `${author.name.split(' ')[0]}'s daily brief` : 'Daily brief'}</h2>
-          {brief ? <p className="text-xs text-muted-foreground">{author?.title} · written {ago(brief.created_at)}</p> : null}
-        </div>
-        {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}
-      </div>
-      {brief && stale && !showOld ? (
-        <div className="mt-4 max-w-3xl space-y-2">
-          <p className="text-sm text-muted-foreground">No brief yet today. Your last one is {ago(brief.created_at)} old; a fresh one is written each morning, after the morning check of the mail, KDOps and the team.</p>
-          <div className="flex flex-wrap gap-2">
-            {author ? <Btn tone="go" disabled={onSend.sending} onClick={() => onSend.send(author.id, 'Please write today\'s daily brief now: check the mail, KDOps and tracking, confirm with the heads, and give me one brief.', 'brief', () => setSentAt(new Date().toISOString()))}><Send className="h-4 w-4" />Ask {author.name.split(' ')[0]} for today&rsquo;s brief now</Btn> : null}
-            <Btn tone="soft" onClick={() => setShowOld(true)}>Show the old brief</Btn>
+      <div className={cn('grid gap-x-8 gap-y-4', hasThread && 'lg:grid-cols-2')}>
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {author ? <Face agent={author} size={closed ? 40 : 52} paused={paused.has(author.id)} /> : null}
+            <div className="min-w-0 flex-1 basis-40">
+              <Eyebrow>{greeting()}<span className="hidden sm:inline"> · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span></Eyebrow>
+              <h2 className="hq-h2 md:text-xl">{author ? `${first}'s daily brief` : 'Daily brief'}</h2>
+              {brief ? <p className="text-xs text-muted-foreground">{author?.title} · written {ago(brief.created_at)}</p> : null}
+            </div>
+            {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}
+            {brief && answered ? <Btn tone="soft" onClick={() => dismiss(brief.id)}><Check className="h-4 w-4" />Done with this brief</Btn> : null}
           </div>
+          {brief && stale && !showOld ? (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">No brief yet today. Your last one is {ago(brief.created_at)} old; a fresh one is written each morning, after the morning check of the mail, KDOps and the team.</p>
+              <div className="flex flex-wrap gap-2">
+                {author ? <Btn tone="go" disabled={onSend.sending} onClick={() => onSend.send(author.id, 'Please write today\'s daily brief now: check the mail, KDOps and tracking, confirm with the heads, and give me one brief.', 'brief', () => setSentAt(new Date().toISOString()))}><Send className="h-4 w-4" />Ask {first} for today&rsquo;s brief now</Btn> : null}
+                <Btn tone="soft" onClick={() => setShowOld(true)}>Show the old brief</Btn>
+              </div>
+            </div>
+          ) : brief ? <Prose text={brief.body} lines={hasThread ? 8 : 6} className="[&_p]:text-[15px]" /> : (
+            <p className="text-sm text-muted-foreground">{closed ? `You marked this brief done. ${first} writes the next one in the morning, or ask for a fresh one now.` : 'No brief yet. Your Chief of Staff writes one each morning after the stand-up; ask for one now and it will be here when they have it.'}</p>
+          )}
+          {author ? (
+            <Composer ariaLabel={`Message ${first}`} value={text} onChange={setText} sending={onSend.sending} placeholder={brief ? `Reply to ${first}, or ask a follow-up…` : `Ask ${first} for today's brief…`}
+              onSubmit={(files, done) => onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); done(); }, files)} />
+          ) : null}
         </div>
-      ) : brief ? <Prose text={brief.body} lines={5} className="mt-4 max-w-3xl [&_p]:text-[15px]" /> : (
-        <p className="mt-4 max-w-2xl text-sm text-muted-foreground">No brief yet. Your Chief of Staff writes one each morning after the stand-up; ask for one now and it will be here when they have it.</p>
-      )}
-      {author ? (
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <Textarea aria-label={`Message ${author.name.split(' ')[0]}`} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={brief ? `Reply to ${author.name.split(' ')[0]}, or ask a follow-up…` : `Ask ${author.name.split(' ')[0]} for today's brief…`} className="min-h-10 flex-1 resize-none bg-background"
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
-          <Btn tone="go" disabled={!text.trim() || onSend.sending} onClick={go}><Send className="h-4 w-4" />Send</Btn>
-        </div>
-      ) : null}
-      {thread.length > 0 ? (
-        <ul className="mt-4 max-w-3xl space-y-2" aria-label={`Your conversation with ${author?.name.split(' ')[0] ?? 'them'} about this brief`}>
-          {thread.map((m) => (
-            <li key={m.id} className={cn('rounded-xl p-3 text-sm', m.from_agent ? 'bg-muted/60' : 'border border-border')}>
-              <p className="text-xs font-bold">{m.from_agent ? author?.name.split(' ')[0] : 'You'} <span className="font-normal text-muted-foreground">· {ago(m.created_at)}</span></p>
-              <Prose text={m.body} lines={8} className="mt-1 [&_p]:text-[14px]" />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {brief && answered ? <div className="mt-3"><Btn tone="soft" onClick={() => dismiss(brief.id)}><Check className="h-4 w-4" />Done with this brief</Btn></div> : null}
-      {author && sentAt && !answered ? (
-        <div className="mt-3 max-w-3xl space-y-2" role="status">
-          <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Sent. {author.name.split(' ')[0]} is on it <PickupChip agent={author} sentAt={sentAt} paused={paused.has(author.id)} /></p>
-          {answer ? <div className="rounded-xl bg-muted/60 p-3"><p className="text-xs font-bold">{author.name.split(' ')[0]} answered {ago(answer.created_at)}</p><Prose text={answer.body} lines={8} className="mt-1 [&_p]:text-[14px]" /></div> : <p className="text-xs text-muted-foreground">The answer will appear here as soon as {author.name.split(' ')[0]} has written it.</p>}
-        </div>
-      ) : null}
+        {hasThread ? (
+          <div className="min-w-0 space-y-2 lg:border-l lg:border-border lg:pl-8">
+            {thread.length > 0 ? (
+              <ul className="space-y-2" aria-label={`Your conversation with ${first} about this brief`}>
+                {thread.map((m) => (
+                  <li key={m.id} className={cn('rounded-xl p-3 text-sm', m.from_agent ? 'mr-6 bg-muted/60' : 'ml-6 border border-[hsl(var(--hq-signal)/0.35)] bg-[hsl(var(--hq-signal)/0.08)]')}>
+                    <p className="text-xs font-bold">{m.from_agent ? first : 'You'} <span className="font-normal text-muted-foreground">· {ago(m.created_at)}</span></p>
+                    {m.attachments?.length && m.body === '(a picture)' ? null : <Prose text={m.body} lines={8} className="mt-1 [&_p]:text-[14px]" />}
+                    <AttachmentThumbs items={m.attachments} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {author && sentAt && !answered ? (
+              <div className="space-y-2" role="status">
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Sent. {first} is on it <PickupChip agent={author} sentAt={sentAt} paused={paused.has(author.id)} /></p>
+                {answer ? <div className="mr-6 rounded-xl bg-muted/60 p-3"><p className="text-xs font-bold">{first} answered {ago(answer.created_at)}</p><Prose text={answer.body} lines={8} className="mt-1 [&_p]:text-[14px]" /></div> : <p className="text-xs text-muted-foreground">The answer will appear here as soon as {first} has written it.</p>}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </HqCard>
   );
 }
@@ -132,7 +142,7 @@ function Roster({ agents, onOpen }: { agents: CrewAgent[]; onOpen: (a: CrewAgent
         const last = runs.byAgent.get(a.id) ?? a.last_seen_at;
         return (
           <li key={a.id}>
-            <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} className="hq-roster-row hq-focus">
+            <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} data-status={isPaused ? 'paused' : a.status} className="hq-roster-row hq-focus">
               <Face agent={a} size={32} paused={isPaused} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{a.name}<span className="ml-2 text-xs font-normal text-muted-foreground">{a.title}</span></span>
@@ -158,7 +168,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
 
   if (data.loading) return <LoadingRows rows={4} label="Loading today" />;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {data.error ? <ErrorState message={data.error} /> : null}
       <div className="hq-strip" aria-live="polite">
         <StripItem tone={decisions ? 'risk' : 'ok'} value={decisions} label={decisions === 1 ? 'decision waiting' : 'decisions waiting'} onClick={() => onNavigate('decisions')} />
@@ -171,7 +181,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
 
       <Section title="Needs you" hint={top.length ? 'The first three of your stack, most urgent first.' : undefined}
         action={data.items.length > 3 ? <Btn tone="soft" onClick={() => onNavigate('decisions')}>See all {data.items.length}</Btn> : undefined}>
-        {top.length === 0 ? <EmptyState title="All clear" action={<Btn tone="soft" onClick={() => onNavigate('work')}>See what the team is doing</Btn>}>Nothing needs you right now.</EmptyState> : (
+        {top.length === 0 ? <EmptyState compact title="All clear" action={<Btn tone="soft" className="min-h-8 px-3 py-1" onClick={() => onNavigate('work')}>See what the team is doing</Btn>}>Nothing needs you right now.</EmptyState> : (
           <div className="grid gap-4 xl:grid-cols-1">
             {top.map((i) => <DecisionCard key={i.id} item={i} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} compact onOpen={() => onNavigate('decisions', { focus: i.id })} />)}
           </div>

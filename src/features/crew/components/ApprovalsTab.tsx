@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from '../hq/Composer';
 import { useToast } from '@/hooks/use-toast';
 import type { CrewAgent, CrewProposal } from '../crewDb';
 import { useCrewAgents, useCrewProposals, useDecideProposal, useMarkDone } from '../useCrew';

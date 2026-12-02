@@ -107,6 +107,8 @@ export interface CrewMessage {
   meeting_round?: number | null;
   /** Viewer chat: a person the owner let into the Office asking an executive (from_profile), or the executive answering them (to_profile). Never shown in the inbox. */
   viewer_chat?: boolean;
+  /** Pictures the owner attached (saved in the private crew-attachments bucket). */
+  attachments?: { path: string; name: string; type: string; w?: number; h?: number }[];
   from_profile?: string | null;
   to_profile?: string | null;
 }

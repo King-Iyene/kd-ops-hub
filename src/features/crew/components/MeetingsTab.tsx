@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Gavel, Send, Users } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from '../hq/Composer';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { AvatarFace } from '@/features/office/AvatarFace';

@@ -2,7 +2,7 @@
 // compact on Today and in the quick inbox, with the same buttons and words.
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Clock, MessageSquare, Send, X } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from './Composer';
 import { cn } from '@/lib/utils';
 import type { CrewAgent, CrewMessage, CrewOrder, CrewProposal } from '../crewDb';
 import { ago } from '../helpers';

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSupabaseMutation, useSupabaseQuery } from '@/queries/useSupabaseQuery';
 import { challengeState } from './hq/logic';
+import { uploadChatImages } from './chatImages';
 import { cdb, restingStatus, type CliqConnection, type CliqPostLogRow, type CliqReadLogRow, type StandingPermission, type CrewAgent, type CrewAgentPrivate, type CrewIdea, type CrewMeeting, type CrewMeetingMember, type CrewMistake, type CrewSettings, type CrewKnowledge, type CrewMessage, type CrewNote, type CrewOrder, type CrewProposal, type CrewRun, type ProposalStatus, type VisitorThread } from './crewDb';
 
 /** Every hook here only reads on mount. A write happens from a button, never from a render. */
@@ -90,7 +91,11 @@ export function useMarkDone() {
 
 export function useSay() {
   const refresh = useRefresh();
-  return useSupabaseMutation<string, { agentId: string; body: string }>((v) => cdb.rpc('crew_say', { p_agent: v.agentId, p_body: v.body.trim() }) as never, { onSuccess: refresh });
+  return useSupabaseMutation<string, { agentId: string; body: string; files?: File[] }>(async (v) => {
+    // pictures first (shrunk and saved), then the message that names them
+    const attachments = v.files?.length ? await uploadChatImages(v.files) : [];
+    return cdb.rpc('crew_say', { p_agent: v.agentId, p_body: v.body.trim(), ...(attachments.length ? { p_attachments: attachments } : {}) }) as never;
+  }, { onSuccess: refresh });
 }
 
 export function useMarkRead() {

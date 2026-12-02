@@ -269,8 +269,18 @@ function hair(ctx: Ctx, L: Look, dir: number) {
     case 7: { ctx.beginPath(); ctx.ellipse(cx, cy - 1.2, HEAD_RX + 2.6, HEAD_RY + 2.4, 0, 0, Math.PI * 2); ctx.fill(); break; } // afro
     case 4: { for (let i = -2; i <= 2; i++) ell(ctx, cx + i * 2.1, cy - HEAD_RY + 0.6 + Math.abs(i) * 0.5, 2.2, 2.2, h); cap(1); break; } // curly
     case 5: { cap(1); ctx.beginPath(); ctx.ellipse(cx + 1, cy - HEAD_RY - 0.4, HEAD_RX, 2.4, 0, 0, Math.PI * 2); ctx.fill(); break; } // quiff
-    case 6: { cap(1); for (const sx of [-1, 1]) { rrect(ctx, cx + sx * (HEAD_RX - 0.4) - 0.8, cy - 1, 1.6, 11, 0.8); ctx.fill(); } break; } // braids
-    case 10: { cap(1); for (let i = -2; i <= 2; i++) { rrect(ctx, cx + i * 2 - 0.7, cy - 2, 1.4, 8 + (2 - Math.abs(i)), 0.7); ctx.fill(); } break; } // locs
+    case 6: { // braids: two hang at the sides in front, and from behind you see them all down the back
+      cap(1);
+      if (back) { for (let i = -2; i <= 2; i++) { rrect(ctx, cx + i * 1.9 - 0.7, cy - 1, 1.5, 12 + (2 - Math.abs(i)) * 0.8, 0.7); ctx.fill(); } }
+      else for (const sx of [-1, 1]) { rrect(ctx, cx + sx * (HEAD_RX + 0.2) - 0.8, cy - 0.5, 1.7, 11, 0.8); ctx.fill(); }
+      break;
+    }
+    case 10: { // locs: from the front they frame the face at the sides and never cross it; from behind they hang all down the back
+      cap(1);
+      if (back) { for (let i = -3; i <= 3; i++) { rrect(ctx, cx + i * 1.5 - 0.6, cy - 1.5, 1.3, 11 + (3 - Math.abs(i)) * 0.9, 0.65); ctx.fill(); } }
+      else for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) { rrect(ctx, cx + sx * (HEAD_RX + 0.3 + k * 1.3) - 0.65, cy - 1, 1.3, 9.5 - k * 1.2, 0.65); ctx.fill(); }
+      break;
+    }
     default: { cap(1); } // short
   }
   // a sheen on the hair

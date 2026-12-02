@@ -2,6 +2,8 @@
 // soft shadows, gentle animation). Everything is drawn from code, so there are no image files to license or load.
 import { DEFAULT_ZONES, to12h, zoneAbbr, zoneParts } from './clock';
 import { drawExecutive } from './executive';
+import { WING_ACCENT, type WingState } from './wingGlow';
+import { drawRoofGlow, drawRoofRim, rgba } from './wingFx';
 import type { AvatarStyle, Item, MapDef, Zone } from './types';
 import { TOP_ITEMS, isMirrored, itemSize } from './world';
 
@@ -629,6 +631,113 @@ function drawWallsNow(ctx: Ctx, map: MapDef, theme: Theme, t: number, view?: Til
       }
     }
   }
+}
+
+/** Mixes two #rrggbb colours (t = 0 gives a, 1 gives b). */
+function mixHex(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (sh: number) => Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t);
+  return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** How tall the suite's walls stand, in pixels. The roofs sit on top of them. */
+export const WALL_H = 22;
+
+/**
+ * One wall tile of the Executive Suite drawn as a solid block with height: a pale cap on top, and (where the floor lies to the south) a front face with a skirting board, and a
+ * window strip on the outer walls. They are drawn in depth order with the furniture and the people, so someone walking behind a wall is hidden by it, like in a real building.
+ */
+export function drawWallSlab(ctx: Ctx, tx: number, ty: number, southOpen: boolean, outer: boolean, dark: boolean, brick = false) {
+  const px = tx * TILE, py = ty * TILE, H = WALL_H;
+  if (southOpen) {
+    const sh = ctx.createLinearGradient(0, py + TILE, 0, py + TILE + 14);
+    sh.addColorStop(0, 'rgba(8,12,20,0.32)'); sh.addColorStop(1, 'rgba(8,12,20,0)');
+    ctx.fillStyle = sh; ctx.fillRect(px, py + TILE, TILE, 14);
+    ctx.fillStyle = brick ? vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a3a26' : '#9a6540', dark ? '#3e2616' : '#74472a') : vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a6678' : '#d5dbe3', dark ? '#3a4452' : '#b4bdc9');
+    ctx.fillRect(px, py - H + TILE, TILE, H);
+    if (brick) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1;
+      for (let r = 1; r < 4; r++) { const yy = py - H + TILE + r * 5.5; ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(px + TILE, yy); ctx.stroke(); for (let bx = (r % 2) * 8 + 4; bx < TILE; bx += 16) { ctx.beginPath(); ctx.moveTo(px + bx, yy - 5.5); ctx.lineTo(px + bx, yy); ctx.stroke(); } }
+    }
+    ctx.fillStyle = dark ? '#262d38' : '#8e98a6'; ctx.fillRect(px, py + TILE - 4, TILE, 4);            // skirting board
+    if (outer) {
+      ctx.fillStyle = dark ? 'rgba(125,175,225,0.45)' : 'rgba(170,215,250,0.85)'; ctx.fillRect(px + 3, py - H + TILE + 5, TILE - 6, 8);   // a window
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(px + 3, py - H + TILE + 5, TILE - 6, 1);
+    }
+  }
+  ctx.fillStyle = brick ? (dark ? '#8a5e40' : '#c08a62') : (dark ? '#8995a6' : '#eef1f5'); ctx.fillRect(px, py - H, TILE, TILE);                    // the top of the wall
+  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(px, py - H, TILE, 1.5);
+  ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(px, py - H + TILE - 1.5, TILE, 1.5);
+}
+
+/** A room of the Executive Suite. Its roof sits on the walls; the floor plan under it stays hidden until the roof opens. */
+export interface RoofRoom { id: string; x0: number; y0: number; x1: number; y1: number; title: string; tone?: 'slate' | 'terracotta' | 'blue' | 'sage'; shell?: boolean; hole?: { x0: number; y0: number; x1: number; y1: number } }
+const ROOF_TONE = { slate: ['#262d38', '#8d97a6'], terracotta: ['#4b302a', '#b3735c'], blue: ['#24324a', '#7f9bc4'], sage: ['#2b3a33', '#8fae9b'] } as const;
+
+/**
+ * Draws one roof, flush with the top of the walls: a seamed metal surface, a parapet lip, skylights, and a name plate. `alpha` fades it (closed from outside, open when you are
+ * inside the room or zoomed in close). `accent` and `status` put the agents' state on the main roof, so it can be read from outside.
+ */
+export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number, opts: { accent: string | null; status: string | null; main: boolean; /** the roof takes this colour (mixed into its grey) */ tint?: string | null; /** 0..1, how strongly it breathes */ pulse?: number; /** the agents' state: the roof then glows and the light moves over it */ state?: WingState | null }) {
+  if (alpha <= 0.01) return;
+  const dark = theme.dark;
+  const x = r.x0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
+  const ry = r.y0 * TILE - WALL_H;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (r.hole) {
+    ctx.beginPath();
+    ctx.rect(x, ry, w, h);
+    ctx.rect(r.hole.x0 * TILE, r.hole.y0 * TILE - WALL_H, (r.hole.x1 - r.hole.x0 + 1) * TILE, (r.hole.y1 - r.hole.y0 + 1) * TILE);
+    ctx.clip('evenodd');
+  }
+  const baseRoof = ROOF_TONE[r.tone ?? 'slate'][dark ? 0 : 1];
+  const breathe = opts.pulse ? 0.5 + 0.5 * Math.sin(Date.now() / 700) * opts.pulse : 0.5;
+  const live = opts.state && opts.state !== 'offline' && opts.tint ? opts.state : null;
+  // a lit roof is exactly the colour of the state (never mixed with grey), with light and shade moving over it; a plain one is the usual slate
+  ctx.fillStyle = live ? opts.tint! : opts.tint ? mixHex(baseRoof, opts.tint, 0.5 + breathe * 0.28) : baseRoof;
+  ctx.fillRect(x, ry, w, h);
+  if (live) drawRoofGlow(ctx, x, ry, w, h, live, opts.tint!, WING_ACCENT[live], Date.now(), TILE);
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.25)';
+  for (let sx = x + TILE; sx < x + w; sx += TILE) ctx.fillRect(sx, ry, 1.5, h);
+  const lg = ctx.createLinearGradient(0, ry, 0, ry + h);
+  lg.addColorStop(0, 'rgba(255,255,255,0.10)'); lg.addColorStop(0.55, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,0,0,0.20)');
+  ctx.fillStyle = lg; ctx.fillRect(x, ry, w, h);
+  ctx.strokeStyle = dark ? '#3a4452' : '#c4ccd8'; ctx.lineWidth = 4;
+  ctx.strokeRect(x + 2, ry + 2, w - 4, h - 4);
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1;
+  ctx.strokeRect(x + 4.5, ry + 4.5, w - 9, h - 9);
+  if (live) drawRoofRim(ctx, x, ry, w, h, live, opts.tint!, WING_ACCENT[live], Date.now());
+  // skylights
+  const n = opts.main ? 4 : 1;
+  const sw = opts.main ? TILE * 3.4 : Math.min(TILE * 2.4, w * 0.5), shh = opts.main ? h * 0.2 : Math.min(h * 0.3, TILE * 2.4);
+  for (let i = 0; i < n; i++) {
+    const sx = opts.main ? x + w * (0.14 + i * 0.22) : x + (w - sw) / 2, sy = opts.main ? ry + h * 0.16 : ry + h * 0.14;
+    ctx.fillStyle = dark ? '#161b23' : '#6b7685'; ctx.fillRect(sx - 3, sy - 3, sw + 6, shh + 6);
+    ctx.fillStyle = dark ? 'rgba(110,165,225,0.42)' : 'rgba(170,215,250,0.8)'; ctx.fillRect(sx, sy, sw, shh);
+    if (live) { ctx.fillStyle = rgba(WING_ACCENT[live], 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(Date.now() / 700 + i))); ctx.fillRect(sx, sy, sw, shh); }
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.moveTo(sx, sy + shh); ctx.lineTo(sx + sw * 0.45, sy); ctx.lineTo(sx + sw * 0.62, sy); ctx.lineTo(sx + sw * 0.17, sy + shh); ctx.closePath(); ctx.fill();
+  }
+  if (opts.main) {
+    for (const [ax, ay] of [[0.06, 0.7], [0.9, 0.12]] as const) {
+      const ux = x + w * ax, uy = ry + h * ay;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(ux + 3, uy + 4, 54, 34);
+      ctx.fillStyle = dark ? '#3a4452' : '#c4ccd8'; ctx.fillRect(ux, uy, 54, 34);
+      ctx.fillStyle = dark ? '#1c222b' : '#8d97a6';
+      for (const fx of [14, 40]) { ctx.beginPath(); ctx.arc(ux + fx, uy + 17, 10, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  // the name plate, with the agents' state under it on the main roof
+  const bw = opts.main ? 280 : Math.min(w - 20, 150), bh = opts.main ? 34 : 18, bx = x + w / 2 - bw / 2, by = ry + h * (opts.main ? 0.62 : 0.62);
+  ctx.fillStyle = dark ? 'rgba(15,18,24,0.84)' : 'rgba(255,255,255,0.88)';
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill();
+  if (opts.main && opts.accent) { ctx.fillStyle = opts.accent; ctx.fillRect(bx, by + bh - 3, bw, 3); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${opts.main ? 13 : 10}px system-ui, sans-serif`;
+  ctx.fillStyle = dark ? '#e6e8eb' : '#1c2024';
+  ctx.fillText(r.title.toUpperCase(), bx + bw / 2, by + (opts.main ? 12 : bh / 2));
+  if (opts.main && opts.status) { ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = opts.accent ?? (dark ? '#a8b0ba' : '#475569'); ctx.fillText(opts.status, bx + bw / 2, by + 25); }
+  ctx.restore();
 }
 
 function ellipseFill(ctx: Ctx, x: number, y: number, rx: number, ry: number) {
@@ -2305,6 +2414,10 @@ function drawExtra(ctx: Ctx, item: Item, dark: boolean, t: number, col: string |
     case 'kanban': { drawKanban(ctx, x, y, W, H, seed); break; }
     case 'sunflowers': case 'orchid': case 'lavender': case 'tulips': case 'monstera': { drawBloom(ctx, item.t, x, y, W, H, t, seed, col); break; }
     case 'filecabinet': { drawFileCabinet(ctx, x, y, W, H, col); break; }
+    case 'toilet': { drawToilet(ctx, x, y, W, H); break; }
+    case 'sink': { drawSink(ctx, x, y, W, H); break; }
+    case 'fridge': { drawFridge(ctx, x, y, W, H); break; }
+    case 'counter': { drawCounter(ctx, x, y, W, H); break; }
     case 'foosball': { drawFoosball(ctx, x, y, W, H, t, seed); break; }
     case 'tabletennis': { drawTableTennis(ctx, x, y, W, H, t); break; }
     case 'phonebooth': { drawPhoneBooth(ctx, x, y, W, H, t, col); break; }
@@ -3795,6 +3908,34 @@ function drawBloom(ctx: Ctx, kind: string, x: number, y: number, W: number, H: n
       ctx.restore();
     }
   }
+}
+
+/** Restroom and kitchen fixtures: plain, clean shapes in a light, matte palette. */
+function drawToilet(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 3);
+  ctx.fillStyle = '#e5e7eb'; rr(ctx, x + 9, y + 5, W - 18, 9, 3); ctx.fill();            // the cistern
+  ctx.fillStyle = '#f8fafc'; rr(ctx, x + 8, y + 13, W - 16, H - 18, 8); ctx.fill();        // the bowl
+  ctx.fillStyle = '#cbd5e1'; rr(ctx, x + 12, y + 17, W - 24, H - 26, 6); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + W / 2 - 3, y + 6.5, 6, 2);
+}
+function drawSink(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 3);
+  ctx.fillStyle = '#d1d5db'; rr(ctx, x + 4, y + 6, W - 8, H - 12, 5); ctx.fill();          // the counter
+  ctx.fillStyle = '#f8fafc'; rr(ctx, x + 8, y + 10, W - 16, H - 20, 6); ctx.fill();         // the basin
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + W / 2 - 1, y + 7, 2, 7);                      // the tap
+  ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x + W / 2 - 3, y + 6, 6, 2);
+}
+function drawFridge(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 4);
+  ctx.fillStyle = vgrad(ctx, y, y + H, '#f1f5f9', '#cbd5e1'); rr(ctx, x + 6, y - 4, W - 12, H + 2, 4); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + 6, y + 13, W - 12, 1.5);                      // the door line
+  ctx.fillStyle = '#64748b'; ctx.fillRect(x + W - 12, y + 3, 2, 7); ctx.fillRect(x + W - 12, y + 17, 2, 9);
+}
+function drawCounter(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 4);
+  ctx.fillStyle = '#6b7280'; rr(ctx, x + 2, y + 8, W - 4, H - 10, 4); ctx.fill();            // the cabinet
+  ctx.fillStyle = vgrad(ctx, y + 4, y + 14, '#e5e7eb', '#cbd5e1'); rr(ctx, x, y + 3, W, 10, 3); ctx.fill();   // the worktop
+  ctx.fillStyle = '#4b5563'; for (let i = 1; i < 3; i++) ctx.fillRect(x + (W / 3) * i, y + 14, 1, H - 17);
 }
 
 function drawFileCabinet(ctx: Ctx, x: number, y: number, W: number, H: number, col: string | undefined) {

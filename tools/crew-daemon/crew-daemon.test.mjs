@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, dueRoundSlots, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
+import { isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, dueRoundSlots, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -502,5 +502,23 @@ describe('a sign-in folder that an older setup left in another place still count
     expect(accountConfigDir('ndi-account', roots, only('C:/Users/K/crew-accounts/ndi-account'))).toBe('C:/Users/K/crew-accounts/ndi-account');
     expect(accountConfigDir('ndi-account', roots, only('C:/Users/K/AppData/Local/KDOpsAgents/accounts/ndi-account', 'C:/Users/K/crew-accounts/ndi-account'))).toBe('C:/Users/K/AppData/Local/KDOpsAgents/accounts/ndi-account');
     expect(accountConfigDir('ndi-account', roots, only())).toBeNull();
+  });
+});
+
+describe('answering the owner is quick', () => {
+  const chat = { slug: 'cfo', role: 'cfo', source: 'wake', depth: 0, name: 'Hale Stone', reason: 'The owner wrote to you: read your inbox and answer him.' };
+  it('knows an owner message from a round, a sweep or a nudge', () => {
+    expect(isOwnerChat(chat)).toBe(true);
+    expect(isOwnerChat({ ...chat, reason: 'PROACTIVE ROUND. Look over your area.' })).toBe(false);
+    expect(isOwnerChat({ ...chat, reason: 'Unread messages are waiting for you: read your inbox and answer.' })).toBe(false);
+  });
+  it('drops high effort to medium for a chat reply, and keeps it for a brief', () => {
+    expect(tierFor({ ...chat, effort: 'high' }).effort).toBe('medium');
+    expect(tierFor({ slug: 'cfo', role: 'cfo', reason: 'COMPILE THE DAILY BRIEF.', effort: 'high' }).effort).toBe('high');
+    expect(tierFor({ ...chat, effort: 'low' }).effort).toBe('low');
+  });
+  it('tells the executive to be fast only when the owner is waiting', () => {
+    expect(promptFor(chat)).toContain('SPEED: the owner is waiting');
+    expect(promptFor({ ...chat, reason: 'PROACTIVE ROUND.' })).not.toContain('SPEED: the owner is waiting');
   });
 });

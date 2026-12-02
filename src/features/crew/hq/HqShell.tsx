@@ -22,6 +22,7 @@ import { useHqData } from './useHq';
 import { WorkView, type WorkSub } from './WorkView';
 import './hq.css';
 
+const ITEM_HUE: Record<string, string> = { today: '217 84% 52%', decisions: '36 92% 50%', work: '152 58% 40%', agents: '199 88% 46%', meetings: '350 72% 56%', memory: '24 78% 52%', settings: '220 14% 52%' };
 const NAV: Record<HqView, { label: string; short: string; icon: typeof Sun; blurb: string }> = {
   today: { label: 'Today', short: 'Today', icon: Sun, blurb: 'Your briefing: what changed, what waits, who is working' },
   decisions: { label: 'Decisions', short: 'Decide', icon: ListChecks, blurb: 'One decision at a time, most urgent first' },
@@ -95,7 +96,7 @@ export function HqShell() {
   }, [view, data, navigate, openAgent, focus, sub, topic]);
 
   return (
-    <div className="crew-hq hq-root">
+    <div className="crew-hq hq-root" data-view={view}>
       <a href="#hq-content" className="hq-skip" onClick={(e) => { e.preventDefault(); document.getElementById('hq-content')?.focus(); }}>Skip to Crew HQ content</a>
       <p className="sr-only" role="status" aria-live="polite">{data.items.length} decision{data.items.length === 1 ? '' : 's'} waiting for you{live ? `, ${live} meeting${live === 1 ? '' : 's'} live` : ''}</p>
       <div className="flex gap-5">
@@ -111,7 +112,7 @@ export function HqShell() {
               const count = badge(v);
               return (
                 <Fragment key={v}>{v === 'settings' ? <div className="hq-rail-sep" role="separator" /> : null}
-                <button type="button" data-rail aria-current={view === v ? 'page' : undefined} aria-label={`${n.label}${count ? `, ${count}` : ''}`} title={n.label} onClick={() => navigate(v)} className={cn('hq-rail-item hq-focus', !expanded && 'justify-center px-0')}>
+                <button type="button" data-rail style={{ ['--item' as string]: ITEM_HUE[v] }} aria-current={view === v ? 'page' : undefined} aria-label={`${n.label}${count ? `, ${count}` : ''}`} title={n.label} onClick={() => navigate(v)} className={cn('hq-rail-item hq-focus', !expanded && 'justify-center px-0')}>
                   <n.icon className="h-5 w-5 shrink-0" aria-hidden />
                   {expanded ? <span className="min-w-0 flex-1 truncate text-left">{n.label}</span> : null}
                   {count ? <span className={cn('hq-num inline-flex h-5 min-w-5 items-center justify-center rounded-full hq-count px-1.5 text-[11px] font-bold', !expanded && 'absolute right-1.5 top-1.5 h-4 min-w-4 px-1 text-[10px]')} aria-hidden>{count > 99 ? '99+' : count}</span> : null}
