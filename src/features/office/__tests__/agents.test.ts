@@ -226,7 +226,7 @@ describe('how the agents move', () => {
 });
 
 describe('who walks about', () => {
-  it('about three in four of the team are the kind who get up, and an executive who is not restless never leaves the chair while working or idle', () => {
+  it('about three in four of the team are the kind who get up often, and even one who is not restless gets up now and then (nobody is chained to the chair)', () => {
     const ids = Array.from({ length: 300 }, (_, i) => 'person' + i);
     const share = ids.filter(isRestless).length / ids.length;
     expect(share).toBeGreaterThan(0.65);
@@ -236,9 +236,20 @@ describe('who walks about', () => {
     const a = initAgentSim(calm, home);
     let t = 0, moved = false;
     for (let i = 0; i < 30 * 2400; i++) { t += 1 / 30; stepAgent(a, 1 / 30, t, 'idle', { solid: asolid, owner: null, meetingSpot: home, rand: seeded(3) }); if (a.moving) moved = true; }
-    expect(moved).toBe(false);
-    expect(a.seated).toBe(true);
+    expect(moved).toBe(true);
   }, 60_000);
+
+  it('every one of the team, restless or not, uses the toilet sooner or later', () => {
+    const ids = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'calm-a', 'calm-b'];
+    const used = new Set<string>();
+    ids.forEach((id, n) => {
+      const a = initAgentSim(id, deskStand(2));
+      const c = { solid: asolid, owner: null, meetingSpot: deskStand(2), rand: seeded(31 + n * 7) };
+      let t = 0;
+      for (let i = 0; i < 30 * 12000 && !used.has(id); i++) { t += 1 / 30; stepAgent(a, 1 / 30, t, 'idle', c); if (a.act?.kind === 'toilet') used.add(id); }
+    });
+    expect([...used].sort()).toEqual([...ids].sort());
+  }, 120_000);
 
   it('never lets more than three be away at once: with three already up, a fourth stays seated', () => {
     const id = restless('third');

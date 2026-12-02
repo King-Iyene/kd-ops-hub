@@ -2,8 +2,6 @@
 // soft shadows, gentle animation). Everything is drawn from code, so there are no image files to license or load.
 import { DEFAULT_ZONES, to12h, zoneAbbr, zoneParts } from './clock';
 import { drawExecutive } from './executive';
-import { WING_ACCENT, type WingState } from './wingGlow';
-import { drawRoofGlow, drawRoofRim, rgba } from './wingFx';
 import type { AvatarStyle, Item, MapDef, Zone } from './types';
 import { TOP_ITEMS, isMirrored, itemSize } from './world';
 
@@ -681,7 +679,7 @@ const ROOF_TONE = { slate: ['#262d38', '#8d97a6'], terracotta: ['#4b302a', '#b37
  * Draws one roof, flush with the top of the walls: a seamed metal surface, a parapet lip, skylights, and a name plate. `alpha` fades it (closed from outside, open when you are
  * inside the room or zoomed in close). `accent` and `status` put the agents' state on the main roof, so it can be read from outside.
  */
-export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number, opts: { accent: string | null; status: string | null; main: boolean; /** the roof takes this colour (mixed into its grey) */ tint?: string | null; /** 0..1, how strongly it breathes */ pulse?: number; /** the agents' state: the roof then glows and the light moves over it */ state?: WingState | null }) {
+export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number, opts: { accent: string | null; status: string | null; main: boolean; /** the roof takes this colour (mixed into its grey) */ tint?: string | null; /** 0..1, how strongly it breathes */ pulse?: number; }) {
   if (alpha <= 0.01) return;
   const dark = theme.dark;
   const x = r.x0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
@@ -696,11 +694,9 @@ export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number,
   }
   const baseRoof = ROOF_TONE[r.tone ?? 'slate'][dark ? 0 : 1];
   const breathe = opts.pulse ? 0.5 + 0.5 * Math.sin(Date.now() / 700) * opts.pulse : 0.5;
-  const live = opts.state && opts.state !== 'offline' && opts.tint ? opts.state : null;
   // a lit roof is exactly the colour of the state (never mixed with grey), with light and shade moving over it; a plain one is the usual slate
-  ctx.fillStyle = live ? opts.tint! : opts.tint ? mixHex(baseRoof, opts.tint, 0.5 + breathe * 0.28) : baseRoof;
+  ctx.fillStyle = opts.tint ? mixHex(baseRoof, opts.tint, 0.5 + breathe * 0.28) : baseRoof;
   ctx.fillRect(x, ry, w, h);
-  if (live) drawRoofGlow(ctx, x, ry, w, h, live, opts.tint!, WING_ACCENT[live], Date.now(), TILE);
   ctx.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.25)';
   for (let sx = x + TILE; sx < x + w; sx += TILE) ctx.fillRect(sx, ry, 1.5, h);
   const lg = ctx.createLinearGradient(0, ry, 0, ry + h);
@@ -710,7 +706,6 @@ export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number,
   ctx.strokeRect(x + 2, ry + 2, w - 4, h - 4);
   ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1;
   ctx.strokeRect(x + 4.5, ry + 4.5, w - 9, h - 9);
-  if (live) drawRoofRim(ctx, x, ry, w, h, live, opts.tint!, WING_ACCENT[live], Date.now());
   // skylights
   const n = opts.main ? 4 : 1;
   const sw = opts.main ? TILE * 3.4 : Math.min(TILE * 2.4, w * 0.5), shh = opts.main ? h * 0.2 : Math.min(h * 0.3, TILE * 2.4);
@@ -718,7 +713,6 @@ export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number,
     const sx = opts.main ? x + w * (0.14 + i * 0.22) : x + (w - sw) / 2, sy = opts.main ? ry + h * 0.16 : ry + h * 0.14;
     ctx.fillStyle = dark ? '#161b23' : '#6b7685'; ctx.fillRect(sx - 3, sy - 3, sw + 6, shh + 6);
     ctx.fillStyle = dark ? 'rgba(110,165,225,0.42)' : 'rgba(170,215,250,0.8)'; ctx.fillRect(sx, sy, sw, shh);
-    if (live) { ctx.fillStyle = rgba(WING_ACCENT[live], 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(Date.now() / 700 + i))); ctx.fillRect(sx, sy, sw, shh); }
     ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.moveTo(sx, sy + shh); ctx.lineTo(sx + sw * 0.45, sy); ctx.lineTo(sx + sw * 0.62, sy); ctx.lineTo(sx + sw * 0.17, sy + shh); ctx.closePath(); ctx.fill();
   }
   if (opts.main) {

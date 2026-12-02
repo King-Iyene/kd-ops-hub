@@ -163,6 +163,8 @@ export const SIT_SECONDS = { min: 120, spread: 180 };
 export const IDLE_CHECK_SECONDS = { min: 40, spread: 80 };
 /** How many may be away from their desks at once for a stroll or a break. A purposeful trip (to the owner or a colleague) ignores the limit. */
 export const MAX_AWAY = 3;
+/** The chance, at each check, that someone who prefers the chair gets up anyway. Nobody stays at their desk all day: everyone has a coffee, uses the toilet, rests on the sofa. */
+export const HOMEBODY_GETS_UP = 0.3;
 
 /** Where agents stand round a target (the owner or a colleague): a ring about 2 tiles out, at least 1.5 tiles between any two, at most 3 near the owner, the rest wait about 4 tiles out. */
 export const SLOT_RING = 2;
@@ -387,8 +389,8 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
       publishDest(a, ctx);
       a.trip = { key: intent!.visit!.key, to: pal.id };
       if (t) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 15 + ctx.rand() * 20; } else a.thinkAt = now + 10;
-    } else if (!isRestless(a.id) || (ctx.away ?? 0) >= MAX_AWAY) {
-      // most of the time they stay in the chair; and no more than MAX_AWAY are away from their desks at once
+    } else if (!(isRestless(a.id) || ctx.rand() < HOMEBODY_GETS_UP) || (ctx.away ?? 0) >= MAX_AWAY) {
+      // most of the time they stay in the chair (the calm ones get up less often, but everybody does: coffee, the toilet, the sofa); and no more than MAX_AWAY are away from their desks at once
       a.thinkAt = now + IDLE_CHECK_SECONDS.min + ctx.rand() * IDLE_CHECK_SECONDS.spread;
     } else if (ctx.rand() < 0.55) {
       // something to do in the rooms: coffee in the kitchen, the toilet, a sit on the sofa. It walks there, sits or stands as the spot asks, stays a while, then goes back to its chair
