@@ -6743,9 +6743,11 @@ export type Database = {
           action_wakes_checked: boolean
           brief: string
           called_by: string | null
+          called_by_agent: string | null
           chair_agent: string
           closed_at: string | null
           created_at: string
+          decision_needed: string | null
           id: string
           max_rounds: number
           minutes: Json | null
@@ -6760,9 +6762,11 @@ export type Database = {
           action_wakes_checked?: boolean
           brief?: string
           called_by?: string | null
+          called_by_agent?: string | null
           chair_agent: string
           closed_at?: string | null
           created_at?: string
+          decision_needed?: string | null
           id?: string
           max_rounds?: number
           minutes?: Json | null
@@ -6776,9 +6780,11 @@ export type Database = {
           action_wakes_checked?: boolean
           brief?: string
           called_by?: string | null
+          called_by_agent?: string | null
           chair_agent?: string
           closed_at?: string | null
           created_at?: string
+          decision_needed?: string | null
           id?: string
           max_rounds?: number
           minutes?: Json | null
@@ -6789,6 +6795,13 @@ export type Database = {
           topic?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "crew_meetings_called_by_agent_fkey"
+            columns: ["called_by_agent"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "crew_meetings_called_by_fkey"
             columns: ["called_by"]
@@ -30914,6 +30927,17 @@ export type Database = {
           p_topic: string
         }
         Returns: string
+      }
+      crew_meeting_call_by_agent: {
+        Args: {
+          p_agent: string
+          p_decision: string
+          p_members: string[]
+          p_opening: string
+          p_rounds?: number
+          p_topic: string
+        }
+        Returns: Json
       }
       crew_meeting_clean_list: {
         Args: { p_list: Json; p_what: string }
