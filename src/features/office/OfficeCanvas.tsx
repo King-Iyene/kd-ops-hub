@@ -1453,10 +1453,13 @@ export function OfficeCanvas(props: Props) {
       if (roofCache.current.map !== p.map) roofCache.current = { map: p.map, roofs: buildRoofs(p.map) };
       const closedRoofs: Roof[] = [];
       {
-        const zoomFade = Math.max(0, Math.min(1, (1.5 - scale) / 0.5));
+        // zoom out and the roof closes over the building (even when you are inside it); zoom in close and it is cut away (even from outside)
+        const closeByZoom = Math.max(0, Math.min(1, (0.95 - scale) / 0.2));
+        const openByZoom = Math.max(0, Math.min(1, (scale - 1.5) / 0.35));
         for (const room of roofCache.current.roofs) {
           const cur = roofAlphas.current.get(room.id) ?? 1;
-          const next = cur + ((insideRoof(room, me.x, me.y) ? 0 : zoomFade) - cur) * Math.min(1, dt * 7);
+          const goal = insideRoof(room, me.x, me.y) ? closeByZoom : 1 - openByZoom;
+          const next = cur + (goal - cur) * Math.min(1, dt * 7);
           roofAlphas.current.set(room.id, next);
           if (next > 0.5) closedRoofs.push(room);
           if (room.x1 + 1 < view.x0 || room.x0 > view.x1 || room.y1 + 1 < view.y0 || room.y0 > view.y1 + 2) continue;
