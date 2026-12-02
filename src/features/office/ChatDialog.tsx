@@ -247,7 +247,7 @@ export function ChatDialog({ open, onClose, meId, spaceName, people, conv, onCon
   let lastDay = '';
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => { if (document.querySelector('[data-image-viewer]')) e.preventDefault(); }} className="ko flex h-[min(82vh,44rem)] w-[calc(100vw-1.5rem)] md:max-w-4xl gap-0 overflow-hidden rounded-3xl p-0">
+      <DialogContent onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => { if (document.querySelector('[data-image-viewer]')) e.preventDefault(); }} className="ko flex h-[min(92vh,60rem)] w-[calc(100vw-1.5rem)] md:max-w-6xl gap-0 overflow-hidden rounded-3xl p-0">
         <DialogTitle className="sr-only">Chat</DialogTitle>
         <DialogDescription className="sr-only">Message everyone in the space, or one person.</DialogDescription>
 

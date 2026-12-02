@@ -356,7 +356,8 @@ function OfficeRoom() {
   const [agentChat, setAgentChat] = useState<string | null>(null);
   // click an executive: their profile (everyone sees who they are and their role; only the owner sees their brief and can message them)
   const [agentProfile, setAgentProfile] = useState<string | null>(null);
-  const onAgentClick = (id: string) => setAgentProfile(id);
+  // the owner clicks an executive and lands in the chat with them (their profile is one tap away inside it); anyone else sees the profile card
+  const onAgentClick = (id: string) => { if (isCrewOwner) setAgentChat(id); else setAgentProfile(id); };
   const [renaming, setRenaming] = useState<SpaceRow | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const removeSpace = async (sp: SpaceRow) => {
@@ -2084,7 +2085,7 @@ function OfficeRoom() {
       })()}
       <VisitorsDialog open={visitorsOpen} onClose={() => setVisitorsOpen(false)} meName={me.name} meId={me.id} isAdmin={isAdmin} invites={guests.invites} known={guests.known} create={guests.create} decide={guests.decide} forget={guests.forget} />
       <ChatDialog
-        agents={chatAgents} agentId={isCrewOwner ? agentChat : null} onAgentId={setAgentChat} renderAgent={(id, back) => <AgentChatPanel agentId={id} embedded onBack={back} />}
+        agents={chatAgents} agentId={isCrewOwner ? agentChat : null} onAgentId={setAgentChat} renderAgent={(id, back) => <AgentChatPanel agentId={id} embedded onBack={back} onProfile={() => setAgentProfile(id)} />}
         open={chatOpen} onClose={() => { setChatOpen(false); setAgentChat(null); }} meId={me.id} spaceName={spaces?.find((x) => x.id === roomSpaceId)?.name ?? space.name}
         people={chatPeople} conv={conv} onConv={setConv} msgs={chat.msgs} unread={chat.unread} isAdmin={isAdmin} loading={chat.loading} onRead={chat.markRead} onSend={sendChat} onDelete={chat.remove} onReact={(id, e) => void chat.react(id, e)} reactions={chat.reactions} lastRead={chat.lastRead}
       />

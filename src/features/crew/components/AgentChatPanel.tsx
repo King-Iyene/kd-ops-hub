@@ -14,7 +14,7 @@ import { usePausedIds } from '../hq/pause';
  * A chat with one AI executive, opened from the office by clicking their character. Only the owner can open it (the page checks, and the database
  * refuses anyone else). You write; they answer the next time they run, so a reply is not instant: they are woken on their schedule.
  */
-export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: { agentId: string; onClose?: () => void; /** inside the Office chat window (fills the conversation area) instead of a floating box */ embedded?: boolean; onBack?: () => void }) {
+export function AgentChatPanel({ agentId, onClose, embedded = false, onBack, onProfile }: { agentId: string; /** opens the agent's profile card (inside the Office chat window) */ onProfile?: () => void; onClose?: () => void; /** inside the Office chat window (fills the conversation area) instead of a floating box */ embedded?: boolean; onBack?: () => void }) {
   const { toast } = useToast();
   const agents = useCrewAgents();
   const messages = useCrewMessages();
@@ -67,6 +67,7 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack }: {
           <div className="truncate text-xs text-muted-foreground">{agent.title}</div>
           <StatusLine agent={agent} paused={paused} />
         </div>
+        {onProfile ? <button type="button" onClick={onProfile} className="rounded-lg px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">Profile</button> : null}
         {embedded || !onClose ? null : <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>}
       </div>
       <ChatThread agent={agent} key={agentId} firstName={agent.name.split(' ')[0]} thread={thread} pickup={p} sending={say.isPending} placeholder={listening ? 'Listening…' : `Message ${agent.name.split(' ')[0]}…`}
