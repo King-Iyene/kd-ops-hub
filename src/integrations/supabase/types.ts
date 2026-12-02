@@ -4486,6 +4486,7 @@ export type Database = {
           start_date: string
           status: string
           total_amount_ngn: number
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -4506,6 +4507,7 @@ export type Database = {
           start_date: string
           status?: string
           total_amount_ngn?: number
+          updated_at?: string
         }
         Update: {
           approved_by?: string | null
@@ -4525,6 +4527,7 @@ export type Database = {
           start_date?: string
           status?: string
           total_amount_ngn?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -32015,6 +32018,7 @@ export type Database = {
           start_date: string
           status: string
           total_amount_ngn: number
+          updated_at: string
         }
         SetofOptions: {
           from: "*"
