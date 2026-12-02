@@ -239,9 +239,10 @@ function MeetingView({ meeting, agents }: { meeting: CrewMeeting; agents: CrewAg
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-2"><StatusBadge status={meeting.status} /><span className="text-xs text-muted-foreground">{meeting.status === 'open' ? `Round ${meeting.round} of ${meeting.max_rounds}` : null} chaired by {firstName(chair)}, called {ago(meeting.created_at)}</span></div>
+        <div className="flex flex-wrap items-center gap-2"><StatusBadge status={meeting.status} /><span className="text-xs text-muted-foreground">{meeting.status === 'open' ? `Round ${meeting.round} of ${meeting.max_rounds}` : null} chaired by {firstName(chair)}, called {meeting.called_by_agent ? `by ${firstName(byId.get(meeting.called_by_agent))} ` : ''}{ago(meeting.created_at)}</span></div>
         <h2 className="mt-2 text-lg font-bold text-foreground">{meeting.topic}</h2>
-        {meeting.brief ? <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/80"><span className="font-semibold text-foreground">Your context: </span>{meeting.brief}</p> : null}
+        {meeting.decision_needed ? <p className="mt-1 text-sm text-foreground"><span className="font-semibold">Decision to reach: </span>{meeting.decision_needed}</p> : null}
+        {meeting.brief ? <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/80"><span className="font-semibold text-foreground">{meeting.called_by_agent ? `${firstName(byId.get(meeting.called_by_agent))}'s opening: ` : 'Your context: '}</span>{meeting.brief}</p> : null}
         <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Members">
           {mem.map((m) => <span key={m.agent_id} className="inline-flex items-center gap-1.5 rounded-full bg-muted py-0.5 pl-0.5 pr-2.5 text-xs text-foreground"><Face agent={byId.get(m.agent_id)} size={20} />{firstName(byId.get(m.agent_id))}</span>)}
         </div>

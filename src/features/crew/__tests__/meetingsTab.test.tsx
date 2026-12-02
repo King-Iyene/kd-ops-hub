@@ -59,4 +59,11 @@ describe('MeetingsTab', () => {
     expect(minutes.textContent).toContain('Cancel the third subscription');
     expect(screen.queryByLabelText('Speak in the meeting')).toBeNull();
   });
+
+  it('shows who called a meeting a colleague started, and the decision it has to reach', () => {
+    mocks.meetings = [{ ...open, called_by_agent: 'a2', decision_needed: 'Do we delay the vendor run?', brief: '' }]; mocks.lines = []; mocks.members = [];
+    render(<MeetingsTab />);
+    expect(screen.getByRole('heading', { name: 'Cash runway' }).parentElement?.textContent).toContain('called by Roland');
+    expect(screen.getByText('Decision to reach:').parentElement?.textContent).toContain('Do we delay the vendor run?');
+  });
 });
