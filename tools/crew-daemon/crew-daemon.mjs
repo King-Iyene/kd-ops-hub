@@ -10,7 +10,8 @@
 // Needs:    Node 20 or newer, and the `claude` command signed in (Claude Code).
 
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
-import { hostname } from 'node:os';
+import { hostname, homedir } from 'node:os';
+import { connect, createServer } from 'node:net';
 import { createHash } from 'node:crypto';
 import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -133,12 +134,17 @@ const EFFORT_ENGINEER = cfg.EFFORT_ENGINEER || 'high';
 // Claude accounts (chosen in Crew HQ): each account has its own sign-in folder under ACCOUNTS_DIR (one folder per account key), so the owner's own Claude Code login is never touched.
 // A task carries the account key; with a key and a signed-in folder the session runs on that account, otherwise on the PC's normal login (as before).
 const ACCOUNTS_DIR = cfg.ACCOUNTS_DIR || join(dirname(ENGINEER_WORK_ROOT), 'crew-accounts');
+// Older installs kept the sign-in folders in C:/Users/<you>/crew-accounts. A setup that moved ACCOUNTS_DIR must not make a signed-in account look signed out, so those folders are looked in too (the first one that exists wins).
+const ACCOUNT_ROOTS = [...new Set([ACCOUNTS_DIR, join(dirname(ENGINEER_WORK_ROOT), 'crew-accounts'), join(homedir(), 'crew-accounts')].map((d) => d.replace(/\\/g, '/')))];
 const ACCOUNT_KEY = /^[a-z][a-z0-9-]{1,24}$/;
-/** The folder to run Claude Code with for an account key, or null (no key, a bad key, or no such folder on this PC). The database only hands out the key of an account that is signed in. */
-export function accountConfigDir(account, root = ACCOUNTS_DIR, exists = existsSync) {
+/** The folder to run Claude Code with for an account key, or null (no key, a bad key, or no such folder on this PC). The database only hands out the key of an account that is signed in. `root` is one folder or a list to look in, in order. */
+export function accountConfigDir(account, root = ACCOUNT_ROOTS, exists = existsSync) {
   if (typeof account !== 'string' || !ACCOUNT_KEY.test(account)) return null;
-  const dir = join(root, account).replace(/\\/g, '/');
-  return exists(dir) ? dir : null;
+  for (const r of [].concat(root)) {
+    const dir = join(r, account).replace(/\\/g, '/');
+    if (exists(dir)) return dir;
+  }
+  return null;
 }
 const accountEnv = (task) => {
   if (!task || !task.account) return {};
@@ -154,9 +160,35 @@ let signedProfiles = [];          // the account keys the PC reports as signed i
 let activeProfile = null;         // the account the owner chose in Crew HQ (null = the PC's normal login)
 export const waitingOnActive = (active = activeProfile, map = limitedUntil, now = Date.now()) => isLimited(active, map, now);
 export const limitKey = (a) => (typeof a === 'string' ? a : '');
-/** When a limited account may be tried again: the reset time Claude gave (never more than 5h10m away), otherwise 20 minutes from now. */
-export function limitEnd(resetsAt, now = Date.now()) { const t = resetsAt ? Date.parse(resetsAt) : NaN; return Number.isFinite(t) && t > now ? Math.min(t, now + 5 * 3600_000 + 600_000) : now + 20 * 60_000; }
+/** When a limited account may be tried again: the reset time Claude gave (never more than 5h10m away), otherwise 10 minutes from now. */
+export function limitEnd(resetsAt, now = Date.now()) { const t = resetsAt ? Date.parse(resetsAt) : NaN; return Number.isFinite(t) && t > now ? Math.min(t, now + 5 * 3600_000 + 600_000) : now + 10 * 60_000; }
 export const isLimited = (account, map = limitedUntil, now = Date.now()) => { const u = map.get(limitKey(account)); return !!u && u > now; };
+/** Claude says "resets 2am (America/New_York)" with no date: the next time it is that clock time in that zone, as an ISO string (null when the text has no such phrase). */
+export function parseResetText(text, now = Date.now()) {
+  const m = /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\(([A-Za-z][A-Za-z0-9_+\-/]*)\)/i.exec(String(text ?? ''));
+  if (!m) return null;
+  const hour = (Number(m[1]) % 12) + (m[3].toLowerCase() === 'pm' ? 12 : 0), minute = Number(m[2] ?? 0), zone = m[4];
+  if (Number(m[1]) < 1 || Number(m[1]) > 12 || minute > 59) return null;
+  let fmt;
+  try { fmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch { return null; }
+  const wall = (ts) => { const p = Object.fromEntries(fmt.formatToParts(new Date(ts)).map((x) => [x.type, Number(x.value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second); };
+  const offsetAt = (ts) => wall(ts) - Math.floor(ts / 1000) * 1000;   // how far the zone's clock is ahead of UTC at that moment
+  const today = new Date(wall(now));
+  for (let add = 0; add <= 2; add++) {
+    const asUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + add, hour, minute);
+    let t = asUtc - offsetAt(asUtc);
+    t = asUtc - offsetAt(t);   // once more: the offset can differ across a clock change
+    if (t > now) return new Date(t).toISOString();
+  }
+  return null;
+}
+// An account that ran out of usage is left alone until it resets. That is remembered in a file, so a restart (an update, a crash, the PC waking) does not forget it and spend a task finding out again.
+const LIMITS_FILE = join(HERE, 'limits-state.json');
+export const limitsToSave = (map, now = Date.now()) => Object.fromEntries([...map].filter(([, until]) => until > now));
+const saveLimits = () => { try { writeFileSync(LIMITS_FILE, JSON.stringify(limitsToSave(limitedUntil))); } catch { /* it is only a memory aid */ } };
+function loadLimits(now = Date.now()) {
+  try { for (const [k, until] of Object.entries(JSON.parse(readFileSync(LIMITS_FILE, 'utf8')))) if (typeof until === 'number' && until > now) limitedUntil.set(k, until); } catch { /* none saved */ }
+}
 /** The account a task runs on: the one it asked for, unless that one is out of usage; then the first other account that is not (null = the PC's normal login). */
 /** The owner switches accounts by hand: when the chosen account is out of usage the agents WAIT and Crew HQ shows a banner. Automatic switching is off unless AUTO_SWITCH_ACCOUNT=1 in the settings file. */
 export const AUTO_SWITCH = String(cfg.AUTO_SWITCH_ACCOUNT ?? '0') === '1';
@@ -178,7 +210,8 @@ const log = (...a) => {
 };
 
 async function gateway(key, body) {
-  const res = await fetch(GATEWAY, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  // a timeout, so a connection that went dead (the PC woke from sleep, Wi-Fi changed) fails and is tried again instead of hanging for ever
+  const res = await fetch(GATEWAY, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45_000) });
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* not json */ }
@@ -416,10 +449,12 @@ function runTaskInner(task) {
       mark(task.slug, 'idle');
       const run = parseRun(stdout);
       log(`done ${task.slug} code=${code} ${tailOf(run, out, 160)}`);
-      noteSession(task.slug, code, run, out);
+      noteSession(task.slug, code, run, out, task.account);
       const f = classifyFailure(code, run, out);
       if (f && f.kind === 'limit') {
         limitedUntil.set(limitKey(task.account), limitEnd(f.resetsAt));
+        saveLimits();
+        noteLimitChange();
         const alt = pickAccount(task.account, signedProfiles);
         if (!task._retried && AUTO_SWITCH && (alt || null) !== (task.account || null)) {
           pushEvent('info', `${accountLabel(task.account || null)} hit its Claude limit: ${task.slug}'s task was run again on ${accountLabel(alt)}`);
@@ -427,7 +462,7 @@ function runTaskInner(task) {
           return;
         }
         pushEvent('warn', `${accountLabel(task.account || null)} is out of Claude usage: ${task.slug}'s task waits. Switch account in Crew HQ, or it resumes when the limit resets`);
-      } else if (!f) limitedUntil.delete(limitKey(task.account));
+      } else if (!f && limitedUntil.delete(limitKey(task.account))) saveLimits();
       if (run) void reportUsage(key, task.slug, run, model, task.role === 'sweep' ? 'sweep' : /meeting/i.test(String(task.source)) ? 'meeting' : 'routine');
       resolve();
     });
@@ -439,17 +474,30 @@ function runTaskInner(task) {
 export function parseAuthStatus(stdout) {
   try { const j = JSON.parse(String(stdout)); return { signedIn: j && j.loggedIn === true, email: typeof j?.email === 'string' ? j.email : (typeof j?.account?.email === 'string' ? j.account.email : '') }; } catch { return { signedIn: false, email: '' }; }
 }
-const authStatus = (profile) => new Promise((resolve) => {
-  const dir = join(ACCOUNTS_DIR, profile);
-  if (!existsSync(dir)) { resolve({ signedIn: false, email: '' }); return; }
-  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (err, stdout) => resolve(err && !stdout ? { signedIn: false, email: '' } : parseAuthStatus(stdout)));
+/** Claude Code answered with a real yes or no (JSON), as opposed to timing out or failing (a busy PC, no network for a moment), which says nothing about being signed in. */
+export const isAuthAnswer = (stdout) => { try { return typeof JSON.parse(String(stdout)) === 'object'; } catch { return false; } };
+/** What to report for an account: the answer, or, when Claude Code gave no answer this time, what was reported last time (so a blip never turns "signed in" into "not signed in"). */
+export function settleAuth(profile, status, previous) {
+  if (status.unknown && previous) return previous;
+  return { profile, signed_in: status.signedIn, email: status.email };
+}
+const authStatusOnce = (profile) => new Promise((resolve) => {
+  const dir = accountConfigDir(profile);
+  if (!dir) { resolve({ signedIn: false, email: '' }); return; }   // no sign-in folder at all: that IS an answer
+  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (_err, stdout) => resolve(isAuthAnswer(stdout) ? parseAuthStatus(stdout) : { signedIn: false, email: '', unknown: true }));
 });
+const authStatus = async (profile) => {
+  const first = await authStatusOnce(profile);
+  if (!first.unknown) return first;
+  await new Promise((r) => setTimeout(r, 3000));
+  return authStatusOnce(profile);
+};
 const logins = new Map();   // profile -> started at (a login page is open on this PC)
 function startLogin(profile, email) {
   const started = logins.get(profile);
   if (started && Date.now() - started < 6 * 60_000) return;
   if (!ACCOUNT_KEY.test(profile)) return;
-  const dir = join(ACCOUNTS_DIR, profile);
+  const dir = accountConfigDir(profile) ?? join(ACCOUNTS_DIR, profile);   // sign in again where the account already is, so there is never a second copy of it
   try { mkdirSync(dir, { recursive: true }); } catch { /* the spawn below reports it */ }
   logins.set(profile, Date.now());
   log(`opening Claude's login for the "${profile}" account on this PC${email ? ' (' + email + ')' : ''}`);
@@ -459,6 +507,7 @@ function startLogin(profile, email) {
   child.on('error', (e) => { clearTimeout(timer); logins.delete(profile); log(`could not open the login: ${e.message}`); });
 }
 let lastReports = [];
+let accountsKnown = false;   // true once Crew HQ has said which account is in use (until then, a task could be started on an account that is out of usage)
 async function syncAccounts() {
   const key = keyFor('cfo');
   if (!key) return;
@@ -469,10 +518,11 @@ async function syncAccounts() {
     const reports = [];
     for (const a of Array.isArray(res.accounts) ? res.accounts : []) {
       const s = await authStatus(String(a.profile));
-      reports.push({ profile: String(a.profile), signed_in: s.signedIn, email: s.email });
+      reports.push(settleAuth(String(a.profile), s, lastReports.find((r) => r.profile === String(a.profile))));
     }
     lastReports = reports;
     activeProfile = typeof res.active === 'string' && res.active ? res.active : null;
+    accountsKnown = true;
     signedProfiles = reports.filter((r) => r.signed_in).map((r) => r.profile);
   } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) { const m = `could not sync the Claude accounts: ${e.message}`.slice(0, 200); log(m); pushEvent('sync', m); } }
 }
@@ -548,6 +598,7 @@ export function classifyFailure(code, run, out = '') {
   const resets = /limit reached\|(\d{9,13})/i.exec(text);
   let resetsAt = null;
   if (resets) { const n = Number(resets[1]); resetsAt = new Date(n < 1e12 ? n * 1000 : n).toISOString(); }
+  else resetsAt = parseResetText(text);
   if (/usage limit|limit reached|hit your (usage |session |weekly |daily )?limit|5-hour limit|weekly limit|session limit|rate.?limit|credit balance is too low|exceeded your/i.test(text)) return { kind: 'limit', text: scrub(text), resetsAt };
   if (/not logged in|please run \/login|invalid (api key|credentials)|authentication|oauth|token (has )?expired|login (has )?expired/i.test(text)) return { kind: 'login', text: scrub(text), resetsAt: null };
   if (/ENOSPC|no space left|disk (is )?full/i.test(text)) return { kind: 'disk', text: scrub(text), resetsAt: null };
@@ -567,7 +618,23 @@ export function deniedWork(run) {
 }
 const EVENT_KINDS = new Set(['limit', 'login', 'busy', 'failed', 'key', 'update', 'sync', 'info', 'network', 'timeout', 'connector', 'missing', 'disk']);
 const events = [];   // newest first, at most 20
-let limitState = null;   // { at, resets_at, text } while the Claude limit is the latest thing that happened
+const limitInfo = new Map();   // account key -> { at, resets_at, text } of that account's latest limit message
+/** What Crew HQ is told about the Claude limit: only while the agents are really waiting on it (the account in use is limited), never an old message once it reset, another account is in use, or the PC restarted. */
+export function limitToReport(waiting, info, map, active, now = Date.now()) {
+  if (!waiting) return null;
+  const k = limitKey(active), until = map.get(k);
+  return info.get(k) ?? { at: new Date(now).toISOString(), resets_at: until && until > now ? new Date(until).toISOString() : null, text: 'The Claude usage limit was reached (remembered across a restart).' };
+}
+const waitingOnLimit = () => (AUTO_SWITCH ? allLimited(signedProfiles) : waitingOnActive());
+let lastWaiting = false;
+/** When the agents start or stop waiting on a limit, tell Crew HQ now (not at the next 5-minute report), so a banner never outlives the limit. */
+function noteLimitChange() {
+  const now = waitingOnLimit();
+  if (now === lastWaiting) return;
+  lastWaiting = now;
+  if (!now) log('the Claude limit is over (or another account is in use): the agents pick up the waiting work again');
+  void healthCheck();
+}
 export function pushEvent(kind, text, list = events) {
   const k = EVENT_KINDS.has(kind) ? kind : 'info';
   const at = new Date().toISOString();
@@ -576,13 +643,13 @@ export function pushEvent(kind, text, list = events) {
   list.unshift({ at, kind: k, text: t });
   if (list.length > 20) list.length = 20;
 }
-function noteSession(slug, code, run, out) {
+function noteSession(slug, code, run, out, account = null) {
   const denied = deniedWork(run);
   if (denied) pushEvent('failed', `${slug}: ${denied}`);
   const f = classifyFailure(code, run, out);
-  if (!f) { if (limitState && (code === 0 || code == null) && !(run && run.is_error)) limitState = null; return; }
+  if (!f) { if ((code === 0 || code == null) && !(run && run.is_error)) limitInfo.delete(limitKey(account)); return; }
   pushEvent(f.kind, `${slug}: ${f.text}`);
-  if (f.kind === 'limit') limitState = { at: new Date().toISOString(), resets_at: f.resetsAt, text: f.text };
+  if (f.kind === 'limit') limitInfo.set(limitKey(account), { at: new Date().toISOString(), resets_at: f.resetsAt, text: f.text });
 }
 
 // ── Daemon health: every 5 minutes report the version, the PC's name, and whether each agent's key works, so Crew HQ shows a problem (a rejected key, a PC that is off)
@@ -609,7 +676,7 @@ async function healthCheck() {
     let commit = '';
     try { commit = gitOut(['rev-parse', '--short', 'HEAD'], 15000); } catch { /* not a git checkout */ }
     for (const [slug, state] of Object.entries(keys)) if (state === 'rejected') pushEvent('key', `${slug}: the key is rejected (401). Download new keys in Settings.`);
-    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys, events, limit: limitState });
+    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys, events, limit: limitToReport(waitingOnLimit(), limitInfo, limitedUntil, activeProfile) });
     const bad = Object.entries(keys).filter(([, v]) => v !== 'ok').map(([k, v]) => `${k}: ${v}`);
     if (bad.length) log(`health: ${bad.join(', ')} (see Crew HQ > Settings)`);
   } catch (e) { log(`could not report the health: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
@@ -619,8 +686,10 @@ let pausedForLimit = false;
 async function tick() {
   const cfoKey = keyFor('cfo');
   if (!cfoKey) { log('KEY_CFO is missing in crew-daemon.env: nothing can be collected'); return; }
+  if (!accountsKnown && Date.now() - Date.parse(STARTED_AT) < 30_000) return;   // just started: wait for the account sync (at most 30 s)
+  noteLimitChange();
   if (running >= MAX_PARALLEL) return;
-  if (AUTO_SWITCH ? allLimited(signedProfiles) : waitingOnActive()) { if (!pausedForLimit) { pausedForLimit = true; log(`the Claude account in use is out of usage: waiting tasks stay in the queue until it resets or you switch account in Crew HQ`); } return; }
+  if (waitingOnLimit()) { if (!pausedForLimit) { pausedForLimit = true; log(`the Claude account in use is out of usage: waiting tasks stay in the queue until it resets or you switch account in Crew HQ`); } return; }
   pausedForLimit = false;
   let tasks = [];
   try {
@@ -861,13 +930,17 @@ async function inboxSweep() {
 // ROUND_HOURS (default "9,15", the PC's local time, Monday to Friday) sets when; ROUND_HOURS=off turns it off. A round is a short, cheap session.
 const ROUNDS_FILE = join(HERE, 'rounds-state.json');
 const ROUND_HOURS = String(cfg.ROUND_HOURS || '9,10,11,12,13,14,15,16,17').toLowerCase() === 'off' ? [] : String(cfg.ROUND_HOURS || '9,10,11,12,13,14,15,16,17').split(',').map((x) => Number(x)).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23);
-/** The round that is due now (a key like 2026-12-01@9), or null: a weekday, within 4 hours after one of the round hours, and not already done. */
-export function dueRoundSlot(now = new Date(), done = {}, hours = ROUND_HOURS) {
+/** Every round slot that is due now and not done (keys like 2026-12-01@9): a weekday, within 4 hours after a round hour. Oldest first. */
+export function dueRoundSlots(now = new Date(), done = {}, hours = ROUND_HOURS) {
   const wd = now.getDay();
-  if (wd === 0 || wd === 6) return null;
+  if (wd === 0 || wd === 6) return [];
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  for (const h of hours) { const key = `${day}@${h}`; if (now.getHours() >= h && now.getHours() < h + 4 && !done[key]) return key; }
-  return null;
+  return [...hours].sort((x, y) => x - y).filter((h) => now.getHours() >= h && now.getHours() < h + 4 && !done[`${day}@${h}`]).map((h) => `${day}@${h}`);
+}
+/** The round to run now, or null. After the PC was off for hours several slots are due, but a round looks at everything that is open: ONE round runs (the latest), not one for every hour that was missed. */
+export function dueRoundSlot(now = new Date(), done = {}, hours = ROUND_HOURS) {
+  const due = dueRoundSlots(now, done, hours);
+  return due.length ? due[due.length - 1] : null;
 }
 /** The finance team's standing duty: know the KDS finance base completely, not just react to it. Worked in passes over several rounds, tracked in the agent's own notes. */
 export const FINANCE_DEEP_DIVE = 'KDS FINANCE DEEP DIVE (a standing duty until your notes say it is complete): you must UNDERSTAND the whole KDS finance base, not only react to it. Pass by pass, over several rounds: 1) list every finance source you can read ({"op":"app_schema"} and {"op":"tables"}); 2) read each one properly (clients, invoices, receipts and income, vendors, subscriptions, expenses, budgets, payroll, bank lines, anything else), a few thousand rows at a time with the slim read options; 3) write what each one means and how money moves between them as a short fact note per source (op note, kind fact), so you never re-learn it; 4) cross-check them against each other and against the mail and Drive: duplicates, an invoice with no payment or a payment with no invoice, amounts that do not add up, missing categories, subscriptions nobody uses, vendors paid twice, overdue receivables, wrong dates or currencies, budgets overspent; 5) for each real issue, say it with the numbers and the rows, and propose the fix as a proposal (never change anything yourself); 6) keep a checklist in your notes (source, understood yes/no, issues found) and continue where you stopped; when every source is understood, tell your manager in 3 lines what you found. Be thorough and precise: the numbers are the owner\'s money.';
@@ -881,7 +954,8 @@ const lastRoundsDone = () => { try { return JSON.parse(readFileSync(ROUNDS_FILE,
 async function startRounds() {
   if (!ROUND_HOURS.length) return;
   const done = lastRoundsDone();
-  const slot = dueRoundSlot(new Date(), done);
+  const due = dueRoundSlots(new Date(), done);
+  const slot = due[due.length - 1];
   if (!slot) return;
   const cfoKey = keyFor('cfo');
   if (!cfoKey) return;
@@ -890,7 +964,7 @@ async function startRounds() {
     const team = (Array.isArray(t?.team) ? t.team : []).filter((x) => /^[a-z][a-z0-9_]{1,30}$/.test(String(x.slug)));
     if (!team.length) return;
     const keep = Object.fromEntries(Object.entries(done).slice(-20));
-    keep[slot] = true;
+    for (const s of due) keep[s] = true;   // the missed hours before it count as done: they are not replayed one after another
     try { writeFileSync(ROUNDS_FILE, JSON.stringify(keep)); } catch { /* it would simply run again */ }
     for (const x of team) roundQueue.push({ id: `round-${slot}-${x.slug}`, slug: String(x.slug), name: String(x.name || x.slug), role: 'round', source: 'proactive', depth: 0, reason: roundReason(String(x.slug)) });
     log(`proactive round ${slot}: ${team.length} executives queued`);
@@ -909,14 +983,56 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && pro
   // node crew-daemon.mjs --login <account key>: opens Claude Code for that account's own folder; type /login there and sign in to the account
   const key = String(process.argv[3] || '');
   if (!ACCOUNT_KEY.test(key)) { console.log('Usage: node crew-daemon.mjs --login <account key>   (the key shown in Crew HQ > Claude accounts: letters, digits and dashes)'); process.exit(1); }
-  const dir = join(ACCOUNTS_DIR, key);
+  const dir = accountConfigDir(key) ?? join(ACCOUNTS_DIR, key);
   mkdirSync(dir, { recursive: true });
   console.log(`Signing in the "${key}" account. Claude Code opens now with its own folder (${dir}). Type /login, sign in to the account, then /exit. Your own Claude Code login is not touched.`);
   const r = spawnSync(CLAUDE, [], { stdio: 'inherit', env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, windowsHide: false, shell: process.platform === 'win32' });
   process.exit(r.status ?? 0);
 }
 
+// ── Only ever ONE copy of the agents per PC. Two copies (an old folder and a new one, a hand-started window and the start-up task) would each pick up work, run their own rounds and sweeps
+// from their own saved state, and each see a different set of signed-in accounts: the agents then repeat what is already done. The copy that starts first holds a local port, which Windows
+// releases the moment that program ends for any reason (so there is no lock file to go stale after a crash or a sleep). Any later copy finds the port taken, sees that it is one of ours, and stops. ──
+export const LOCK_PORT = Number(cfg.LOCK_PORT || 47629);
+const LOCK_HELLO = 'kdops-crew-daemon';
+export function acquireInstanceLock(port = LOCK_PORT) {
+  return new Promise((resolve) => {
+    const server = createServer((sock) => { sock.on('error', () => undefined); sock.end(`${LOCK_HELLO} pid=${process.pid}\n`); });
+    server.once('error', (e) => {
+      if (!e || e.code !== 'EADDRINUSE') { resolve({ ok: true, held: false, note: String(e && e.code || e) }); return; }   // cannot tell: better to run than to leave the agents off
+      let said = '';
+      const c = connect({ port, host: '127.0.0.1' });
+      const done = (v) => { c.destroy(); resolve(v); };
+      c.setTimeout(3000, () => done({ ok: true, held: false, note: 'the port is used by another program' }));
+      c.on('data', (d) => { said += d; });
+      c.on('end', () => done(said.startsWith(LOCK_HELLO) ? { ok: false, holder: said.trim() } : { ok: true, held: false, note: 'the port is used by another program' }));
+      c.on('error', () => done({ ok: true, held: false, note: 'the port is busy' }));
+    });
+    server.listen(port, '127.0.0.1', () => resolve({ ok: true, held: true, close: () => new Promise((r) => server.close(() => r())) }));
+  });
+}
+/** Tries for a few seconds: the copy that is being replaced after an update may still be shutting down. */
+async function takeInstanceLock(tries = 6, waitMs = 2000) {
+  let r = await acquireInstanceLock();
+  for (let i = 1; !r.ok && i < tries; i++) { await new Promise((x) => setTimeout(x, waitMs)); r = await acquireInstanceLock(); }
+  return r;
+}
+/** Writes WHY the program ended into the log: before this, a copy that was stopped from outside (Windows ending a hidden window, a crash) left no trace at all. */
+function logWhyItEnds() {
+  process.on('uncaughtException', (e) => { log(`CRASH: ${String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')}`); process.exit(1); });
+  process.on('unhandledRejection', (e) => { log(`an error nobody caught (the agents keep running): ${String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')}`); });
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) { try { process.on(sig, () => { log(`stopped from outside (${sig}): Windows or another program ended this window`); process.exit(0); }); } catch { /* not on this system */ } }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  void startDaemon();
+}
+async function startDaemon() {
+  logWhyItEnds();
+  const lock = await takeInstanceLock();
+  if (!lock.ok) { log(`another copy of the agents is already running on this PC (${lock.holder}): this one stops, so nothing is done twice`); process.exit(76); }
+  if (!lock.held) log(`could not reserve the one-copy lock (${lock.note}): carrying on`);
+  loadLimits();
   log(`Crew daemon started. Polling every ${POLL_MS / 1000}s, at most ${MAX_PARALLEL} at a time.`);
   setInterval(() => { void inboxSweep(); }, 10 * 60_000);
   setTimeout(() => { void inboxSweep(); }, 60_000);

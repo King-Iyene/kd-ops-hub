@@ -58,29 +58,32 @@ try {
 
   Say 'Step 4 of 5: saving the private keys on this PC'
   $b = $base -replace '\\\\', '/'
+  # The Claude sign-in folders stay where they already are: running this again must never make a signed-in account look signed out
+  $accounts = "$b/accounts"
+  $found = @()
+  $prevEnv = Join-Path $base 'crew-daemon.env'
+  if (Test-Path $prevEnv) { $found += @(Get-Content $prevEnv | ForEach-Object { if ($_ -match '^ACCOUNTS_DIR=(.+)$') { $Matches[1].Trim() } }) }
+  $found += (Join-Path $env:USERPROFILE 'crew-accounts')
+  foreach ($d in $found) { if ($d -and (Test-Path $d) -and @(Get-ChildItem $d -Directory -ErrorAction SilentlyContinue).Count -gt 0) { $accounts = $d -replace '\\\\', '/'; break } }
   $lines = @(
 ${keyLines},
     "UPDATE_URL=$url",
     "ENGINEER_WORK_DIR=$b/work",
-    "ACCOUNTS_DIR=$b/accounts"
+    "ACCOUNTS_DIR=$accounts"
   )
-  Set-Content -Path (Join-Path $base 'crew-daemon.env') -Value $lines -Encoding ASCII
+  Set-Content -Path $prevEnv -Value $lines -Encoding ASCII
 
-  Say 'Step 5 of 5: making the agents start by themselves'
-  try { Stop-ScheduledTask -TaskName '${TASK}' -ErrorAction SilentlyContinue } catch { }
-  Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like '*crew-daemon.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  $ps = (Get-Command powershell).Source
-  $action = New-ScheduledTaskAction -Execute $ps -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \`"$base\\run-crew-daemon.ps1\`"" -WorkingDirectory $base
-  # starts at sign-in AND is re-checked every 5 minutes, so if the program ever stops (sleep, crash, update) it comes back by itself
-  $trigger = @((New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME), (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)))
-  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
-  # never go to sleep while plugged in (a sleeping PC cannot run the agents); the screen may still turn off
-  try { powercfg /change standby-timeout-ac 0; powercfg /change hibernate-timeout-ac 0 } catch { }
-  Register-ScheduledTask -TaskName '${TASK}' -Action $action -Trigger $trigger -Settings $settings -Description 'Runs the AI executives on this PC' -Force | Out-Null
-  Start-ScheduledTask -TaskName '${TASK}'
+  Say 'Step 5 of 5: making the agents start by themselves, and stay on'
+  . (Join-Path $base 'kdops-task.ps1')
+  Remove-Item -LiteralPath (Join-Path $base 'stopped.flag') -ErrorAction SilentlyContinue
+  Stop-KdOpsDaemons
+  Set-KdOpsAwake
+  Register-KdOpsTask -Dir $base
+  Install-KdOpsShortcut -Dir $base
+  if (-not (Start-KdOpsAgents)) { throw 'The agents did not start on this PC. Take a screenshot of this window and send it to Claude.' }
 
-  Say 'Done. The agents are running on this PC and will start by themselves whenever Windows starts.'
-  Write-Host 'You can close this window. In Crew HQ the PC shows as connected within a minute.' -ForegroundColor Green
+  Say 'Done. The agents are running on this PC. They start by themselves when Windows starts, are checked every 2 minutes, and start again after the PC wakes from sleep.'
+  Write-Host 'If KD Ops ever shows that the agents are not connected, double-click "Start KD Ops agents" on this PC desktop. You can close this window now.' -ForegroundColor Green
 } catch {
   Write-Host ''
   Write-Host ('Something went wrong: ' + $_.Exception.Message) -ForegroundColor Red
@@ -95,7 +98,13 @@ export function buildRemover(): string {
   Write-Host 'Stopping the KD Ops agents on this PC...'
   try { Stop-ScheduledTask -TaskName '${TASK}' -ErrorAction SilentlyContinue } catch { }
   try { Unregister-ScheduledTask -TaskName '${TASK}' -Confirm:$false -ErrorAction SilentlyContinue } catch { }
-  Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like '*crew-daemon.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  # the program AND the little loop that starts it again, twice, in case one was started in between
+  foreach ($round in 1, 2) {
+    Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and (($_.Name -eq 'node.exe' -and $_.CommandLine -like '*crew-daemon.mjs*') -or ($_.Name -like 'powershell*' -and $_.CommandLine -like '*run-crew-daemon.ps1*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 2
+  }
+  # so the "Start KD Ops agents" shortcut on this PC does not bring them back by mistake
+  try { $dir = Join-Path $env:LOCALAPPDATA 'KDOpsAgents'; if (Test-Path $dir) { Set-Content -Path (Join-Path $dir 'stopped.flag') -Value 'Stopped on purpose. Run the setup file again to use this PC for the agents.' } } catch { }
   Write-Host 'Done. The agents no longer run on this PC.' -ForegroundColor Green
 } catch { Write-Host ('Something went wrong: ' + $_.Exception.Message) -ForegroundColor Red }`;
   return [...CMD_HEAD.map((l) => l.replace('set up this PC', 'stop the agents on this PC')), ps].join('\r\n').replace(/\r?\n/g, '\r\n') + '\r\n';

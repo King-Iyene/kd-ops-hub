@@ -16,6 +16,19 @@ when this PC is off or you are offline (the system only queues event tasks while
 3. Test: `node crew-daemon.mjs`. Write to an executive in KDOps; within about 15 seconds the log shows `start ...`.
 4. Start with Windows: `powershell -ExecutionPolicy Bypass -File install-startup.ps1`.
 
+## Staying on (what keeps the agents running)
+
+- **The start-up task** (`kdops-task.ps1` registers it, the setup file, `install-startup.ps1` and the starter itself all use that one script) starts the agents at sign-in, checks **every 2 minutes** that they are still running (a copy that is running is left alone), and starts them again the moment the PC **wakes from sleep**. If the program is stopped from outside, crashes, or the PC was off, they are back within about 2 minutes of the PC being on.
+- **No sleep.** `run-crew-daemon.ps1` asks Windows not to sleep while the agents run (the screen may still turn off; released by Windows when the starter ends), and the setup sets "never sleep while plugged in". Closing the lid or choosing Sleep by hand still pauses them until the PC wakes.
+- **One copy only.** The program holds a local port (`LOCK_PORT`, default 47629); a second copy sees it is one of ours and stops with exit code 76 (the starter then stops too). There is no lock file to go stale. Two copies would each run rounds and sweeps from their own saved state and repeat work.
+- **The easy restart.** Double-click **Start KD Ops agents** on the desktop (it runs `restart-agents.cmd`): it repairs the task if needed and starts the agents. Safe to press as often as you like. After the stop file was used on a PC, it refuses to start them there (the file `stopped.flag`).
+- **Why it stopped.** The starter writes `run-script:` lines to `crew-daemon.log` (every start, and the exit code each time the program ended); the program itself logs a crash, or "stopped from outside (SIGHUP...)" when Windows or another program ends its window.
+- A round that was missed while the PC was off is run **once** when it is back (the latest one), not once for every missed hour.
+- The Claude sign-in folders stay where they are (`ACCOUNTS_DIR`, and the older `C:/Users/<you>/crew-accounts` is also looked in), so running the setup again never makes a signed-in account look signed out.
+- An account that is out of usage is remembered in `limits-state.json` until the reset time Claude gave ("resets 2am (America/New_York)"), also across restarts. With no reset time the agents try again after 10 minutes. Each account has its own limit, so testing another account and switching back never carries a limit over.
+- Crew HQ shows the "out of usage" banner only while the agents are really waiting on it: the daemon reports at once when the wait starts or ends, and a limit whose reset time has passed shows as "has reset", not as an alarm.
+- A busy PC or a network blip while checking a Claude sign-in keeps the last answer instead of showing "not signed in".
+
 ## Settings in `crew-daemon.env` (all optional)
 
 `POLL_SECONDS=5`, `MAX_PARALLEL=5`, `TASK_TIMEOUT_SECONDS=600`, `MODEL_CFO=claude-sonnet-5-5`, `MODEL_TEAM=claude-sonnet-5-5`, `CLAUDE_BIN=claude`, `SWEEP_HOURS=24` (Hale's inbox sweep: once a day, the first check after 7:00; use 3 for every 3 hours).

@@ -6,7 +6,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const AGENT_FILES = ['crew-daemon.mjs', 'crew-call.mjs', 'crew-guard.mjs', 'run-crew-daemon.ps1'];   // crew-hooks*.json are written by the daemon itself at every start, so they are not shipped
+export const AGENT_FILES = ['crew-daemon.mjs', 'crew-call.mjs', 'crew-guard.mjs', 'run-crew-daemon.ps1', 'kdops-task.ps1', 'restart-agents.cmd'];   // crew-hooks*.json are written by the daemon itself at every start, so they are not shipped
 export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 /** The manifest of a set of files: a version (one fingerprint of all of them) and each file's own fingerprint. */

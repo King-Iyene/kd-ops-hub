@@ -18,6 +18,11 @@ describe('what the daemon reports becomes plain problems', () => {
     expect(off[0].id).toBe('off');
     expect(off[0].why).toContain('off or asleep');
   });
+  it('a PC that went quiet is told the easy way back: wait for the automatic restart, or double-click the desktop shortcut', () => {
+    const off = problemsOf(with_({ seconds_ago: 7200 }))[0];
+    expect(off.fix).toContain('restart by themselves');
+    expect(off.fix).toContain('Start KD Ops agents');
+  });
   it('a reached Claude plan limit says when it resets and what to do', () => {
     const resets = new Date(Date.now() + 3 * 3600_000).toISOString();
     const p = problemsOf(with_({ limit: { at: new Date().toISOString(), resets_at: resets, text: 'Claude AI usage limit reached' } }))[0];
@@ -26,6 +31,18 @@ describe('what the daemon reports becomes plain problems', () => {
     expect(p.why).toContain('resets at');
     expect(p.fix).toContain('other Claude account');
     expect(p.detail).toBe('Claude AI usage limit reached');
+  });
+  it('a limit whose reset time has passed is not an alarm: it says it reset and the agents carry on by themselves', () => {
+    const p = problemsOf(with_({ limit: { at: new Date(Date.now() - 3600_000).toISOString(), resets_at: new Date(Date.now() - 60_000).toISOString(), text: 'You’ve hit your 5-hour limit' } }))[0];
+    expect(p.id).toBe('limit');
+    expect(p.severity).toBe('amber');
+    expect(p.title).toContain('has reset');
+    expect(p.why).toContain('on their own');
+  });
+  it('a limit with no reset time says the agents try again every 10 minutes', () => {
+    const p = problemsOf(with_({ limit: { at: new Date().toISOString(), resets_at: null, text: 'limit' } }))[0];
+    expect(p.severity).toBe('red');
+    expect(p.why).toContain('every 10 minutes');
   });
   it('names the agent with a rejected key or a missing key, only while the PC is connected', () => {
     const p = problemsOf(with_({ agents: [{ slug: 'finance_head', name: 'Charles Bennett', state: 'rejected' }, { slug: 'marketing_head', name: 'Charlotte Reeves', state: 'missing' }] }));

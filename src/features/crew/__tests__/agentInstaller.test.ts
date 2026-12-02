@@ -21,7 +21,19 @@ describe('the one-click setup file', () => {
   it('holds every key under its own name, and sets up the programs, the sign-in and the start-up task', () => {
     expect(t).toContain(`'KEY_CFO=${keys.cfo}'`);
     expect(t).toContain(`'KEY_FINANCE_HEAD=${keys.finance_head}'`);
-    for (const x of ['OpenJS.NodeJS.LTS', 'Git.Git', '@anthropic-ai/claude-code', 'claude auth login', 'Register-ScheduledTask', 'KDOps Crew daemon', 'Step 5 of 5']) expect(t).toContain(x);
+    for (const x of ['OpenJS.NodeJS.LTS', 'Git.Git', '@anthropic-ai/claude-code', 'claude auth login', 'Register-KdOpsTask', 'Step 5 of 5']) expect(t).toContain(x);
+  });
+  it('makes the agents stay on: the shared start-up task (sign-in, every 2 minutes, on wake), no sleep, a desktop shortcut, and proof they started', () => {
+    for (const x of ['kdops-task.ps1', 'Stop-KdOpsDaemons', 'Set-KdOpsAwake', 'Install-KdOpsShortcut', 'Start-KdOpsAgents', 'Start KD Ops agents']) expect(t).toContain(x);
+    expect(t.indexOf('Stop-KdOpsDaemons')).toBeLessThan(t.indexOf('Register-KdOpsTask'));
+    expect(t.indexOf('Register-KdOpsTask')).toBeLessThan(t.indexOf('Start-KdOpsAgents'));
+    expect(t).toContain("throw 'The agents did not start");   // never says Done when they did not start
+  });
+  it('keeps the Claude sign-in folder where it is (a signed-in account must not look signed out after running this again)', () => {
+    expect(t).toContain("'^ACCOUNTS_DIR=(.+)$'");
+    expect(t).toContain("(Join-Path $env:USERPROFILE 'crew-accounts')");
+    expect(t).toContain('"ACCOUNTS_DIR=$accounts"');
+    expect(t).not.toContain('"ACCOUNTS_DIR=$b/accounts"');
   });
   it('asks for no folder, no repo and no typing, and tells the owner what to do if it fails', () => {
     expect(t).not.toMatch(/git clone|<FOLDER>|G:\\/);
@@ -42,5 +54,9 @@ describe('the one-click remove file', () => {
     expect(t).toContain('Stop-Process');
     expect(t).not.toMatch(/Remove-Item|rmdir|del /);
     expect(t).toContain('#PS-START');
+  });
+  it('also stops the little loop that starts the program again, and leaves a flag so the desktop shortcut cannot turn the agents back on there', () => {
+    expect(t).toContain('run-crew-daemon.ps1');
+    expect(t).toContain('stopped.flag');
   });
 });
