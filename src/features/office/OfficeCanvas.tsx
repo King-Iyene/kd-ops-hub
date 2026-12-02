@@ -1163,7 +1163,7 @@ export function OfficeCanvas(props: Props) {
       }
       const rugs = sortCache.current.rugs.filter(onScreen);
       drawItems(ctx, rugs, theme, now);
-      drawWalls(ctx, p.map, theme, now, view);
+      drawWalls(ctx, p.map, { ...theme, dark: true }, now, view);
       const rest = sortCache.current.rest;
       // people outside the view are not drawn at all (with a crowd most of them are off screen)
       perf.online = p.roster.length;
@@ -1182,7 +1182,7 @@ export function OfficeCanvas(props: Props) {
           pi += 1;
         }
         while (qi < petList.length && depth(petList[qi]) < depth(it)) { drawItems(ctx, [petList[qi]], theme, now); qi += 1; }
-        if (it.t === 'wallslab') { if (onScreen(it)) { drawWallSlab(ctx, it.x, it.y, it.r === 1, it.y === 31 || it.y === 11, theme.dark); } }
+        if (it.t === 'wallslab') { if (onScreen(it)) { drawWallSlab(ctx, it.x, it.y, it.r === 1, it.y === 31 || it.y === 11, true); } }
         else if (onScreen(it)) drawItems(ctx, [it], theme, now);
       }
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
@@ -1498,7 +1498,7 @@ export function OfficeCanvas(props: Props) {
           if (next > 0.5) closedRoofs.push(room);
           if (room.x1 + 1 < view.x0 || room.x0 > view.x1 || room.y1 + 1 < view.y0 || room.y0 > view.y1 + 2) continue;
           const isFloor = room.id === 'suite';
-          drawRoofRoom(ctx, room, theme, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null, tint: isFloor && p.wingState ? ROOF_TINT[p.wingState] : null, state: isFloor ? p.wingState : null, pulse: isFloor && p.wingState ? ROOF_PULSE[p.wingState] : 0 });
+          drawRoofRoom(ctx, room, { ...theme, dark: true }, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null, tint: isFloor && p.wingState ? ROOF_TINT[p.wingState] : null, state: isFloor ? p.wingState : null, pulse: isFloor && p.wingState ? ROOF_PULSE[p.wingState] : 0 });
         }
       }
       const labelHidden = (z: { x: number; y: number; w: number; h: number }) => closedRoofs.some((r) => z.x + z.w / 2 >= r.x0 && z.x + z.w / 2 <= r.x1 + 1 && z.y + z.h / 2 >= r.y0 && z.y + z.h / 2 <= r.y1 + 1);
