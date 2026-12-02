@@ -207,3 +207,27 @@ html.dark .crew-hq { color-scheme: dark; }
 /* Claude accounts: one card per account, the one in use marked */
 .hq-acct { border: 1px solid hsl(var(--border)); border-radius: var(--hq-radius); background: hsl(var(--card)); padding: 14px 16px; min-width: 0; }
 .hq-acct[data-active='true'] { border-color: hsl(var(--hq-signal) / 0.6); box-shadow: inset 3px 0 0 hsl(var(--hq-signal)); }
+
+
+/* ── a little colour: each section has its own accent, used sparingly (the rail icon, the title bar, the section ticks, the top edge of the hero card). Not the host app's brand colours. ── */
+.crew-hq { --hq-accent: var(--hq-signal); }
+.crew-hq[data-view='today'] { --hq-accent: 217 84% 52%; }
+.crew-hq[data-view='decisions'] { --hq-accent: 36 92% 50%; }
+.crew-hq[data-view='work'] { --hq-accent: 152 58% 40%; }
+.crew-hq[data-view='agents'] { --hq-accent: 199 88% 46%; }
+.crew-hq[data-view='meetings'] { --hq-accent: 350 72% 56%; }
+.crew-hq[data-view='memory'] { --hq-accent: 24 78% 52%; }
+.crew-hq[data-view='settings'] { --hq-accent: 220 14% 52%; }
+.hq-title::after { content: ''; display: block; width: 34px; height: 3px; margin-top: 6px; border-radius: 3px; background: hsl(var(--hq-accent)); }
+.hq-section-head::before { content: ''; position: absolute; left: -12px; top: 2px; width: 3px; height: 12px; border-radius: 3px; background: hsl(var(--hq-accent)); }
+.hq-section-head { padding-left: 0; }
+.hq-card.hq-glow { box-shadow: inset 0 2px 0 hsl(var(--hq-accent)); }
+.hq-rail-item svg { color: hsl(var(--item, var(--hq-accent))); opacity: 0.8; }
+.hq-rail-item[aria-current='page'] svg { opacity: 1; }
+.hq-rail-item[aria-current='page'] { box-shadow: inset 0 0 0 1px hsl(var(--item, var(--hq-accent)) / 0.35); background: hsl(var(--item, var(--hq-accent)) / 0.10); }
+.hq-rail-item[aria-current='page']::before { background: hsl(var(--item, var(--hq-accent))); }
+.hq-strip-item { border-top: 2px solid hsl(var(--hq-accent) / 0.55); }
+.hq-cc .hq-strip-item { border-top-color: hsl(var(--hq-signal) / 0.6); }
+.hq-cc-head { border-top: 3px solid hsl(var(--hq-signal)); }
+.hq-roster-row:hover { background: hsl(var(--hq-accent) / 0.07); }
+.hq-chip[data-tone='signal'] { background: hsl(var(--hq-accent) / 0.14); }
