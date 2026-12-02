@@ -47,11 +47,11 @@ export function OfficeViewers() {
           They can see the agents and ask them questions. They can never approve, order or change anything. Agents are told not to share private finance details with them, but treat this as trust: only add people you trust. You can read every conversation in the Crew panel.
         </p>
       </div>
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person" className="h-8 text-sm" />
-      <ul className="max-h-48 space-y-0.5 overflow-y-auto text-sm">
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person" className="h-9 text-sm" />
+      <ul className="grid max-h-80 gap-1.5 overflow-y-auto text-sm sm:grid-cols-2">
         {list.map((p) => (
           <li key={p.id}>
-            <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-muted">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 py-2 hover:bg-muted has-[:checked]:border-[hsl(var(--hq-signal)/0.6)] has-[:checked]:bg-[hsl(var(--hq-signal)/0.08)]">
               <input type="checkbox" checked={allowed.has(p.id)} disabled={!isOwner || save.isPending} onChange={() => toggle(p.id)} />
               <span className="truncate">{p.full_name ?? 'Unnamed'}</span>
             </label>

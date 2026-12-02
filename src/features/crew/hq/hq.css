@@ -203,3 +203,7 @@ html.dark .crew-hq { color-scheme: dark; }
 .hq-steps p { margin: 1px 0 0; font-size: 12.5px; color: hsl(var(--muted-foreground)); }
 .hq-fold { border: 1px solid hsl(var(--border)); border-radius: var(--hq-radius); background: hsl(var(--card)); padding: 12px 16px; font-size: 14px; }
 .hq-fold > summary { cursor: pointer; font-weight: 600; }
+
+/* Claude accounts: one card per account, the one in use marked */
+.hq-acct { border: 1px solid hsl(var(--border)); border-radius: var(--hq-radius); background: hsl(var(--card)); padding: 14px 16px; min-width: 0; }
+.hq-acct[data-active='true'] { border-color: hsl(var(--hq-signal) / 0.6); box-shadow: inset 3px 0 0 hsl(var(--hq-signal)); }
