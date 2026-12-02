@@ -2,7 +2,7 @@ import { asWingState } from './world/wingGlow';
 import { isAgentReporting } from './world/reporting';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { PanelLeftClose, PanelLeftOpen, Bot, Copy, RotateCw, Undo2 as UndoIcon, Redo2 as RedoIcon, X as CloseIcon, Save as SaveIcon, Map as MapIcon, BellRing, Download, Hand, MoreHorizontal, Settings, Building2, Link as LinkIcon, UserPlus, Volume2, VolumeX, Pencil, Trash2, Minus, Plus, Footprints, LocateFixed, MessageCircle, Mic, Search, Video, Users, UserCircle } from 'lucide-react';
+import { Bot, Copy, RotateCw, Undo2 as UndoIcon, Redo2 as RedoIcon, X as CloseIcon, Save as SaveIcon, Map as MapIcon, BellRing, Download, Hand, MoreHorizontal, Settings, Building2, Link as LinkIcon, UserPlus, Volume2, VolumeX, Pencil, Trash2, Minus, Plus, Footprints, LocateFixed, MessageCircle, Mic, Search, Video, Users, UserCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useToast } from '@/hooks/use-toast';
 import { errorMessage } from '@/lib/db-errors';
@@ -95,22 +95,12 @@ import type { AvatarStyle, Item, TileEdits, Zone } from './world/types';
  * The people / rooms / spaces list. It lives in the app's main left sidebar (under "Virtual Office") so the map gets the whole page;
  * when that sidebar is collapsed or on a phone it stays beside the map as before.
  */
-function SlotAside({ slot, children }: { slot: HTMLElement | null; children: ReactNode }) {
+function SlotAside({ slot, shown, children }: { slot: HTMLElement | null; shown: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  // beside the map the list can be folded away to give the map the whole width (kept in this browser)
-  const [folded, setFolded] = useState(() => { try { return localStorage.getItem('office-people-folded') === '1'; } catch { return false; } });
-  const fold = (v: boolean) => { setFolded(v); try { localStorage.setItem('office-people-folded', v ? '1' : '0'); } catch { /* private window */ } };
   if (slot) return createPortal(<div className="flex flex-col gap-4 px-3 pb-3 pt-2">{children}</div>, slot);
   return (
     <>
-      {folded ? (
-        <button type="button" onClick={() => fold(false)} aria-label="Show the people list" title="Show the people list" className="hidden shrink-0 items-start rounded-xl border border-border bg-card p-2 text-muted-foreground hover:text-foreground md:flex"><PanelLeftOpen className="h-4 w-4" /></button>
-      ) : (
-        <aside className="relative hidden w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card p-3 md:flex">
-          <button type="button" onClick={() => fold(true)} aria-label="Hide the people list" title="Hide the people list" className="absolute right-2 top-2 z-10 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><PanelLeftClose className="h-4 w-4" /></button>
-          {children}
-        </aside>
-      )}
+      {shown ? <aside className="hidden w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card p-3 md:flex">{children}</aside> : null}
       {/* on a phone there is no room beside the map: the same lists open from a button */}
       <button type="button" onClick={() => setOpen(true)} className="ko fixed left-3 top-[4.75rem] z-30 flex items-center gap-1.5 rounded-full border border-white/10 bg-background/85 px-3 py-1.5 text-xs font-semibold shadow-lg backdrop-blur-md md:hidden"><Users className="h-3.5 w-3.5" />People and rooms</button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -364,6 +354,9 @@ function OfficeRoom() {
     [crewAgents, template],
   );
   const [agentChat, setAgentChat] = useState<string | null>(null);
+  // the people list beside the map opens from a button among the map controls and starts closed (kept in this browser)
+  const [peopleShown, setPeopleShown] = useState(() => { try { return localStorage.getItem('office-people-shown') === '1'; } catch { return false; } });
+  const togglePeople = () => setPeopleShown((v) => { try { localStorage.setItem('office-people-shown', v ? '0' : '1'); } catch { /* private window */ } return !v; });
   // click an executive: their profile (everyone sees who they are and their role; only the owner sees their brief and can message them)
   const [agentProfile, setAgentProfile] = useState<string | null>(null);
   const onAgentClick = (id: string) => setAgentProfile(id);
@@ -1527,7 +1520,7 @@ function OfficeRoom() {
       </div>
 
       <div className="flex min-h-0 flex-1 gap-3">
-        <SlotAside slot={slot}>
+        <SlotAside slot={slot} shown={peopleShown}>
           {/* search, invite and the rest in one line */}
           <div className="flex items-center gap-1.5">
             <div className="relative min-w-0 flex-1">
@@ -1695,6 +1688,7 @@ function OfficeRoom() {
           {!editing && (
             <div className="absolute bottom-16 right-3 z-10 flex flex-col gap-1">
               {[
+                ...(slot ? [] : [{ label: peopleShown ? 'Hide the people list' : 'Show the people list', icon: <Users className="h-4 w-4" />, run: togglePeople }]),
                 { label: 'Zoom in', icon: <Plus className="h-4 w-4" />, run: () => setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(1))) },
                 { label: 'Zoom out', icon: <Minus className="h-4 w-4" />, run: () => setZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1))) },
                 { label: 'Show or hide the map (M)', icon: <MapIcon className="h-4 w-4" />, run: () => window.dispatchEvent(new Event('kd-office-minimap')) },

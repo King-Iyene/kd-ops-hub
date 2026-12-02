@@ -3,8 +3,6 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronLeft,
-  PanelLeftClose,
-  PanelLeftOpen,
   ChevronRight,
   LogOut,
   Users,
@@ -327,7 +325,6 @@ export function AppSidebar() {
               </p>
             </div>
           </button>
-          {!isMobile ? <button type="button" onClick={() => setOpen(false)} aria-label="Collapse the sidebar" title="Collapse the sidebar (Ctrl+B)" className="mt-1.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-1 text-3xs font-semibold text-sidebar-foreground/50 kd-transition hover:bg-white/[0.06] hover:text-sidebar-foreground"><PanelLeftClose className="h-3.5 w-3.5" />Collapse</button> : null}
         </div>
 
         <SidebarContent className="pt-1 pb-2">
@@ -413,9 +410,8 @@ export function AppSidebar() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex justify-center">
             <BrandLogo size={28} className="h-7 w-7 rounded-lg bg-white/5" />
-            {!isMobile ? <button type="button" onClick={() => setOpen(true)} aria-label="Expand the sidebar" title="Expand the sidebar (Ctrl+B)" className="rounded-md p-1 text-sidebar-foreground/60 kd-transition hover:bg-white/[0.08] hover:text-sidebar-foreground"><PanelLeftOpen className="h-4 w-4" /></button> : null}
           </div>
         )}
       </div>
