@@ -299,12 +299,11 @@ describe('an agent calls a meeting like a person in an office', () => {
     expect(await run('call_meeting', call)).toEqual({ fn: 'crew_meeting_call_by_agent', args: { p_agent: AGENT, p_topic: 'Cash runway', p_opening: call.opening, p_decision: call.decision, p_members: [known.cfo], p_rounds: 1 } });
     expect(await run('call_meeting', { ...call, rounds: 9 })).toMatchObject({ args: { p_rounds: 2 } });
   });
-  it('refuses a meeting with nobody, too many, yourself, an unknown colleague, or no decision', async () => {
-    await expect(run('call_meeting', { ...call, members: [] })).rejects.toThrow('1 to 5');
-    await expect(run('call_meeting', { ...call, members: ['a_b', 'c_d', 'e_f', 'g_h', 'i_j', 'k_l'] })).rejects.toThrow('1 to 5');
+  it('refuses a meeting with nobody, yourself, an unknown colleague, or no decision', async () => {
+    await expect(run('call_meeting', { ...call, members: [] })).rejects.toThrow('1 or more');
     await expect(run('call_meeting', { ...call, members: ['me_myself'] })).rejects.toThrow('yourself');
     await expect(run('call_meeting', { ...call, members: ['nobody_here'] })).rejects.toThrow('no agent called');
-    await expect(run('call_meeting', { ...call, members: ['cfo; drop'] })).rejects.toThrow('1 to 5');
+    await expect(run('call_meeting', { ...call, members: ['cfo; drop'] })).rejects.toThrow('1 or more');
     await expect(run('call_meeting', { ...call, decision: undefined })).rejects.toThrow('decision is required');
     await expect(run('call_meeting', { ...call, opening: undefined })).rejects.toThrow('opening is required');
   });
