@@ -6376,6 +6376,47 @@ export type Database = {
         }
         Relationships: []
       }
+      crew_access_snapshot_20261536: {
+        Row: {
+          agent_id: string
+          allowed_actions: string[] | null
+          allowed_read_bases: string[] | null
+          allowed_sources: string[] | null
+          allowed_write_bases: string[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          allowed_actions?: string[] | null
+          allowed_read_bases?: string[] | null
+          allowed_sources?: string[] | null
+          allowed_write_bases?: string[] | null
+        }
+        Update: {
+          agent_id?: string
+          allowed_actions?: string[] | null
+          allowed_read_bases?: string[] | null
+          allowed_sources?: string[] | null
+          allowed_write_bases?: string[] | null
+        }
+        Relationships: []
+      }
+      crew_access_snapshot_20261536_sources: {
+        Row: {
+          roles: string[] | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          roles?: string[] | null
+          source: string
+        }
+        Update: {
+          roles?: string[] | null
+          source?: string
+        }
+        Relationships: []
+      }
       crew_agent_private: {
         Row: {
           advisor_model: string | null
