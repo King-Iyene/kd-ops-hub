@@ -32982,6 +32982,10 @@ export type Database = {
         Returns: boolean
       }
       crew_ledger_release: { Args: { p_key: string }; Returns: undefined }
+      crew_ledger_watch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       crew_limits_day_start: { Args: { p_tz: string }; Returns: string }
       crew_limits_status: { Args: Record<PropertyKey, never>; Returns: Json }
       crew_limits_tokens_since: { Args: { p_since: string }; Returns: number }
