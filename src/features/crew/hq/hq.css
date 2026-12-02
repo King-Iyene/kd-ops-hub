@@ -171,9 +171,16 @@ button.hq-strip-item:hover { border-color: hsl(var(--foreground) / 0.3); }
 
 /* settings switcher */
 .hq-select-wrap { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 0 0 0 12px; border: 1px solid hsl(var(--input)); border-radius: 8px; background: hsl(var(--card)); min-width: 0; max-width: 100%; }
-.hq-select { appearance: auto; border: 0 !important; background: transparent !important; padding: 8px 10px 8px 0; font-size: 14px; font-weight: 600; color: hsl(var(--foreground)); min-width: 0; max-width: 100%; }
+.hq-select { appearance: auto; border: 0 !important; padding: 8px 10px 8px 0; font-size: 14px; font-weight: 600; color: hsl(var(--foreground)); min-width: 0; max-width: 100%; }
 .hq-select:focus { box-shadow: none !important; }
 .hq-select-wrap:focus-within { border-color: hsl(var(--hq-signal)); box-shadow: 0 0 0 3px hsl(var(--hq-signal) / 0.18); }
 
 /* work lanes */
 .hq-lane { background: hsl(var(--muted) / 0.6); border: 1px solid hsl(var(--border)); }
+
+/* dropdown lists (native selects): the list itself takes Crew HQ's surface and text, in both themes (it used to inherit pale text on a white list) */
+.crew-hq { color-scheme: light; }
+html.dark .crew-hq { color-scheme: dark; }
+.crew-hq select, .crew-hq select option, .crew-hq select optgroup { background-color: hsl(var(--popover)); color: hsl(var(--popover-foreground)); }
+.crew-hq select option:checked { background-color: hsl(var(--hq-signal) / 0.28); color: hsl(var(--popover-foreground)); }
+.hq-select, .hq-select option { background-color: hsl(var(--popover)) !important; color: hsl(var(--popover-foreground)) !important; }
