@@ -6842,6 +6842,7 @@ export type Database = {
       }
       crew_messages: {
         Row: {
+          attachments: NonNullable<Json>
           body: string
           cliq_sent_at: string | null
           created_at: string
@@ -6862,6 +6863,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachments?: NonNullable<Json>
           body: string
           cliq_sent_at?: string | null
           created_at?: string
@@ -6881,6 +6883,7 @@ export type Database = {
           viewer_chat?: boolean
         }
         Update: {
+          attachments?: NonNullable<Json>
           body?: string
           cliq_sent_at?: string | null
           created_at?: string
@@ -30812,6 +30815,7 @@ export type Database = {
       crew_inbox: {
         Args: { p_agent: string; p_limit?: number }
         Returns: {
+          attachments: NonNullable<Json>
           body: string
           cliq_sent_at: string | null
           created_at: string
@@ -31127,7 +31131,10 @@ export type Database = {
         Args: { p_agent: string; p_notes: string }
         Returns: undefined
       }
-      crew_say: { Args: { p_agent: string; p_body: string }; Returns: string }
+      crew_say: {
+        Args: { p_agent: string; p_attachments?: Json; p_body: string }
+        Returns: string
+      }
       crew_set_agent_claude_account: {
         Args: { p_agent: string; p_id: string }
         Returns: undefined
