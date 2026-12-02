@@ -13,19 +13,41 @@ import { useDensity } from './store';
 import { Btn, Chip, DensityToggle, EmptyState, Eyebrow, Face, HqCard, LoadingRows, StatusLine } from './ui';
 import type { HqData } from './useHq';
 
-function Branch({ node, onOpen, paused, depth }: { node: OrgNode; onOpen: (a: CrewAgent) => void; paused: ReadonlySet<string>; depth: number }) {
+/** One person in the reporting chart: a row that can never push its container wider (min-w-0 all the way down, text truncates). */
+function OrgRow({ node, onOpen, paused, compact }: { node: OrgNode; onOpen: (a: CrewAgent) => void; paused: ReadonlySet<string>; compact?: boolean }) {
   return (
-    <li className="hq-tree-item">
-      <button type="button" onClick={() => onOpen(node.agent)} className="hq-focus hq-tree-node">
-        <Face agent={node.agent} size={30} paused={paused.has(node.agent.id)} />
-        <span className="min-w-0"><span className="block truncate text-sm font-semibold">{node.agent.name.split(' ')[0]}</span><span className="block truncate text-xs font-normal text-muted-foreground">{node.agent.title}</span></span>
-      </button>
+    <button type="button" onClick={() => onOpen(node.agent)} className="hq-focus hq-org-row" data-compact={compact ? 'true' : undefined} aria-label={`${node.agent.name}, ${node.agent.title}. Open profile`}>
+      <Face agent={node.agent} size={compact ? 24 : 32} paused={paused.has(node.agent.id)} />
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{node.agent.name.split(' ')[0]}</span><span className="block truncate text-xs text-muted-foreground">{node.agent.title}</span></span>
+    </button>
+  );
+}
+
+/** A branch: the person, then whoever reports to them, as indented rows. Depth is shown by one thin rail, never by width. */
+function OrgBranch({ node, onOpen, paused }: { node: OrgNode; onOpen: (a: CrewAgent) => void; paused: ReadonlySet<string> }) {
+  return (
+    <div className="hq-org-card min-w-0">
+      <OrgRow node={node} onOpen={onOpen} paused={paused} />
       {node.reports.length ? (
-        <ul className={cn('hq-tree', depth > 2 && 'hq-tree-tight')}>
-          {node.reports.map((r) => <Branch key={r.agent.id} node={r} onOpen={onOpen} paused={paused} depth={depth + 1} />)}
+        <ul className="hq-org-rail">
+          {node.reports.map((r) => <li key={r.agent.id} className="min-w-0"><OrgRow node={r} onOpen={onOpen} paused={paused} compact /></li>)}
         </ul>
       ) : null}
-    </li>
+    </div>
+  );
+}
+
+function OrgChart({ tree, onOpen, paused }: { tree: OrgNode[]; onOpen: (a: CrewAgent) => void; paused: ReadonlySet<string> }) {
+  return (
+    <div className="space-y-3" aria-label="Who reports to whom">
+      <p className="hq-org-owner">You, the owner</p>
+      {tree.map((root) => (
+        <div key={root.agent.id} className="space-y-3 min-w-0">
+          <div className="hq-org-card hq-org-lead"><OrgRow node={{ agent: root.agent, reports: [] }} onOpen={onOpen} paused={paused} /></div>
+          {root.reports.length ? <div className="hq-org-grid">{root.reports.map((r) => <OrgBranch key={r.agent.id} node={r} onOpen={onOpen} paused={paused} />)}</div> : null}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -52,15 +74,8 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
       </div>
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <HqCard flat className="h-fit hq-pad">
-          <Eyebrow>Who reports to whom</Eyebrow>
-          <ul className="mt-3 space-y-2">
-            <li><span className="hq-tree-root">You, the owner</span>
-              <ul className="hq-tree">{tree.map((n) => <Branch key={n.agent.id} node={n} onOpen={onOpen} paused={paused} depth={1} />)}</ul>
-            </li>
-          </ul>
-        </HqCard>
+      <div className="space-y-5">
+        <HqCard flat className="hq-pad"><Eyebrow>Who reports to whom</Eyebrow><div className="mt-3"><OrgChart tree={tree} onOpen={onOpen} paused={paused} /></div></HqCard>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1">

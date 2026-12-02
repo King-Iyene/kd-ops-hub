@@ -95,7 +95,7 @@ export function HqShell() {
   }, [view, data, navigate, openAgent, focus, sub, topic]);
 
   return (
-    <div className="crew-hq hq-glass -m-1 md:m-0">
+    <div className="crew-hq hq-root">
       <a href="#hq-content" className="hq-skip" onClick={(e) => { e.preventDefault(); document.getElementById('hq-content')?.focus(); }}>Skip to Crew HQ content</a>
       <p className="sr-only" role="status" aria-live="polite">{data.items.length} decision{data.items.length === 1 ? '' : 's'} waiting for you{live ? `, ${live} meeting${live === 1 ? '' : 's'} live` : ''}</p>
       <div className="flex gap-5">

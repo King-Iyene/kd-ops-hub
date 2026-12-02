@@ -26,12 +26,12 @@ describe('Settings, as its own module', () => {
     expect(text).not.toContain('accounts-card');
   });
 
-  it('has a side menu with every section, and shows one section at a time', () => {
+  it('has a dropdown with every section, and shows one section at a time', () => {
     const onSub = vi.fn();
     const { rerender } = render(<SettingsView data={data} sub="computer" onSub={onSub} />);
-    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(nav.querySelectorAll('button')).toHaveLength(5);
-    fireEvent.click(screen.getByRole('button', { name: 'Claude account' }));
+    const picker = screen.getByRole('combobox', { name: 'Settings section' });
+    expect(picker.querySelectorAll('option')).toHaveLength(5);
+    fireEvent.change(picker, { target: { value: 'account' } });
     expect(onSub).toHaveBeenCalledWith('account');
     const shows: [Parameters<typeof SettingsView>[0]['sub'], string][] = [['account', 'accounts-card'], ['cliq', 'cliq-hub'], ['office', 'office-viewers'], ['permissions', 'Standing permissions']];
     for (const [sub, text] of shows) {

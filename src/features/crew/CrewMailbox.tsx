@@ -34,6 +34,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
   const actions = useHqActions(data.agents);
   const paused = usePausedIds();
   const [selected, setSelected] = useState<string | null>(null);
+  const [showAllUpdates, setShowAllUpdates] = useState(false);
 
   // a message opened from a pop-up is the one shown first
   useEffect(() => { if (open && focusId) setSelected(focusId); }, [open, focusId]);
@@ -44,39 +45,35 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
   const item = sel.index >= 0 ? data.items[sel.index] : undefined;
   const total = data.items.length;
   const step = (dir: 1 | -1) => { const i = stepIndex(sel.index, dir, total); if (i >= 0) setSelected(ids[i]); };
-  const busy = data.agents.filter((a) => a.status === 'working' || a.status === 'thinking').length;
+  const workingNow = data.agents.filter((a) => a.status === 'working' || a.status === 'thinking');
+  const busy = workingNow.length;
   const openHq = (qs = '') => { onOpenChange(false); navigate('/crew' + qs); };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="crew-hq flex w-full flex-col gap-0 border-l border-white/15 bg-background/55 p-0 backdrop-blur-2xl backdrop-saturate-150 sm:max-w-xl">
-        <SheetHeader className="space-y-3 border-b border-white/10 p-4 text-left">
+      <SheetContent side="right" className="crew-hq hq-cc flex w-full flex-col gap-0 border-l bg-background p-0 sm:max-w-xl">
+        <SheetHeader className="space-y-3 border-b p-4 text-left">
           <div className="flex items-start justify-between gap-3 pr-8">
-            <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>Everything your executives need from you.</SheetDescription></div>
-            <Btn tone="go" onClick={() => openHq()}>Open Crew HQ<ArrowUpRight className="h-4 w-4" /></Btn>
+            <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>{total + data.updates.length === 0 ? 'Nothing needs you right now.' : total ? `${total} ${total === 1 ? 'thing needs' : 'things need'} you` : `${data.updates.length} to read`}</SheetDescription></div>
+            <Btn tone="soft" onClick={() => openHq()}>Open Crew HQ<ArrowUpRight className="h-4 w-4" /></Btn>
           </div>
           <LimitBanner onOpen={() => openHq('?view=agents&sub=usage')} />
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {([['Decisions', data.proposalsWaiting + data.ordersChallenged], ['Questions', data.questionsOpen], ['Working now', busy]] as const).map(([l, v]) => (
-              <div key={l} className="rounded-xl border border-white/15 bg-white/5 p-2 backdrop-blur-md"><p className={cn('hq-num text-xl font-bold leading-tight', v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{v}</p><p className="hq-eyebrow !text-[10px]">{l}</p></div>
-            ))}
+          <div className="hq-strip">
+            <span className="hq-strip-item"><span className="hq-dot" data-tone={data.proposalsWaiting + data.ordersChallenged ? 'risk' : 'ok'} aria-hidden /><span className="hq-num font-semibold">{data.proposalsWaiting + data.ordersChallenged}</span><span className="text-muted-foreground">decisions</span></span>
+            <span className="hq-strip-item"><span className="hq-dot" data-tone={data.questionsOpen ? 'warn' : 'ok'} aria-hidden /><span className="hq-num font-semibold">{data.questionsOpen}</span><span className="text-muted-foreground">questions</span></span>
+            <span className="hq-strip-item"><span className="hq-dot" data-tone={busy ? 'signal' : undefined} aria-hidden /><span className="hq-num font-semibold">{busy}</span><span className="text-muted-foreground">working</span></span>
           </div>
-          <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="The team">
-            {data.agents.map((a) => (
-              <li key={a.id} className="shrink-0"><button type="button" title={`${a.name}: open profile`} aria-label={`Open ${a.name}'s profile in Crew HQ`} onClick={() => openHq(`?view=agents&agent=${a.id}`)} className="hq-focus rounded-full"><Face agent={a} size={34} paused={paused.has(a.id)} /></button></li>
-            ))}
-          </ul>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-          <QuickTell agents={data.agents} actions={actions} />
           <SentReceipts byId={data.byId} paused={paused} limit={2} />
           {data.error ? <ErrorState message={data.error} /> : null}
           {data.loading ? <LoadingRows rows={2} label="Loading your inbox" /> : null}
           {!data.loading && !data.error && total === 0 ? <EmptyState compact title="All clear">Decisions and answers land here.</EmptyState> : null}
 
           {item ? (
-            <div className="space-y-3">
+            <section aria-label="Needs your decision" className="space-y-3">
+              <p className="hq-eyebrow">Needs your decision</p>
               <div className="flex items-center gap-2">
                 <Btn tone="soft" aria-label="Previous decision" disabled={total < 2} onClick={() => step(-1)}><ChevronLeft className="h-4 w-4" /></Btn>
                 <div className="min-w-0 flex-1"><p className="hq-num text-xs font-bold" aria-live="polite">Decision {sel.index + 1} of {total}</p>
@@ -86,21 +83,34 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
               </div>
               <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} />
               <p className="hidden text-center text-xs text-muted-foreground md:block">Single-key shortcuts (<Kbd>J</Kbd> <Kbd>K</Kbd> <Kbd>A</Kbd> <Kbd>R</Kbd>) work in Crew HQ.</p>
-            </div>
+            </section>
           ) : null}
 
           <WithAgentGroup data={data} actions={actions} paused={paused} />
           <RetiredGroup data={data} actions={actions} />
 
+          {workingNow.length ? (
+            <section aria-label="Working now" className="space-y-2">
+              <p className="hq-eyebrow">Working now</p>
+              <ul className="hq-roster">
+                {workingNow.map((a) => (
+                  <li key={a.id}><button type="button" onClick={() => openHq(`?view=agents&agent=${a.id}`)} className="hq-roster-row hq-focus"><Face agent={a} size={28} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.name.split(' ')[0]}</span><span className="block truncate text-xs text-muted-foreground">{a.activity || 'Working'}</span></span></button></li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {data.updates.length ? (
             <section className="space-y-2">
               <div className="flex items-center justify-between"><p className="hq-eyebrow">Updates ({data.updates.length})</p>{data.updates.length > 1 ? <Btn tone="soft" className="min-h-8 px-3 py-1 text-xs" onClick={() => actions.markUpdateRead(data.updates.map((m) => m.id))}>Got it on all</Btn> : null}</div>
               <ul className="space-y-2">
-                {data.updates.slice(0, 6).map((m) => <UpdateCard key={m.id} m={m} data={data} actions={actions} paused={paused} focus={m.id === focusId} />)}
+                {data.updates.slice(0, showAllUpdates ? 30 : 3).map((m) => <UpdateCard key={m.id} m={m} data={data} actions={actions} paused={paused} focus={m.id === focusId} />)}
               </ul>
+              {data.updates.length > 3 && !showAllUpdates ? <Btn tone="soft" className="w-full" onClick={() => setShowAllUpdates(true)}>Show all {data.updates.length}</Btn> : null}
             </section>
           ) : null}
         </div>
+        <div className="border-t p-3"><QuickTell agents={data.agents} actions={actions} /></div>
       </SheetContent>
     </Sheet>
   );

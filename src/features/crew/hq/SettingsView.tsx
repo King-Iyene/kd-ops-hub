@@ -65,15 +65,16 @@ function Panel({ title, hint, children }: { title: string; hint: string; childre
 export function SettingsView({ data, sub, onSub }: { data: HqData; sub: SettingsSub; onSub: (s: SettingsSub) => void }) {
   const cur = MENU.find((m) => m.key === sub) ?? MENU[0];
   return (
-    <div className="hq-settings hq-glass">
-      <nav aria-label="Settings sections" className="hq-settings-nav hq-card hq-card-flat">
-        {MENU.map((m) => (
-          <button key={m.key} type="button" aria-current={cur.key === m.key ? 'page' : undefined} onClick={() => onSub(m.key)} className="hq-settings-item hq-focus">
-            <span className="hq-settings-ico" aria-hidden><m.icon className="h-4 w-4" /></span>
-            <span className="min-w-0">{m.label}</span>
-          </button>
-        ))}
-      </nav>
+    <div className="hq-stack">
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="settings-section" className="hq-eyebrow">Section</label>
+        <div className="hq-select-wrap">
+          <cur.icon className="h-4 w-4" aria-hidden />
+          <select id="settings-section" value={cur.key} onChange={(e) => onSub(e.target.value as SettingsSub)} className="hq-select hq-focus" aria-label="Settings section">
+            {MENU.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+          </select>
+        </div>
+      </div>
       <div className="min-w-0">
         <Panel title={cur.label} hint={cur.hint}>
           {cur.key === 'computer' ? (

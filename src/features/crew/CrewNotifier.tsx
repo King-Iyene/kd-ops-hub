@@ -40,21 +40,21 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
   const { headline, rest } = splitBanner(b.body);
   const overflowing = open || headline.length > 110 || rest.length > 0;
   return (
-    <div className="pointer-events-auto overflow-hidden rounded-3xl border border-white/30 [text-shadow:0_1px_3px_rgba(0,0,0,0.65)] bg-slate-900/35 text-white shadow-[0_24px_70px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-sky-300/30 backdrop-blur-2xl backdrop-saturate-150">
+    <div className="pointer-events-auto crew-hq overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg">
       <div className="flex gap-4 p-4">
         {b.agent ? <AvatarFace avatar={agentAvatar(b.agent)} size={56} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline gap-2"><span className="text-base font-bold text-white">{b.who}</span><span className="truncate text-sm text-sky-300">{b.title}</span><span className="ml-auto shrink-0 rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[11px] uppercase text-sky-200">{b.kind}</span></p>
-          <p className={open ? 'mt-1 whitespace-pre-wrap text-base font-bold leading-snug text-white [overflow-wrap:anywhere]' : 'mt-1 line-clamp-2 text-base font-bold leading-snug text-white [overflow-wrap:anywhere]'}>{headline}</p>
-          {rest ? <ClampedText text={rest} lines={3} expanded={open} onToggle={() => setOpen(!open)} className="mt-1" textClassName="text-[15px] font-medium leading-relaxed text-white" buttonClassName="text-sky-300" /> : null}
-          {!rest && overflowing ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:underline">{open ? <><ChevronUp className="h-3 w-3" aria-hidden />Show less</> : <><ChevronDown className="h-3 w-3" aria-hidden />Show more</>}</button> : null}
-          {b.more > 0 ? <p className="mt-1 text-xs text-slate-400">and {b.more} more message{b.more > 1 ? 's' : ''}</p> : null}
+          <p className="flex items-baseline gap-2"><span className="text-base font-semibold">{b.who}</span><span className="truncate text-sm text-muted-foreground">{b.title}</span><span className="ml-auto shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] uppercase text-muted-foreground">{b.kind}</span></p>
+          <p className={open ? 'mt-1 whitespace-pre-wrap text-base font-semibold leading-snug [overflow-wrap:anywhere]' : 'mt-1 line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]'}>{headline}</p>
+          {rest ? <ClampedText text={rest} lines={3} expanded={open} onToggle={() => setOpen(!open)} className="mt-1" textClassName="text-[15px] leading-relaxed" buttonClassName="text-[hsl(var(--hq-signal-ink))]" /> : null}
+          {!rest && overflowing ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[hsl(var(--hq-signal-ink))] hover:underline">{open ? <><ChevronUp className="h-3 w-3" aria-hidden />Show less</> : <><ChevronDown className="h-3 w-3" aria-hidden />Show more</>}</button> : null}
+          {b.more > 0 ? <p className="mt-1 text-xs text-muted-foreground">and {b.more} more message{b.more > 1 ? 's' : ''}</p> : null}
         </div>
-        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded-full text-slate-300 hover:bg-white/10"><X className="mx-auto h-4 w-4" /></button>
+        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded-full text-muted-foreground hover:bg-muted"><X className="mx-auto h-4 w-4" /></button>
       </div>
-      <div className="flex gap-2 border-t border-white/15 bg-white/5 px-4 py-2.5">
-        <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="rounded-xl bg-sky-500/90 px-4 py-2 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] hover:bg-sky-400">Open and reply</button>
-        <button type="button" onClick={onDismiss} className="rounded-xl px-4 py-2 text-sm text-slate-200 hover:bg-white/10">Dismiss</button>
+      <div className="flex gap-2 border-t border-border bg-muted/40 px-4 py-2.5">
+        <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="hq-signal-btn rounded-lg px-4 py-2 text-sm font-semibold">Open and reply</button>
+        <button type="button" onClick={onDismiss} className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">Dismiss</button>
       </div>
     </div>
   );
