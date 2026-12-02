@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -377,5 +377,24 @@ describe('Cliq reminders have no limit and escalate to the manager', () => {
     expect(p).toContain('There is NO limit on reminders');
     expect(p).toContain('tag their manager as well');
     expect(p).toContain('track time, be in the virtual office');
+  });
+});
+
+
+describe('answering the owner is quick', () => {
+  const chat = { slug: 'cfo', role: 'cfo', source: 'wake', depth: 0, name: 'Hale Stone', reason: 'The owner wrote to you: read your inbox and answer him.' };
+  it('knows an owner message from a round, a sweep or a nudge', () => {
+    expect(isOwnerChat(chat)).toBe(true);
+    expect(isOwnerChat({ ...chat, reason: 'PROACTIVE ROUND. Look over your area.' })).toBe(false);
+    expect(isOwnerChat({ ...chat, reason: 'Unread messages are waiting for you: read your inbox and answer.' })).toBe(false);
+  });
+  it('drops high effort to medium for a chat reply, and keeps it for a brief', () => {
+    expect(tierFor({ ...chat, effort: 'high' }).effort).toBe('medium');
+    expect(tierFor({ slug: 'cfo', role: 'cfo', reason: 'COMPILE THE DAILY BRIEF.', effort: 'high' }).effort).toBe('high');
+    expect(tierFor({ ...chat, effort: 'low' }).effort).toBe('low');
+  });
+  it('tells the executive to be fast only when the owner is waiting', () => {
+    expect(promptFor(chat)).toContain('SPEED: the owner is waiting');
+    expect(promptFor({ ...chat, reason: 'PROACTIVE ROUND.' })).not.toContain('SPEED: the owner is waiting');
   });
 });
