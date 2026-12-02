@@ -2,15 +2,17 @@
 // Pure code (no canvas), so it can be tested. The Executive Suite's rooms come from wing.ts; the rest are worked out from the map's walls and zones.
 
 import type { MapDef } from './types';
-import { SUITE_ROOMS } from './wing';
 
 export type RoofTone = 'slate' | 'terracotta' | 'blue' | 'sage';
 export interface Roof { id: string; x0: number; y0: number; x1: number; y1: number; title: string; tone: RoofTone; /** a whole building: drawn first, under the roofs of its rooms */ shell?: boolean; hole?: { x0: number; y0: number; x1: number; y1: number } }
 
-/** The roofs of the headquarters map: only the agents' office (the Executive Suite and its rooms) has them. Nothing else in the building is roofed. */
+/**
+ * The roof of the agents' office: ONE roof over the whole suite (the open floor, the Chief of Staff's office, the lounge, the kitchen, the restrooms and the agents' boardroom).
+ * Nothing else in the building has one. Step inside and the whole roof opens, so every room can be seen.
+ */
 export function buildRoofs(map: MapDef): Roof[] {
   if (map.style !== 'hq' || !map.zones.some((z) => z.id === 'execwing')) return [];
-  return SUITE_ROOMS.map((r) => ({ ...r, tone: 'slate' as RoofTone })).sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0));
+  return [{ id: 'suite', x0: 32, y0: 11, x1: 61, y1: 31, title: 'Executive suite', tone: 'slate', shell: true }];
 }
 
 /** Is a point inside a roof's room (the doorway counts, so the roof opens as you step in)? */

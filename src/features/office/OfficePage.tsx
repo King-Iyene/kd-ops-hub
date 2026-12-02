@@ -1661,8 +1661,8 @@ function OfficeRoom() {
         >
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           {template === 'team' ? (
-            <button type="button" onClick={() => setIsoOpen(true)} className="hq-focus fixed bottom-20 left-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-card/90 px-3 py-2 text-sm font-semibold shadow-lg backdrop-blur-md hover:bg-card" aria-label="Open the agents' office in 3D">
-              <span aria-hidden>▣</span>Agents&rsquo; office 3D
+            <button type="button" onClick={() => setIsoOpen(true)} className="hq-focus hq-signal-btn fixed bottom-20 left-3 z-30 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg" aria-label="Open the agents' office in 3D">
+              <span aria-hidden>◈</span>See the agents&rsquo; office in 3D
             </button>
           ) : null}
           {isoOpen ? <Suspense fallback={null}><AgentOffice3D map={map} items={items} agents={agentInfos} wingState={wingState} onClose={() => setIsoOpen(false)} /></Suspense> : null}

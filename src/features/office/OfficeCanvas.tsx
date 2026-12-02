@@ -1231,7 +1231,7 @@ export function OfficeCanvas(props: Props) {
       }
 
       // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
-      if (p.wingState && (roofAlphas.current.get('suite-floor') ?? 1) < 0.5) {
+      if (p.wingState && (roofAlphas.current.get('suite') ?? 1) < 0.5) {
         const col = WING_COLOR[p.wingState];
         const off = p.wingState === 'offline';
         for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {
@@ -1460,7 +1460,7 @@ export function OfficeCanvas(props: Props) {
           roofAlphas.current.set(room.id, next);
           if (next > 0.5) closedRoofs.push(room);
           if (room.x1 + 1 < view.x0 || room.x0 > view.x1 || room.y1 + 1 < view.y0 || room.y0 > view.y1 + 2) continue;
-          const isFloor = room.id === 'suite-floor';
+          const isFloor = room.id === 'suite';
           drawRoofRoom(ctx, room, theme, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null });
         }
       }
