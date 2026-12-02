@@ -145,8 +145,8 @@ function Mailbox({ headless }: { headless: boolean }) {
       {headless ? (
         // the full-screen office has no top bar: the envelope sits at the top, just left of the sky (weather) pill, with the number of things waiting for you
         <button type="button" onClick={() => { setFocusId(null); setOpen(true); }} aria-label={`Open the Command Center, ${count} waiting`} title="Command Center: what your executives need from you"
-          className={cn('crew-hq hq-focus fixed right-[11.5rem] top-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border shadow-md backdrop-blur-md transition hover:scale-105',
-            count > 0 ? 'hq-signal-btn border-transparent ring-2 ring-[hsl(var(--hq-signal)/0.4)]' : 'border-white/[0.08] bg-background/55 text-foreground opacity-80 hover:opacity-100')}>
+          className={cn('crew-hq hq-focus fixed right-[11.5rem] top-3 z-40 flex h-8 w-8 items-center justify-center rounded-lg border transition',
+            count > 0 ? 'hq-signal-btn border-transparent' : 'border-border bg-card text-foreground hover:bg-muted')}>
           <Mail className="h-4 w-4" />
           {count > 0 ? <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{count > 99 ? '99+' : count}</span> : null}
         </button>

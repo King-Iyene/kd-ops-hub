@@ -371,20 +371,18 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   head(ctx, L, p.dir, !!p.typing, t);
   ctx.restore();
 
-  // name tag: deep glass with a thin cool edge, a status dot (the same look as everyone's)
+  // name tag: a flat slate pill with a hairline edge and a status dot. The dot is the only colour.
   ctx.font = '600 9.5px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const dotW = p.dot ? 8 : 0;
   const w = ctx.measureText(p.name).width + 12 + dotW;
   const ty = py - 38 - Math.round(44 * (SIZE - 1)) - 6 - (p.tagLift ?? 0) + (p.seated ? 2 : 0);
-  ctx.fillStyle = 'rgba(15,23,42,0.25)';
-  rrect(ctx, px - w / 2 + 1, ty - 7, w, 14, 7); ctx.fill();
-  ctx.fillStyle = dark ? 'rgba(3,26,38,0.92)' : 'rgba(4,38,53,0.88)';
+  ctx.fillStyle = dark ? 'rgba(20,23,27,0.94)' : 'rgba(255,255,255,0.96)';
   rrect(ctx, px - w / 2, ty - 7.5, w, 14, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,236,255,0.38)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.22)'; ctx.lineWidth = 1;
   rrect(ctx, px - w / 2, ty - 7.5, w, 14, 7); ctx.stroke();
   if (p.dot) ell(ctx, px - w / 2 + 8, ty - 0.3, 2.3, 2.3, p.dot);
-  ctx.fillStyle = '#e8fbff';
+  ctx.fillStyle = dark ? '#e6e8eb' : '#1c2024';
   ctx.fillText(p.name, px + dotW / 2, ty);
 }

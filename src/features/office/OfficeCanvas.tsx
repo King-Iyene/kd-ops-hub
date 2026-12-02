@@ -1,4 +1,4 @@
-import { WING_COLOR, type WingState } from './world/wingGlow';
+import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
@@ -1216,25 +1216,39 @@ export function OfficeCanvas(props: Props) {
         ctx.restore();
       }
 
-      // the agents' wing glows in the colour of what they are doing, so everybody sees it, whether or not they can see the agents
+      // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
       if (p.wingState) {
         const col = WING_COLOR[p.wingState];
-        const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.7 + 0.3 * Math.sin(now / 420) : 1;
         const off = p.wingState === 'offline';
         for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {
           const x = r.x0 * TILE, y = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
           ctx.save();
-          ctx.globalAlpha = (off ? 0.1 : 0.2) * pulse;
+          ctx.globalAlpha = off ? 0.07 : 0.1;
           ctx.fillStyle = col;
           ctx.fillRect(x, y, w, h);
-          ctx.globalAlpha = (off ? 0.5 : 0.95) * pulse;
-          ctx.shadowColor = col;
-          ctx.shadowBlur = off ? 10 : 28;
+          ctx.globalAlpha = off ? 0.6 : 0.9;
           ctx.strokeStyle = col;
-          ctx.lineWidth = 4;
-          ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
           ctx.restore();
         }
+        // one small label on the open floor
+        ctx.save();
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const label = WING_LABEL[p.wingState];
+        const lw = ctx.measureText(label).width + 26;
+        const lx = WING.x0 * TILE + 12, ly = WING.y0 * TILE + 12;
+        ctx.fillStyle = 'rgba(20,23,27,0.92)';
+        ctx.beginPath(); ctx.roundRect(lx, ly, lw, 20, 6); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(lx + 0.5, ly + 0.5, lw - 1, 19, 6); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(lx + 11, ly + 10, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e6e8eb';
+        ctx.fillText(label, lx + 20, ly + 10.5);
+        ctx.restore();
       }
 
       // the huddle bell on the lounge floor: it swings while it rings
