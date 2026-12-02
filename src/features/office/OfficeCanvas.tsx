@@ -1,4 +1,4 @@
-import { ROOF_PULSE, ROOF_TINT, WING_ACCENT, WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
+import { ROOF_PULSE, ROOF_TINT, WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { drawRoomGlow } from './world/wingFx';
 import { SUITE_ROOMS } from './world/wing';
 import { WING } from './world/wing';
@@ -307,6 +307,7 @@ export function OfficeCanvas(props: Props) {
     const ctx = canvas.getContext('2d')!;
     let raf = 0;
     let last = performance.now();
+    const glowK = { current: 1 };   // how strongly the rooms' soft light shows: 1 from outside, fading to 0 once you are inside
     const roofAlphas = { current: new Map<string, number>() };   // each roof: 1 = closed, 0 = open
     const roofCache = { current: { map: null as unknown, roofs: [] as Roof[] } };
     let w = 0;
@@ -1235,8 +1236,12 @@ export function OfficeCanvas(props: Props) {
       // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
       if (p.wingState && (roofAlphas.current.get('suite') ?? 1) < 0.5) {
         const col = WING_COLOR[p.wingState];
-        // every room under the roof glows: the hall, Hale's office, the lounge, the kitchen, the WC and the boardroom, each lit from its own walls, the light moving
-        SUITE_ROOMS.forEach((r, i) => drawRoomGlow(ctx, r.x0 * TILE, r.y0 * TILE, (r.x1 - r.x0 + 1) * TILE, (r.y1 - r.y0 + 1) * TILE, p.wingState!, col, WING_ACCENT[p.wingState!], now, i * 1.3, TILE));
+        // every room under the roof has a soft, slow light from its walls, but ONLY while you are outside it: once you walk in, the office shows its own colours and the light fades out
+        const inSuite = me.x >= 32 && me.x < 62 && me.y >= 11 && me.y < 32;
+        glowK.current += ((inSuite ? 0 : 1) - glowK.current) * Math.min(1, dt * 3);
+        if (glowK.current > 0.02) {
+          SUITE_ROOMS.forEach((r, i) => drawRoomGlow(ctx, r.x0 * TILE, r.y0 * TILE, (r.x1 - r.x0 + 1) * TILE, (r.y1 - r.y0 + 1) * TILE, p.wingState!, col, now, i * 1.3, TILE, glowK.current));
+        }
         // signs above the doors of the suite's rooms, on the wall beside each doorway (never over furniture)
         ctx.save();
         ctx.font = '700 8px system-ui, sans-serif';
@@ -1444,9 +1449,9 @@ export function OfficeCanvas(props: Props) {
       // or meeting glows softly on the floor, and two who are talking are joined by a thin line of light
       if (p.wingState && p.map.zones.some((z) => z.id === 'execwing')) {
         const base = WING_COLOR[p.wingState];
-        const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.6 + 0.4 * Math.sin(now / 520) : p.wingState === 'offline' ? 0.25 : 0.55;
+        const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.6 + 0.4 * Math.sin(now / 2400) : p.wingState === 'offline' ? 0.25 : 0.55;
         ctx.save();
-        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 34 * pulse + 10; ctx.globalAlpha = 0.85 * pulse + 0.1; ctx.lineWidth = 3;
+        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 14 * pulse + 6; ctx.globalAlpha = (0.5 * pulse + 0.1) * (0.3 + 0.7 * glowK.current); ctx.lineWidth = 2;
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.restore();
       }
