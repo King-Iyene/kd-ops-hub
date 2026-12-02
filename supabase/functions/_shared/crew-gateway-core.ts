@@ -45,7 +45,7 @@ export function pickLessons(rows: { kind?: string | null; body?: string | null }
 
 export const OPS = [
   'whoami', 'team', 'owner_open', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -149,6 +149,35 @@ function minutesOf(a: Json): Json | null {
   return { summary, decisions: shortList(v, 'decisions'), needs_owner: shortList(v, 'needs_owner'), action_items };
 }
 
+/** KDOps sources whose rows ARE money going out: a proposal to create or change one is a money proposal. */
+const MONEY_SOURCES = new Set(['payment_batches', 'payment_items', 'payroll_runs']);
+export function isMoneyProposal(action: string, source: unknown): boolean {
+  return action === 'draft.batch_payment' || action === 'draft.payroll_run' || ((action === 'app.create' || action === 'app.update') && typeof source === 'string' && MONEY_SOURCES.has(source));
+}
+
+/**
+ * A proposal that moves money must show the owner EVERYTHING, so he never has to trust a summary: every line with its amount and where the number came from, the exact total, everyone
+ * left out and why, and every figure that was assumed rather than read. A guessed number is never a line: an unknown amount goes under "excluded" with the reason, so the owner sees it.
+ * Checked here, in code, so a prompt that is ignored cannot let a vague money proposal through.
+ */
+export function checkMoneyEvidence(ev: Json): void {
+  const how = ' A money proposal must show everything in evidence: line_items [{name, amount_ngn, basis}] (every payee or line, one per row, with the source of the number), total_ngn (the exact sum, re-added), excluded [{name, reason}] (everyone left out and why, e.g. amount unknown; an empty list when nobody), assumptions [text] (every rate or figure you did not read from the system, each marked as an assumption; an empty list when none). Never guess an amount: list it under excluded and ask.';
+  const items = ev.line_items;
+  if (!Array.isArray(items) || items.length === 0 || items.length > 300) throw new GatewayError('evidence.line_items must list every line (1 to 300).' + how);
+  let sum = 0;
+  items.forEach((it, i) => {
+    if (!isObj(it) || typeof it.name !== 'string' || it.name.trim() === '' || it.name.length > 120) throw new GatewayError(`line_items[${i}] needs a name.` + how);
+    if (typeof it.amount_ngn !== 'number' || !Number.isFinite(it.amount_ngn) || it.amount_ngn <= 0) throw new GatewayError(`line_items[${i}] (${String(it.name).slice(0, 40)}) needs amount_ngn above 0: if the amount is unknown, put the name under excluded instead.` + how);
+    if (typeof it.basis !== 'string' || it.basis.trim().length < 3 || it.basis.length > 240) throw new GatewayError(`line_items[${i}] (${it.name}) needs a basis: where the amount comes from (a row, a file, a message).` + how);
+    sum += it.amount_ngn;
+  });
+  if (typeof ev.total_ngn !== 'number' || !Number.isFinite(ev.total_ngn) || Math.abs(ev.total_ngn - sum) > 0.5) throw new GatewayError(`evidence.total_ngn must equal the sum of the lines (the lines add up to ${Math.round(sum * 100) / 100}). Re-add it.` + how);
+  const ex = ev.excluded;
+  if (!Array.isArray(ex) || ex.length > 300 || !ex.every((x) => isObj(x) && typeof x.name === 'string' && x.name.trim() !== '' && typeof x.reason === 'string' && x.reason.trim() !== '')) throw new GatewayError('evidence.excluded must be a list of {name, reason} (an empty list when nobody is left out).' + how);
+  const as = ev.assumptions;
+  if (!Array.isArray(as) || as.length > 50 || !as.every((x) => typeof x === 'string' && x.trim() !== '' && x.length <= 300)) throw new GatewayError('evidence.assumptions must be a list of short texts (an empty list when you assumed nothing).' + how);
+}
+
 /**
  * Turns one request into the single database call that answers it. `lookup` turns an agent's slug ("cfo") into its id.
  * Anything not listed in OPS is refused.
@@ -184,6 +213,7 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
         if (a.table_id !== undefined && a.table_id !== null && a.table_id !== '') throw new GatewayError('an app action takes a source, not a table_id');
         payload = { ...payload, source };
       }
+      if (isMoneyProposal(action, payload.source)) checkMoneyEvidence(obj(a, 'evidence'));
       return {
         fn: 'crew_propose',
         args: {
@@ -312,6 +342,20 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
     case 'meeting_post': {
       const minutes = minutesOf(a);
       return { fn: 'crew_meeting_post', args: { p_agent: agentId, p_meeting: uuid(a, 'meeting_id'), p_body: text(a, 'body', 1200, minutes === null) ?? '', p_minutes: minutes } };
+    }
+    // an agent calls a meeting like a person in an office: a topic, the ONE decision it must reach, an opening statement, and 1 to 5 colleagues. The caller chairs it. The database
+    // enforces the limits (a decision is required, 1 a day for a Head, 3 for the Chief of Staff, 4 for the team, 3 open at once, no repeated topic) and the owner can end it.
+    case 'call_meeting': {
+      const raw = a.members;
+      if (!Array.isArray(raw) || raw.length < 1 || raw.length > 5 || !raw.every((x) => typeof x === 'string' && /^[a-z][a-z0-9_]{1,30}$/.test(x))) throw new GatewayError('members must be a list of 1 to 5 colleague slugs');
+      const ids: string[] = [];
+      for (const slug of new Set(raw as string[])) {
+        const id = await lookup(slug);
+        if (!id) throw new GatewayError(`no agent called ${slug}`);
+        if (id === agentId) throw new GatewayError('you chair it already: invite colleagues, not yourself');
+        ids.push(id);
+      }
+      return { fn: 'crew_meeting_call_by_agent', args: { p_agent: agentId, p_topic: text(a, 'topic', 300), p_opening: text(a, 'opening', 1200), p_decision: text(a, 'decision', 300), p_members: ids, p_rounds: int(a, 'rounds', 1, 2, 1) } };
     }
     // a post to the TEAM in Cliq, under the owner's standing permission. Only the shape is checked here: the database decides (permission, daily cap, kinds,
     // the text rules, who may be tagged) and writes every attempt, allowed or refused, to the log. The gateway then posts what the database allowed.
