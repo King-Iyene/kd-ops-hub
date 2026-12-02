@@ -1244,8 +1244,15 @@ export function OfficeCanvas(props: Props) {
         ctx.beginPath(); ctx.roundRect(lx, ly, lw, 20, 6); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.roundRect(lx + 0.5, ly + 0.5, lw - 1, 19, 6); ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.arc(lx + 11, ly + 10, 3.5, 0, Math.PI * 2); ctx.fill();
+        // a shape per state as well as a colour, so it reads without colour: circle = standing by, triangle = working, diamond = waiting for you, dash = offline
+        ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 2;
+        const gx = lx + 11, gy = ly + 10;
+        ctx.beginPath();
+        if (p.wingState === 'idle') ctx.arc(gx, gy, 3.8, 0, Math.PI * 2);
+        else if (p.wingState === 'working') { ctx.moveTo(gx - 3.6, gy - 4); ctx.lineTo(gx + 4.4, gy); ctx.lineTo(gx - 3.6, gy + 4); ctx.closePath(); }
+        else if (p.wingState === 'needs') { ctx.moveTo(gx, gy - 4.6); ctx.lineTo(gx + 4.2, gy); ctx.lineTo(gx, gy + 4.6); ctx.lineTo(gx - 4.2, gy); ctx.closePath(); }
+        else { ctx.moveTo(gx - 4, gy); ctx.lineTo(gx + 4, gy); }
+        if (p.wingState === 'offline') ctx.stroke(); else ctx.fill();
         ctx.fillStyle = '#e6e8eb';
         ctx.fillText(label, lx + 20, ly + 10.5);
         ctx.restore();
