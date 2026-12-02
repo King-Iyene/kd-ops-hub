@@ -6,8 +6,9 @@ import { cn } from '@/lib/utils';
 import { AvatarFace } from '@/features/office/AvatarFace';
 import { agentAvatar } from '@/features/office/world/agents';
 import type { CrewAgent, CrewMeeting, CrewMeetingMember, CrewMessage, MeetingStatus } from '../crewDb';
-import { useCallMeeting, useCrewAgents, useCrewMeetingLines, useCrewMeetingMembers, useCrewMeetings, useMeetingEnd, useMeetingSay } from '../useCrew';
+import { useCallMeeting, useCrewAgents, useCrewMeetingLines, useCrewMeetingMembers, useCrewMeetings, useMeetingEnd, useMeetingSay, useSay } from '../useCrew';
 import { ago } from '../helpers';
+import { decisionBody, decisionRecipients, QUICK_ANSWERS } from '../meetingDecision';
 
 /**
  * Live agent meetings, on the same dark slate panel as the Command Center cards. The owner calls a meeting (a topic, some context, 2 to 8 executives, a chair),
@@ -167,6 +168,62 @@ function Bubble({ line, agent, mine }: { line: CrewMessage; agent?: CrewAgent; m
   );
 }
 
+/**
+ * The questions the minutes put to the owner, each with a box to answer in. "Send my decisions" delivers the answers to the chair and to every executive who holds an
+ * action item, as one message each, so the team acts on them; a change still comes back as a proposal the owner approves in the To-Do tab.
+ */
+function DecisionReply({ meeting, byId, bySlug }: { meeting: CrewMeeting; byId: Map<string, CrewAgent>; bySlug: Map<string, CrewAgent> }) {
+  const { toast } = useToast();
+  const say = useSay();
+  const questions = meeting.minutes?.needs_owner ?? [];
+  const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ''));
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string[]>([]);
+  const body = decisionBody(meeting.topic, questions, answers);
+  const to = decisionRecipients(meeting.chair_agent, (meeting.minutes?.action_items ?? []).map((i) => i.agent), bySlug);
+  const names = to.map((id) => firstName(byId.get(id)));
+  const set = (i: number, v: string) => setAnswers((a) => a.map((x, j) => (j === i ? v : x)));
+
+  const send = async () => {
+    if (!body || busy) return;
+    setBusy(true);
+    const done: string[] = [];
+    try {
+      for (const id of to) { await say.mutateAsync({ agentId: id, body }); done.push(firstName(byId.get(id))); }
+      setSentTo(done); setAnswers(questions.map(() => ''));
+      toast({ title: 'Decisions sent', description: `${done.join(', ')} will act on them.` });
+    } catch (e) {
+      if (done.length) setSentTo(done);
+      toast({ title: done.length ? `Sent to ${done.join(', ')} only` : 'Not sent', description: e instanceof Error ? e.message : 'Try again.', variant: 'destructive' });
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="mt-3 rounded-lg border border-[hsl(var(--hq-warn)/0.4)] bg-[hsl(var(--hq-warn)/0.1)] p-3" aria-label="Your decisions">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-[hsl(var(--hq-warn))]">Needs your decision</h4>
+      <ol className="mt-2 space-y-3">
+        {questions.map((q, i) => (
+          <li key={i} className="text-sm text-foreground">
+            <p className="font-medium">{i + 1}. {q}</p>
+            <label htmlFor={`decision-${meeting.id}-${i}`} className="sr-only">Your decision on question {i + 1}</label>
+            <Textarea id={`decision-${meeting.id}-${i}`} value={answers[i] ?? ''} onChange={(e) => set(i, e.target.value)} rows={1} maxLength={600} placeholder="Your decision"
+              className="mt-1 border-border bg-background text-foreground placeholder:text-muted-foreground" />
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {QUICK_ANSWERS.map((a) => <button key={a.label} type="button" onClick={() => set(i, a.text)} className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-semibold text-foreground/80 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{a.label}</button>)}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Btn tone="go" onClick={send} disabled={!body || busy}><Send className="mr-1 inline h-4 w-4" aria-hidden />{busy ? 'Sending…' : 'Send my decisions'}</Btn>
+        <span className="text-xs text-muted-foreground">Goes to {names.join(', ')}.</span>
+      </div>
+      {sentTo.length ? <p role="status" className="mt-2 text-xs font-semibold text-[hsl(var(--hq-ok))]">Sent to {sentTo.join(', ')}. They act on it and bring any change to your To-Do tab.</p> : null}
+      <p className="mt-2 text-xs text-muted-foreground">If a decision means a change, the executive will put it in your To-Do tab as a proposal. Nothing is done until you approve it there.</p>
+    </div>
+  );
+}
+
 function Minutes({ meeting, byId, bySlug }: { meeting: CrewMeeting; byId: Map<string, CrewAgent>; bySlug: Map<string, CrewAgent> }) {
   const mins = meeting.minutes;
   const chair = byId.get(meeting.chair_agent);
@@ -186,13 +243,7 @@ function Minutes({ meeting, byId, bySlug }: { meeting: CrewMeeting; byId: Map<st
           <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-foreground">{mins.decisions.map((d, i) => <li key={i}>{d}</li>)}</ul></div>
       ) : null}
 
-      {mins.needs_owner.length > 0 ? (
-        <div className="mt-3 rounded-lg border border-[hsl(var(--hq-warn)/0.4)] bg-[hsl(var(--hq-warn)/0.1)] p-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-[hsl(var(--hq-warn))]">Needs your decision</h4>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-foreground">{mins.needs_owner.map((d, i) => <li key={i}>{d}</li>)}</ul>
-          <p className="mt-2 text-xs text-muted-foreground">If a decision means a change, the executive will put it in your To-Do tab as a proposal. Nothing is done until you approve it there.</p>
-        </div>
-      ) : null}
+      {mins.needs_owner.length > 0 ? <DecisionReply meeting={meeting} byId={byId} bySlug={bySlug} /> : null}
 
       {perAgent.length > 0 ? (
         <div className="mt-3"><h4 className="text-xs font-semibold uppercase tracking-wide text-primary">Action items</h4>
