@@ -1147,10 +1147,10 @@ export function OfficeCanvas(props: Props) {
       // items and people drawn together so someone walking behind a desk is hidden by it
       if (!sortCache.current || sortCache.current.src !== p.items) {
         const sorted = [...p.items].sort((a, b) => depth(a) - depth(b));
-        // every wall of the headquarters is a solid block with height: each wall tile joins the furniture in the depth order, so people walk behind them
+        // the walls of the agents' office (the Executive Suite) are solid blocks with height, in depth order with the furniture and people; nothing else in the building is changed
         const slabs: Item[] = [];
-        if (p.map.style === 'hq') {
-          for (let ty = 0; ty < p.map.h; ty++) for (let tx = 0; tx < p.map.w; tx++) {
+        if (p.map.zones.some((z) => z.id === 'execwing')) {
+          for (let ty = 11; ty <= 31; ty++) for (let tx = 32; tx <= 61; tx++) {
             if (!p.map.walls[ty]?.[tx]) continue;
             slabs.push({ id: `slab-${tx}-${ty}`, t: 'wallslab', x: tx, y: ty, r: p.map.walls[ty + 1]?.[tx] ? 0 : 1 });
           }
@@ -1179,7 +1179,7 @@ export function OfficeCanvas(props: Props) {
           pi += 1;
         }
         while (qi < petList.length && depth(petList[qi]) < depth(it)) { drawItems(ctx, [petList[qi]], theme, now); qi += 1; }
-        if (it.t === 'wallslab') { if (onScreen(it)) { const inSuite = it.x >= 32 && it.x <= 61 && it.y >= 11 && it.y <= 31; drawWallSlab(ctx, it.x, it.y, it.r === 1, inSuite && (it.y === 31 || it.y === 11), theme.dark, !inSuite); } }
+        if (it.t === 'wallslab') { if (onScreen(it)) { drawWallSlab(ctx, it.x, it.y, it.r === 1, it.y === 31 || it.y === 11, theme.dark); } }
         else if (onScreen(it)) drawItems(ctx, [it], theme, now);
       }
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
