@@ -22,7 +22,7 @@ function greeting(d = new Date()) { const h = d.getHours(); return h < 5 ? 'Work
 
 function StripItem({ tone, value, label, onClick }: { tone: 'risk' | 'warn' | 'signal' | 'ok' | 'neutral'; value: number | string; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="hq-strip-item hq-focus" aria-label={`${value} ${label}`}>
+    <button type="button" onClick={onClick} data-tone={tone === 'neutral' ? undefined : tone} className="hq-strip-item hq-focus" aria-label={`${value} ${label}`}>
       <span className="hq-dot" data-tone={tone === 'neutral' ? undefined : tone} aria-hidden />
       <span className="hq-num font-semibold">{value}</span>
       <span className="text-muted-foreground">{label}</span>
@@ -132,7 +132,7 @@ function Roster({ agents, onOpen }: { agents: CrewAgent[]; onOpen: (a: CrewAgent
         const last = runs.byAgent.get(a.id) ?? a.last_seen_at;
         return (
           <li key={a.id}>
-            <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} className="hq-roster-row hq-focus">
+            <button type="button" onClick={() => onOpen(a)} aria-label={`${a.name}, ${isPaused ? 'paused' : a.status}. Open profile`} data-status={isPaused ? 'paused' : a.status} className="hq-roster-row hq-focus">
               <Face agent={a} size={32} paused={isPaused} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{a.name}<span className="ml-2 text-xs font-normal text-muted-foreground">{a.title}</span></span>

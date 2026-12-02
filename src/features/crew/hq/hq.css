@@ -231,3 +231,26 @@ html.dark .crew-hq { color-scheme: dark; }
 .hq-cc-head { border-top: 3px solid hsl(var(--hq-signal)); }
 .hq-roster-row:hover { background: hsl(var(--hq-accent) / 0.07); }
 .hq-chip[data-tone='signal'] { background: hsl(var(--hq-accent) / 0.14); }
+
+/* ── colour design: tinted states, a soft wash of each section's colour behind the page, coloured kinds in the Command Center ── */
+.hq-root { background-image: radial-gradient(70% 38% at 0% 0%, hsl(var(--hq-accent) / 0.10), transparent 70%), radial-gradient(50% 30% at 100% 0%, hsl(var(--hq-accent) / 0.05), transparent 70%); background-color: hsl(var(--background)); }
+.hq-strip-item[data-tone='risk'] { background: hsl(var(--hq-risk) / 0.10); border-color: hsl(var(--hq-risk) / 0.38); }
+.hq-strip-item[data-tone='warn'] { background: hsl(var(--hq-warn) / 0.12); border-color: hsl(var(--hq-warn) / 0.4); }
+.hq-strip-item[data-tone='ok'] { background: hsl(var(--hq-ok) / 0.09); border-color: hsl(var(--hq-ok) / 0.3); }
+.hq-strip-item[data-tone='signal'] { background: hsl(var(--hq-signal) / 0.11); border-color: hsl(var(--hq-signal) / 0.4); }
+.hq-roster-row { border-left: 3px solid transparent; }
+.hq-roster-row[data-status='working'], .hq-roster-row[data-status='thinking'] { border-left-color: hsl(var(--hq-signal)); background: linear-gradient(90deg, hsl(var(--hq-signal) / 0.09), transparent 55%); }
+.hq-roster-row[data-status='waiting_approval'] { border-left-color: hsl(var(--hq-warn)); background: linear-gradient(90deg, hsl(var(--hq-warn) / 0.12), transparent 55%); }
+.hq-roster-row[data-status='meeting'] { border-left-color: hsl(350 72% 56%); background: linear-gradient(90deg, hsl(350 72% 56% / 0.09), transparent 55%); }
+.hq-roster-row[data-status='idle'] { border-left-color: hsl(var(--hq-ok) / 0.6); }
+.hq-signal-btn { background: linear-gradient(180deg, hsl(var(--primary)), hsl(var(--primary) / 0.86)); box-shadow: 0 6px 14px -6px hsl(var(--primary) / 0.65), inset 0 1px 0 hsl(0 0% 100% / 0.18); }
+/* the Command Center: a coloured head, and each kind of item in its own colour */
+.hq-cc-head { background: linear-gradient(180deg, hsl(var(--hq-signal) / 0.14), transparent); }
+.hq-kind { display: inline-flex; align-items: center; gap: 7px; }
+.hq-kind::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: hsl(var(--hq-idle)); }
+.hq-kind[data-kind='decide'] { color: hsl(var(--hq-warn)); }
+.hq-kind[data-kind='decide']::before { background: hsl(var(--hq-warn)); }
+.hq-kind[data-kind='working'] { color: hsl(var(--hq-signal-ink)); }
+.hq-kind[data-kind='working']::before { background: hsl(var(--hq-signal)); animation: hq-pulse 1.8s ease-in-out infinite; }
+.hq-kind[data-kind='updates']::before { background: hsl(199 88% 50%); }
+.hq-card.hq-glow { background-image: linear-gradient(135deg, hsl(var(--hq-accent) / 0.08), transparent 55%); }

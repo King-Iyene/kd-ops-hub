@@ -1237,12 +1237,12 @@ export function OfficeCanvas(props: Props) {
         for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {
           const x = r.x0 * TILE, y = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
           ctx.save();
-          ctx.globalAlpha = off ? 0.07 : 0.1;
+          ctx.globalAlpha = off ? 0.06 : 0.09;
           ctx.fillStyle = col;
           ctx.fillRect(x, y, w, h);
-          ctx.globalAlpha = off ? 0.6 : 0.9;
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 3;
+          ctx.globalAlpha = off ? 0.5 : 0.85;
+          ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = off ? 6 : 18;
+          ctx.lineWidth = 2.5;
           ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
           ctx.restore();
         }
@@ -1449,6 +1449,44 @@ export function OfficeCanvas(props: Props) {
       const stageZone = p.map.zones.find((z) => z.id === 'stage');
       const onStage = !!stageZone && people.some((q) => q.x >= stageZone.x && q.x < stageZone.x + stageZone.w && q.y >= stageZone.y && q.y < stageZone.y + stageZone.h);
       drawLighting(ctx, p.map, p.items.filter(onScreen), theme, now, onStage);
+      // the executive building glows in the colour of what the agents are doing (everybody sees this); and, for the owner who sees the agents, each agent that is working, talking
+      // or meeting glows softly on the floor, and two who are talking are joined by a thin line of light
+      if (p.wingState && p.map.zones.some((z) => z.id === 'execwing')) {
+        const base = WING_COLOR[p.wingState];
+        const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.6 + 0.4 * Math.sin(now / 520) : p.wingState === 'offline' ? 0.25 : 0.55;
+        ctx.save();
+        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 34 * pulse + 10; ctx.globalAlpha = 0.85 * pulse + 0.1; ctx.lineWidth = 3;
+        ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
+        ctx.restore();
+      }
+      if (p.agents && p.agents.length > 0) {
+        const byId = new Map(p.agents.map((a) => [a.id, a]));
+        const kindColor = (a: AgentInfo, s: AgentSim): string | null => {
+          if (a.status === 'meeting') return '#f0507f';
+          if (a.status === 'waiting_approval') return '#e0a526';
+          if (s.trip && !s.moving && s.mode === 'wander') return '#22d3ee';
+          if (a.status === 'working' || a.status === 'thinking') return '#4c9aff';
+          if (s.act?.kind === 'coffee') return '#f59e0b';
+          if (s.act?.kind === 'lounge') return '#34d399';
+          return null;
+        };
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const [id, s] of agentSims) {
+          const a = byId.get(id); if (!a) continue;
+          const c = kindColor(a, s); if (!c) continue;
+          const cx = s.x * TILE, cy = s.y * TILE, r = TILE * 2.3, pulse = 0.75 + 0.25 * Math.sin(now / 420 + cx);
+          const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+          g.addColorStop(0, c + 'aa'); g.addColorStop(1, c + '00');
+          ctx.globalAlpha = 0.34 * pulse; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+          const partner = s.trip && !s.moving ? agentSims.get(s.trip.to) : undefined;
+          if (partner && !partner.moving && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.2) {
+            ctx.globalAlpha = 0.7 * pulse; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(partner.x * TILE, partner.y * TILE - 14); ctx.stroke(); ctx.shadowBlur = 0;
+          }
+        }
+        ctx.restore();
+      }
       // every building and every enclosed room has a roof: closed from outside, open while you are inside, and cut away when you zoom in close (like a doll's house)
       if (roofCache.current.map !== p.map) roofCache.current = { map: p.map, roofs: buildRoofs(p.map) };
       const closedRoofs: Roof[] = [];
