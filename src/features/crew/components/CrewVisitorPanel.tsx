@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Send, Users } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from '../hq/Composer';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { AvatarFace } from '@/features/office/AvatarFace';

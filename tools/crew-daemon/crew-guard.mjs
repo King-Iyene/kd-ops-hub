@@ -139,6 +139,18 @@ function bashDecision(command, env) {
   return `${bin} is not allowed. You may use git, gh pr create/view/checks, npm/npx test and lint.`;
 }
 
+/** An executive's session may use the Read tool ONLY to look at a picture the owner attached (they are saved in CREW_ATTACH_DIR by the gateway call). Anything else is refused: no keys, no settings, no other files.
+ *  The engineering head's own repository reading (CREW_READ_ANY=1) is left as it was. Returns null to allow, or the reason. Fails closed. */
+export function attachmentReadDecision(input, env = process.env) {
+  if (env.CREW_READ_ANY === '1') return null;
+  const dir = env.CREW_ATTACH_DIR;
+  const p = input && typeof input === 'object' ? input.file_path : null;
+  if (!dir || typeof p !== 'string') return 'Reading files is only for pictures the owner attached.';
+  if (!/\.(jpe?g|png|webp|gif)$/i.test(p)) return 'You may only look at pictures the owner attached.';
+  if (!insideRoot(dir, p) || norm(p, pathMod(dir)) === norm(dir, pathMod(dir))) return 'You may only look at pictures the owner attached to a message.';
+  return null;
+}
+
 /** The hard rules of the engineer session. Returns null to allow, or the reason to refuse. Fails closed. */
 export function engineerDecision(toolName, input, env = process.env) {
   const root = env.CREW_ENGINEER_ROOT;
@@ -180,6 +192,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       const why = engineerDecision(j.tool_name, j.tool_input, process.env);
       return why ? deny(why) : process.exit(0);
     }
+    if (j.tool_name === 'Read') { const why = attachmentReadDecision(j.tool_input, process.env); return why ? deny(why) : process.exit(0); }
     if (META.test(j.tool_name)) process.exit(0);
     if (!/ZohoMCP_executeTool$/.test(j.tool_name)) return deny('Only the approved WorkDrive tools may be used.');
     const inner = j.tool_input?.body?.tool_name ?? j.tool_input?.tool_name;

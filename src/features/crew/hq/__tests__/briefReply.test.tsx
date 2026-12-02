@@ -23,7 +23,7 @@ describe('the Today brief reply box', () => {
     const box = screen.getByLabelText('Message Hale');
     fireEvent.change(box, { target: { value: 'status?' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(send).toHaveBeenCalledWith('a1', 'status?', 'brief', expect.any(Function));
+    expect(send).toHaveBeenCalledWith('a1', 'status?', 'brief', expect.any(Function), []);
     expect(screen.getByRole('status').textContent).toContain('Sent. Hale is on it');
     expect(screen.getByRole('status').textContent).toContain('The answer will appear here');
   });

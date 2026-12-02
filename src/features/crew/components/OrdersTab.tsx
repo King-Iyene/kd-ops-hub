@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Gavel } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { AutoTextarea as Textarea } from '../hq/Composer';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { CrewOrder, OrderStatus } from '../crewDb';

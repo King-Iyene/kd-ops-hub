@@ -1,8 +1,7 @@
 // A proper chat: the thread is the ONLY part that scrolls, it opens on the newest message, the box is pinned at the bottom and always visible, and a slim
 // status line above it says where your last message has got to. Used in the agent profile drawer and in the office chat.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Send } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AvatarFace } from '@/features/office/AvatarFace';
 import { useMyAvatar } from '@/features/office/data';
@@ -11,10 +10,10 @@ import { useAuthStore } from '@/store/authStore';
 import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ClampedText } from '../components/ClampedText';
 import { chatRows, chatStatus, isNearBottom, scrollAction } from './chatLayout';
-import { Btn, Chip, Face } from './ui';
+import { Composer, AttachmentThumbs } from './Composer';
+import { Chip, Face } from './ui';
 import type { Pickup } from './logic';
 
-const MAX_BOX_PX = 144;   // about six lines
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** Your own face, drawn from your office avatar, at the end of your messages. */
@@ -31,7 +30,7 @@ export function ChatThread({ agent, firstName, thread, onSend, sending, pickup, 
   firstName: string;
   /** oldest first */
   thread: CrewMessage[];
-  onSend: (text: string, clear: () => void) => void;
+  onSend: (text: string, clear: () => void, files?: File[]) => void;
   sending: boolean;
   pickup: Pickup;
   /** a line that must not be missed, shown above the box (for example "paused") */
@@ -46,7 +45,6 @@ export function ChatThread({ agent, firstName, thread, onSend, sending, pickup, 
   dictation?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
   const [pill, setPill] = useState(false);
   const opened = useRef(true);
@@ -77,15 +75,7 @@ export function ChatThread({ agent, firstName, thread, onSend, sending, pickup, 
 
   useEffect(() => { if (dictation) setText(dictation); }, [dictation]);
 
-  // the box grows with what is typed, up to about six lines, then scrolls inside itself
-  useEffect(() => {
-    const t = box.current;
-    if (!t) return;
-    t.style.height = 'auto';
-    t.style.height = Math.min(t.scrollHeight, MAX_BOX_PX) + 'px';
-  }, [text]);
 
-  const go = () => { if (text.trim() && !sending) onSend(text.trim(), () => setText('')); };
 
   return (
     <div className={cn('crew-hq flex min-h-0 flex-1 flex-col', className)}>
@@ -100,7 +90,8 @@ export function ChatThread({ agent, firstName, thread, onSend, sending, pickup, 
               <div className={cn('flex min-w-0 max-w-[88%] flex-col', r.mine ? 'items-end' : 'items-start')}>
                 <div className={cn('px-3.5 py-2 text-sm leading-relaxed', r.mine ? 'hq-bubble-mine rounded-2xl rounded-br-md' : 'hq-bubble-theirs rounded-2xl rounded-bl-md')}>
                   {!r.mine && r.m.kind !== 'message' && r.m.kind !== 'reply' ? <span className="mb-0.5 block text-[11px] font-bold uppercase tracking-wide opacity-80">{r.m.kind}</span> : null}
-                  <ClampedText text={r.m.body} lines={5} buttonClassName={r.mine ? 'text-current opacity-90' : undefined} />
+                  {r.m.attachments?.length && r.m.body === '(a picture)' ? null : <ClampedText text={r.m.body} lines={5} buttonClassName={r.mine ? 'text-current opacity-90' : undefined} />}
+                  <AttachmentThumbs items={r.m.attachments} className={r.mine ? 'justify-end' : undefined} />
                 </div>
                 {r.last ? <p className="mt-0.5 px-1 text-[11px] text-muted-foreground">{r.mine ? 'You' : firstName} · {clock(r.m.created_at)}</p> : null}
               </div>
@@ -117,13 +108,8 @@ export function ChatThread({ agent, firstName, thread, onSend, sending, pickup, 
       <div className="shrink-0 border-t border-border bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
         {notice}
         {status && pickup !== 'paused' ? <p className="mb-1.5 flex items-center gap-2 text-xs" role="status"><Chip tone={status.tone}>{status.text}</Chip></p> : null}
-        <div className="flex items-end gap-2">
-          <Textarea ref={box} aria-label={`Message ${firstName}`} value={text} rows={1} onChange={(e) => setText(e.target.value)} placeholder={placeholder ?? `Message ${firstName}…`}
-            className="min-h-10 flex-1 resize-none bg-background py-2.5" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
-          {extras}
-          <Btn tone="go" onClick={go} disabled={!text.trim() || sending} aria-label="Send"><Send className="h-4 w-4" /><span className="hidden sm:inline">Send</span></Btn>
-        </div>
-        <p className="mt-1 text-[11px] text-muted-foreground">Enter sends · Shift+Enter for a new line</p>
+        <Composer ariaLabel={`Message ${firstName}`} value={text} onChange={setText} sending={sending} placeholder={placeholder ?? `Message ${firstName}…`} leading={extras}
+          onSubmit={(files, done) => onSend(text.trim(), () => { setText(''); done(); }, files)} />
       </div>
     </div>
   );

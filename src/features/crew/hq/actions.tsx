@@ -35,15 +35,15 @@ export function useHqActions(agents: CrewAgent[]) {
   const { snooze, wake } = useSnoozed();
   const nameOf = useCallback((id: string | null) => firstName(agents.find((a) => a.id === id)), [agents]);
 
-  const send = useCallback((agentId: string, body: string, about?: string, onDone?: () => void) => {
+  const send = useCallback((agentId: string, body: string, about?: string, onDone?: () => void, files?: File[]) => {
     // a message to someone who has left the team cannot be delivered (the database refuses it): say so instead of a red "unknown agent"
     if (agents.length > 0 && !agents.some((a) => a.id === agentId)) {
       toast({ title: 'That person has left the team', description: 'A message to them cannot be delivered. Send it to the colleague who took over their work instead.', variant: 'destructive' });
       return;
     }
-    say.mutate({ agentId, body }, {
+    say.mutate({ agentId, body, files }, {
       onSuccess: (id) => {
-        addReceipt({ id: String(id ?? agentId + Date.now()), agentId, at: new Date().toISOString(), text: body, about });
+        addReceipt({ id: String(id ?? agentId + Date.now()), agentId, at: new Date().toISOString(), text: body || '(a picture)', about });
         toast({ title: `Sent: ${nameOf(agentId)} is on it`, description: 'They are woken to read it. The status shows below while it is picked up.' });
         onDone?.();
       },
