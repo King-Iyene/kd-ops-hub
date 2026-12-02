@@ -64,7 +64,7 @@ import { isLive, upcoming, useOfficeLife } from './useOfficeLife';
 import { gamesOn } from './games';
 import { useOfficeFont } from './ui';
 import { notifyPing, useMissedReset, useNotifySetting, isDesktopApp } from './notify';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFAULT_PLACE, PLACES, fetchWeather } from './world/weather';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { roleLabel } from '@/lib/roles';
@@ -371,6 +371,18 @@ function OfficeRoom() {
   const [deskZone, setDeskZone] = useState<Zone | null>(null);
   const [deskBusy, setDeskBusy] = useState(false);
   const myClaim = (claims ?? []).find((c) => c.user_id === profile?.id) ?? null;
+  // if my office disappeared (an admin action, a rebuilt layout...), the database puts it back when it is still free. Asked at most once per office and person, and only when I have none and the list is loaded; it changes nothing otherwise.
+  const restoreAsked = useRef<string | null>(null);
+  const queryClientForClaims = useQueryClient();
+  useEffect(() => {
+    if (!space?.id || !profile?.id || claims === undefined || myClaim) return;
+    const key = space.id + ':' + profile.id;
+    if (restoreAsked.current === key) return;
+    restoreAsked.current = key;
+    void supabase.rpc('office_restore_my_claim', { p_space: space.id }).then(({ data }) => {
+      if (typeof data === 'string' && data) void queryClientForClaims.invalidateQueries({ queryKey: ['office', 'claims', space.id] });
+    });
+  }, [space?.id, profile?.id, claims, myClaim, queryClientForClaims]);
   const ownerOf = (officeId: string) => {
     const c = (claims ?? []).find((x) => x.office_id === officeId);
     return c ? (directory ?? []).find((p) => p.id === c.user_id) ?? null : null;
