@@ -71,4 +71,6 @@ its worktree, no web or other connectors. Only `git`, `gh pr create/view/checks`
 
 Needs: the `gh` command signed in, and the repo clone at `ENGINEER_REPO_DIR` with `npm install` done (the worktree reuses its `node_modules`).
 Optional settings in `crew-daemon.env`: `ENGINEER_REPO_DIR=G:/GitHub Repos/kd-ops-hub`, `ENGINEER_WORK_DIR=C:/Users/KING/crew-work`, `ENGINEER_TIMEOUT_SECONDS=1500`, `MODEL_ENGINEER`, `EFFORT_ENGINEER=high`.
+**Arthur on Claude web (optional, on your subscription, no API key).** A cloud routine named "Arthur web engineer" (claude.ai/code/routines, id trig_014SRDZqXXsfLT3kMpZPmmkS) builds an approved task in a cloud session, on a branch Arthur names (arthur/...), and opens the pull request. It never merges. To switch it on: open the routine, Add trigger > API, click Generate token (shown once; it can only fire this one routine), then add to crew-daemon.env: ARTHUR_ROUTINE_ID=trig_014SRDZqXXsfLT3kMpZPmmkS and ARTHUR_ROUTINE_TOKEN=<the token>, and restart the daemon. ARTHUR_MODE=local (default) builds on this PC and uses the web only when this PC has no local copy of the code or the proposal says where=web; ARTHUR_MODE=web uses the web first and falls back to this PC if the web start fails. The fire has no idempotency key, so the daemon never retries it. Limits: 30 fires an hour per routine.
+
 Tests: `npx vitest run tools/crew-daemon`.
