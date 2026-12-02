@@ -8,7 +8,7 @@ const arg = process.argv.slice(2).join(' ').trim();
 
 if (!key) { console.error('No CREW_KEY: run this only inside a Crew session.'); process.exit(2); }
 let body;
-try { body = JSON.parse(arg); } catch { console.error('Pass one JSON object, for example: node crew-call.mjs \'{"op":"whoami"}\''); process.exit(2); }
+try { body = JSON.parse(arg); } catch { console.error('That was not one valid JSON object. Most often an apostrophe ended the single quotes early: write it as \\u0027 inside the JSON (Hale\\u0027s), use no double quotes inside text, then send it again ONCE. Example: node crew-call.mjs \'{"op":"whoami"}\''); process.exit(2); }
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
