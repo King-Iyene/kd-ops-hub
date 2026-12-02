@@ -435,3 +435,7 @@ export function ideaReplyBody(title: string, text: string): string {
   const head = `About your idea "${t.length > 100 ? t.slice(0, 100) + '…' : t}": ${text.trim()}`;
   return isGoAhead(text) ? `${head}\nThis is a go-ahead: carry it out now and report back to me when it is done.` : head;
 }
+
+/** Safe to approve in one go: a low-risk proposal that does not delete, trash or remove anything. Everything else you decide one at a time. */
+export const isBulkSafe = (i: DecisionItem): i is Extract<DecisionItem, { kind: 'proposal' }> => i.kind === 'proposal' && i.proposal.risk === 'low' && !/delete|trash|remove|retire|fire/i.test(i.proposal.action);
+
