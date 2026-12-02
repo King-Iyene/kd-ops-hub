@@ -1,6 +1,6 @@
 // Crew HQ: the app shell. A slim rail on the left (a bottom bar on a phone), a top bar with the command bar, and one section at a time.
 // The section, sub-view, open profile and focused decision all live in the address (?view=&sub=&agent=&focus=), so back, forward and links work.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Brain, CalendarClock, Columns3, ListChecks, PanelLeftClose, PanelLeftOpen, Settings2, Sun, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -16,7 +16,7 @@ import { LimitBanner } from './LimitsCard';
 import { DaemonBanner } from './DaemonBanner';
 import { MeetingsView, type MeetingsSub } from './MeetingsView';
 import { MemoryView, type MemorySub } from './MemoryView';
-import { SettingsView } from './SettingsView';
+import { SettingsView, SETTINGS_SUBS } from './SettingsView';
 import { TodayView } from './TodayView';
 import { useHqData } from './useHq';
 import { WorkView, type WorkSub } from './WorkView';
@@ -90,7 +90,7 @@ export function HqShell() {
       case 'agents': return <AgentsView data={data} onOpen={openAgent} sub={pick(sub, AGENT_SUBS, 'team')} onSub={(s) => navigate('agents', { sub: s })} />;
       case 'meetings': return <MeetingsView topic={topic} sub={pick(sub, MEET_SUBS, 'meetings')} onSub={(s) => navigate('meetings', { sub: s })} />;
       case 'memory': return <MemoryView data={data} sub={pick(sub, MEMORY_SUBS, 'week')} onSub={(s) => navigate('memory', { sub: s })} onOpenAgent={openAgent} />;
-      default: return <SettingsView data={data} />;
+      default: return <SettingsView data={data} sub={pick(sub, SETTINGS_SUBS, 'computer')} onSub={(s) => navigate('settings', { sub: s })} />;
     }
   }, [view, data, navigate, openAgent, focus, sub, topic]);
 
@@ -103,18 +103,20 @@ export function HqShell() {
         <nav aria-label="Crew HQ sections" onKeyDown={onNavKey} className={cn('hidden shrink-0 transition-[width] duration-200 md:block', expanded ? 'w-52' : 'w-[4.25rem]')}>
           <div className="hq-rail sticky top-0 flex flex-col gap-1 rounded-2xl p-2">
             <div className={cn('mb-1 flex items-center gap-2 px-2 py-2', !expanded && 'justify-center px-0')}>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[hsl(var(--hq-signal))] text-sm font-black text-[hsl(252_100%_99%)] dark:text-[hsl(252_60%_12%)]" aria-hidden>C</span>
+              <span className="hq-mark shrink-0" aria-hidden>C</span>
               {expanded ? <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Crew HQ</span><span className="block text-[11px] text-muted-foreground">Mission control</span></span> : null}
             </div>
             {VIEWS.map((v) => {
               const n = NAV[v];
               const count = badge(v);
               return (
-                <button key={v} type="button" data-rail aria-current={view === v ? 'page' : undefined} aria-label={`${n.label}${count ? `, ${count}` : ''}`} title={n.label} onClick={() => navigate(v)} className={cn('hq-rail-item hq-focus', !expanded && 'justify-center px-0')}>
+                <Fragment key={v}>{v === 'settings' ? <div className="hq-rail-sep" role="separator" /> : null}
+                <button type="button" data-rail aria-current={view === v ? 'page' : undefined} aria-label={`${n.label}${count ? `, ${count}` : ''}`} title={n.label} onClick={() => navigate(v)} className={cn('hq-rail-item hq-focus', !expanded && 'justify-center px-0')}>
                   <n.icon className="h-5 w-5 shrink-0" aria-hidden />
                   {expanded ? <span className="min-w-0 flex-1 truncate text-left">{n.label}</span> : null}
-                  {count ? <span className={cn('hq-num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[hsl(var(--hq-signal))] px-1.5 text-[11px] font-bold text-[hsl(252_100%_99%)] dark:text-[hsl(252_60%_12%)]', !expanded && 'absolute right-1.5 top-1.5 h-4 min-w-4 px-1 text-[10px]')} aria-hidden>{count > 99 ? '99+' : count}</span> : null}
+                  {count ? <span className={cn('hq-num inline-flex h-5 min-w-5 items-center justify-center rounded-full hq-count px-1.5 text-[11px] font-bold', !expanded && 'absolute right-1.5 top-1.5 h-4 min-w-4 px-1 text-[10px]')} aria-hidden>{count > 99 ? '99+' : count}</span> : null}
                 </button>
+                </Fragment>
               );
             })}
             <button type="button" onClick={toggleRail} aria-expanded={expanded} aria-label={expanded ? 'Collapse the rail' : 'Expand the rail'} className={cn('hq-rail-item hq-focus mt-1', !expanded && 'justify-center px-0')}>
@@ -149,7 +151,7 @@ export function HqShell() {
                 <button type="button" aria-current={view === v ? 'page' : undefined} aria-label={`${n.label}${count ? `, ${count}` : ''}`} onClick={() => navigate(v)} className={cn('hq-focus relative flex w-full flex-col items-center gap-0.5 py-2 text-[10px] font-bold', view === v ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>
                   <n.icon className="h-5 w-5" aria-hidden />
                   <span>{n.short}</span>
-                  {count ? <span className="absolute right-1/4 top-1 h-2 w-2 rounded-full bg-[hsl(var(--hq-signal))]" aria-hidden /> : null}
+                  {count ? <span className="absolute right-1/4 top-1 h-2 w-2 rounded-full bg-[hsl(var(--hq-brass))]" aria-hidden /> : null}
                   {view === v ? <span className="absolute inset-x-3 top-0 h-0.5 rounded-b bg-[hsl(var(--hq-signal))]" aria-hidden /> : null}
                 </button>
               </li>

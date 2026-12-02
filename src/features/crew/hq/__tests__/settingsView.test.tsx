@@ -16,23 +16,28 @@ import { SettingsView } from '../SettingsView';
 
 const data = { agents: [] } as unknown as HqData;
 
-describe('Settings, in sections', () => {
-  it('starts with the agents’ computer (health, the one-click setup, the plain guide, advanced keys), then the Claude account, then the rest', () => {
-    render(<SettingsView data={data} />);
+describe('Settings, as its own module', () => {
+  it('opens on the agents’ computer: health, the one-click setup, the plain guide, advanced keys', () => {
+    render(<SettingsView data={data} sub="computer" onSub={vi.fn()} />);
     const text = document.body.textContent ?? '';
-    const order = ['health-card', 'setup-download', 'setup-guide', 'daemon-keys', 'accounts-card', 'cliq-hub', 'office-viewers', 'Standing permissions'].map((t) => text.indexOf(t));
+    const order = ['health-card', 'setup-download', 'setup-guide', 'daemon-keys'].map((t) => text.indexOf(t));
     expect(order.every((n) => n >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(text).not.toContain('accounts-card');
   });
 
-  it('has a jump bar to every section', () => {
-    const scrolled: string[] = [];
-    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { scrolled.push(this.id); };
-    render(<SettingsView data={data} />);
-    const nav = screen.getByRole('navigation', { name: 'Jump to a section' });
+  it('has a side menu with every section, and shows one section at a time', () => {
+    const onSub = vi.fn();
+    const { rerender } = render(<SettingsView data={data} sub="computer" onSub={onSub} />);
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
     expect(nav.querySelectorAll('button')).toHaveLength(5);
     fireEvent.click(screen.getByRole('button', { name: 'Claude account' }));
-    expect(scrolled).toContain('settings-account');
-    for (const id of ['settings-pc', 'settings-account', 'settings-cliq', 'settings-office', 'settings-permissions']) expect(document.getElementById(id)).toBeTruthy();
+    expect(onSub).toHaveBeenCalledWith('account');
+    const shows: [Parameters<typeof SettingsView>[0]['sub'], string][] = [['account', 'accounts-card'], ['cliq', 'cliq-hub'], ['office', 'office-viewers'], ['permissions', 'Standing permissions']];
+    for (const [sub, text] of shows) {
+      rerender(<SettingsView data={data} sub={sub} onSub={onSub} />);
+      expect(document.body.textContent).toContain(text);
+      expect(document.body.textContent).not.toContain('health-card');
+    }
   });
 });

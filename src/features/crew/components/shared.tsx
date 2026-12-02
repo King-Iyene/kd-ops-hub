@@ -3,8 +3,8 @@ import type { CrewAgent, Risk } from '../crewDb';
 import { STATUS_LABEL } from '../orgChart';
 
 const STATUS_DOT: Record<string, string> = {
-  offline: 'bg-muted-foreground/40', idle: 'bg-emerald-500', working: 'bg-blue-500', thinking: 'bg-violet-500',
-  waiting_approval: 'bg-amber-500', walking: 'bg-sky-500', meeting: 'bg-fuchsia-500',
+  offline: 'bg-muted-foreground/40', idle: 'bg-emerald-500', working: 'bg-blue-500', thinking: 'bg-sky-400',
+  waiting_approval: 'bg-amber-500', walking: 'bg-sky-500', meeting: 'bg-blue-400',
 };
 
 export function Avatar({ agent, size = 36 }: { agent: Pick<CrewAgent, 'name' | 'color'>; size?: number }) {

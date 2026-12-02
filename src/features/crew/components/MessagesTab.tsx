@@ -12,7 +12,7 @@ import { enterToSend } from '../enterToSend';
 
 const KIND_TONE: Record<string, string> = {
   challenge: 'bg-red-500/15 text-red-600', alert: 'bg-amber-500/15 text-amber-700', reminder: 'bg-amber-500/15 text-amber-700',
-  report: 'bg-blue-500/15 text-blue-700', brief: 'bg-violet-500/15 text-violet-700', reply: 'bg-muted text-muted-foreground', message: 'bg-muted text-muted-foreground',
+  report: 'bg-blue-500/15 text-blue-700', brief: 'bg-teal-500/15 text-teal-700', reply: 'bg-muted text-muted-foreground', message: 'bg-muted text-muted-foreground',
 };
 
 const VOICE_KEY = 'crew.voice';

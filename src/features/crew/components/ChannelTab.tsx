@@ -13,7 +13,7 @@ import { Empty } from './shared';
 
 const KIND_TONE: Record<string, string> = {
   challenge: 'bg-red-500/15 text-red-500', alert: 'bg-amber-500/15 text-amber-500', reminder: 'bg-amber-500/15 text-amber-500',
-  report: 'bg-sky-500/15 text-sky-500', brief: 'bg-violet-500/15 text-violet-400', question: 'bg-emerald-500/15 text-emerald-500',
+  report: 'bg-sky-500/15 text-sky-500', brief: 'bg-teal-500/15 text-teal-400', question: 'bg-emerald-500/15 text-emerald-500',
 };
 
 /** Who a message mentions: every "@First" that matches an executive's first name (case does not matter), once each. */

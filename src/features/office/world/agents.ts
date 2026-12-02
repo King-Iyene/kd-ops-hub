@@ -128,10 +128,10 @@ export function agentAvatar(a: Pick<AgentInfo, 'slug' | 'color'>): AvatarStyle {
 export function statusDot(status: AgentStatus): string {
   switch (status) {
     case 'working': return '#3b82f6';
-    case 'thinking': return '#8b5cf6';
+    case 'thinking': return '#38bdf8';
     case 'waiting_approval': return '#f59e0b';
     case 'walking': return '#0ea5e9';
-    case 'meeting': return '#d946ef';
+    case 'meeting': return '#60a5fa';
     case 'idle': return '#22c55e';
     default: return '#9ca3af';
   }

@@ -1,4 +1,5 @@
 // SETTINGS: the existing Cliq, office-viewer and daemon-key cards, plus a read-only look at what each agent is standing-permitted to do.
+import { Eye, KeyRound, MessageSquare, Monitor, ShieldCheck } from 'lucide-react';
 import { useCrewPrivate } from '../useCrew';
 import { CliqHub } from '../components/CliqHub';
 import { DaemonKeys } from '../components/DaemonKeys';
@@ -39,66 +40,65 @@ function StandingPermissions({ data }: { data: HqData }) {
   );
 }
 
-const SECTIONS: { id: string; label: string }[] = [
-  { id: 'settings-pc', label: 'The agents’ computer' },
-  { id: 'settings-account', label: 'Claude account' },
-  { id: 'settings-cliq', label: 'Cliq' },
-  { id: 'settings-office', label: 'Who sees the office' },
-  { id: 'settings-permissions', label: 'What agents may do' },
+export type SettingsSub = 'computer' | 'account' | 'cliq' | 'office' | 'permissions';
+export const SETTINGS_SUBS: SettingsSub[] = ['computer', 'account', 'cliq', 'office', 'permissions'];
+const MENU: { key: SettingsSub; label: string; hint: string; icon: typeof Monitor }[] = [
+  { key: 'computer', label: 'The agents’ computer', hint: 'Is it working, and set up a computer with one button.', icon: Monitor },
+  { key: 'account', label: 'Claude account', hint: 'Which Claude account the agents run on. Switch it here; sign in again if a login expires.', icon: KeyRound },
+  { key: 'cliq', label: 'Cliq', hint: 'Where the team follow-ups are posted.', icon: MessageSquare },
+  { key: 'office', label: 'Who sees the office', hint: 'Who may look in on the office and talk to the agents.', icon: Eye },
+  { key: 'permissions', label: 'What agents may do', hint: 'What each agent may propose. Everything is for you to approve.', icon: ShieldCheck },
 ];
 
-function Section({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) {
+function Panel({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="hq-stack scroll-mt-4">
+    <section aria-label={title} className="hq-stack hq-rise">
       <div>
-        <h2 id={`${id}-h`} className="text-base font-bold">{title}</h2>
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <h2 className="hq-h2">{title}</h2>
+        <p className="hq-meta mt-0.5 text-sm">{hint}</p>
       </div>
       {children}
     </section>
   );
 }
 
-export function SettingsView({ data }: { data: HqData }) {
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+export function SettingsView({ data, sub, onSub }: { data: HqData; sub: SettingsSub; onSub: (s: SettingsSub) => void }) {
+  const cur = MENU.find((m) => m.key === sub) ?? MENU[0];
   return (
-    <div className="hq-stack hq-glass">
-      <nav aria-label="Jump to a section" className="flex flex-wrap gap-1.5">
-        {SECTIONS.map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)} className="hq-focus rounded-full border px-3 py-1 text-xs font-semibold hover:bg-muted">{x.label}</button>)}
+    <div className="hq-settings hq-glass">
+      <nav aria-label="Settings sections" className="hq-settings-nav hq-card hq-card-flat">
+        {MENU.map((m) => (
+          <button key={m.key} type="button" aria-current={cur.key === m.key ? 'page' : undefined} onClick={() => onSub(m.key)} className="hq-settings-item hq-focus">
+            <span className="hq-settings-ico" aria-hidden><m.icon className="h-4 w-4" /></span>
+            <span className="min-w-0">{m.label}</span>
+          </button>
+        ))}
       </nav>
-
-      <Section id="settings-pc" title="The agents’ computer" hint="Is it working, and set up a computer with one button.">
-        <DaemonHealthCard />
-        <HqCard flat className="hq-pad">
-          <Eyebrow>Set up</Eyebrow>
-          <h3 className="mt-1 text-base font-bold">Put the agents on a computer</h3>
-          <p className="mb-3 mt-1 text-sm text-muted-foreground">One button makes one file. Open the file on the computer that should run the agents. It installs everything and starts them. You type nothing.</p>
-          <SetupDownload />
-        </HqCard>
-        <DaemonSetupGuide />
-        <details className="rounded-2xl border bg-card/40 px-4 py-3 text-sm">
-          <summary className="cursor-pointer font-semibold">Advanced: only the keys file</summary>
-          <p className="mt-2 text-xs text-muted-foreground">For a computer that already has the agents set up the older way. Most people never need this.</p>
-          <div className="hq-embed mt-2"><DaemonKeys /></div>
-        </details>
-      </Section>
-
-      <Section id="settings-account" title="Claude account" hint="Which Claude account the agents run on. Switch with the dropdown; sign in again if a login expires.">
-        <ClaudeAccountsCard />
-      </Section>
-
-      <div className="grid gap-[var(--hq-gap)] xl:grid-cols-2">
-        <Section id="settings-cliq" title="Cliq" hint="Where the team follow-ups are posted.">
-          <div className="hq-embed"><CliqHub /></div>
-        </Section>
-        <Section id="settings-office" title="Who sees the office" hint="Who may look in on the office and talk to the agents.">
-          <div className="hq-embed"><OfficeViewers /></div>
-        </Section>
+      <div className="min-w-0">
+        <Panel title={cur.label} hint={cur.hint}>
+          {cur.key === 'computer' ? (
+            <>
+              <DaemonHealthCard />
+              <HqCard flat className="hq-pad">
+                <Eyebrow>Set up</Eyebrow>
+                <h3 className="mt-1 text-base font-bold">Put the agents on a computer</h3>
+                <p className="mb-3 mt-1 text-sm text-muted-foreground">One button makes one file. Open the file on the computer that should run the agents. It installs everything and starts them. You type nothing.</p>
+                <SetupDownload />
+              </HqCard>
+              <DaemonSetupGuide />
+              <details className="rounded-2xl border bg-card/40 px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-semibold">Advanced: only the keys file</summary>
+                <p className="mt-2 text-xs text-muted-foreground">For a computer that already has the agents set up the older way. Most people never need this.</p>
+                <div className="hq-embed mt-2"><DaemonKeys /></div>
+              </details>
+            </>
+          ) : null}
+          {cur.key === 'account' ? <ClaudeAccountsCard /> : null}
+          {cur.key === 'cliq' ? <div className="hq-embed"><CliqHub /></div> : null}
+          {cur.key === 'office' ? <div className="hq-embed"><OfficeViewers /></div> : null}
+          {cur.key === 'permissions' ? <StandingPermissions data={data} /> : null}
+        </Panel>
       </div>
-
-      <Section id="settings-permissions" title="What agents may do" hint="What each agent may propose. Everything is for you to approve.">
-        <StandingPermissions data={data} />
-      </Section>
     </div>
   );
 }
