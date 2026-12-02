@@ -5,7 +5,9 @@ name: Arthur online engineer
 # branch, runs lint, tests and the build, and opens a pull request. A second step (not the model) then waits for the pull request's CI and merges it only when CI
 # is green, the PR has no "hold" label, and it touches nothing sensitive (migrations, payments, payroll, wallets, workflows, CLAUDE.md): those wait for the owner.
 #
-# One-time setup by the owner: add the repository secret ANTHROPIC_API_KEY, then set the repository variable ARTHUR_ONLINE to true.
+# One-time setup by the owner, NO paid API key needed: run `claude setup-token` on the PC (it signs in with the Claude subscription and prints a long-lived token), save it as the repository
+# secret CLAUDE_CODE_OAUTH_TOKEN, then set the repository variable ARTHUR_ONLINE to true. (A paid ANTHROPIC_API_KEY secret also works if one is ever added.)
+# This runs on the same subscription as the agents on the PC, so it shares that usage allowance: keep the turns low.
 # KING_MERGE_TOKEN (already a secret) is used so the pull request starts CI and a merge starts the deploy; GitHub does not start workflows for things the default token does.
 
 on:
@@ -65,11 +67,12 @@ jobs:
       - name: Claude Code builds the task
         uses: anthropics/claude-code-action@v1
         with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.KING_MERGE_TOKEN }}
           claude_args: >-
             --model claude-sonnet-5-5
-            --max-turns 120
+            --max-turns 60
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git:*),Bash(gh pr:*),Bash(gh run:*),Bash(npm:*),Bash(npx:*),Bash(node:*)"
           prompt: |
             You are Arthur's online engineer for King-Iyene/kd-ops-hub. The owner APPROVED exactly this one coding task. Do exactly it, nothing more.
