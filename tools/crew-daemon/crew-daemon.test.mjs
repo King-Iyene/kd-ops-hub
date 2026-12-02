@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
+import { webFireText, webFireRequest, webRoutineReady, onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -605,5 +605,30 @@ describe('online engineer', () => {
     const t = a.find((x) => x.startsWith('task=')).slice(5);
     expect(t.length).toBeLessThanOrEqual(4000);
     expect(t).not.toMatch(/[ -]/);
+  });
+});
+
+describe('Arthur on Claude web (cloud routine)', () => {
+  const task = { id: 'ABCDEF12-3456', payload: { task: 'Fix the login button', paths_hint: ['src/auth', 'src/lib/x.ts'] } };
+  it('hands the routine the branch, proposal, task and paths as plain text', () => {
+    const t = webFireText(task, 'arthur/fix-abcdef');
+    expect(t).toBe('BRANCH: arthur/fix-abcdef\nPROPOSAL: ABCDEF12-3456\nAPPROVED TASK: Fix the login button\nPATHS THAT MAY BE RELEVANT: src/auth, src/lib/x.ts');
+    expect(webFireText({ id: 'x', payload: { task: 'a'.repeat(9000) } }, 'arthur/x').length).toBeLessThan(4200);
+    expect(webFireText({ id: 'x', payload: { task: 'a\u0000b' } }, 'arthur/x')).toContain('a b');
+  });
+  it('builds the documented fire request with the per-routine token', () => {
+    const r = webFireRequest('trig_01ABC', 'sk-ant-oat01-xyz', task, 'arthur/fix-abcdef');
+    expect(r.url).toBe('https://api.anthropic.com/v1/claude_code/routines/trig_01ABC/fire');
+    expect(r.init.method).toBe('POST');
+    expect(r.init.headers.Authorization).toBe('Bearer sk-ant-oat01-xyz');
+    expect(r.init.headers['anthropic-version']).toBeTruthy();
+    expect(JSON.parse(r.init.body).text).toContain('BRANCH: arthur/fix-abcdef');
+    expect(Object.keys(r.init.headers).join()).not.toMatch(/x-api-key/i);
+  });
+  it('is ready only with a well-formed routine id and subscription token (never an API key)', () => {
+    expect(webRoutineReady('trig_01ABC', 'sk-ant-oat01-abc_DEF-1')).toBe(true);
+    expect(webRoutineReady('', 'sk-ant-oat01-abc')).toBe(false);
+    expect(webRoutineReady('trig_01ABC', 'sk-ant-api03-abc')).toBe(false);
+    expect(webRoutineReady('routine_1', 'sk-ant-oat01-abc')).toBe(false);
   });
 });

@@ -844,9 +844,51 @@ async function arthurOnline() {
   return r.ok && r.out.trim().toLowerCase() === 'true';
 }
 
+// ---------- Arthur on Claude web: a cloud routine fired through its API, on the owner's subscription (no API key) ----------
+const ROUTINE_ID = String(cfg.ARTHUR_ROUTINE_ID ?? '').trim();
+const ROUTINE_TOKEN = String(cfg.ARTHUR_ROUTINE_TOKEN ?? '').trim();
+/** ARTHUR_MODE: "local" (default: the session on this PC), "web" (the cloud routine first, this PC if the fire fails). The cloud routine is also the fallback when this PC cannot build (no local copy of the code). */
+const ARTHUR_MODE = String(cfg.ARTHUR_MODE ?? 'local').trim().toLowerCase();
+export const webRoutineReady = (id = ROUTINE_ID, token = ROUTINE_TOKEN) => /^trig_[A-Za-z0-9]+$/.test(id) && /^sk-ant-oat01-[A-Za-z0-9_-]+$/.test(token);
+/** The text handed to the routine: the approved task, branch and proposal, kept plain and under the 65,536 character limit. The routine's saved prompt tells it to treat this as the task. */
+export function webFireText(p, branch) {
+  const task = String(p.payload?.task ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').slice(0, 4000);
+  const hint = Array.isArray(p.payload?.paths_hint) ? p.payload.paths_hint.slice(0, 20).map((x) => String(x).slice(0, 300)) : [];
+  return [`BRANCH: ${branch}`, `PROPOSAL: ${p.id ?? ''}`, `APPROVED TASK: ${task}`, hint.length ? `PATHS THAT MAY BE RELEVANT: ${hint.join(', ')}` : ''].filter(Boolean).join('\n');
+}
+/** The HTTP request that starts the routine (documented: POST /v1/claude_code/routines/{id}/fire, per-routine bearer token, optional text). */
+export function webFireRequest(id, token, p, branch) {
+  return {
+    url: `https://api.anthropic.com/v1/claude_code/routines/${encodeURIComponent(id)}/fire`,
+    init: { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'Content-Type': 'application/json' }, body: JSON.stringify({ text: webFireText(p, branch) }) },
+  };
+}
+/** Fires the routine once (there is no idempotency key, so this is never retried). Returns { ok, url } or { ok: false, error }. */
+async function fireWeb(p, branch) {
+  if (!webRoutineReady()) return { ok: false, error: 'the routine id or token is missing or malformed in crew-daemon.env' };
+  try {
+    const r = await webFireRequest(ROUTINE_ID, ROUTINE_TOKEN, p, branch);
+    const res = await fetch(r.url, { ...r.init, signal: AbortSignal.timeout(30_000) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status} ${String(body?.error?.message ?? '').slice(0, 200)}`.trim() };
+    return { ok: true, url: String(body?.claude_code_session_url ?? '') };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
 /** One engineer task, start to finish: worktree, session (one retry at most), usage, cleanup. The proposal is tried once by this daemon. */
 async function runEngineerTask(slug, key, p) {
   const branch = branchFor(p);
+  const wantsWeb = ARTHUR_MODE === 'web' || p.payload?.where === 'web' || (webRoutineReady() && !hasLocalClone(ENGINEER_REPO));
+  if (wantsWeb && webRoutineReady()) {
+    const f = await fireWeb(p, branch);
+    if (f.ok) {
+      log(`engineer ${p.id}: started on Claude web on ${branch} ${f.url}`);
+      try { await gateway(key, { op: 'report_done', proposal_id: p.id, result: { ok: true, branch, note: `Started on Claude web (cloud session on your subscription)${f.url ? ': ' + f.url : ''}. It builds on ${branch} and opens the pull request; it never merges, so you or I merge it once CI is green.` } }); } catch (e) { log(`engineer: could not report the web start: ${e.message}`); }
+      engineerBusy = false;
+      return;
+    }
+    log(`engineer ${p.id}: the web start failed (${f.error}); using the local session instead`);
+  }
   if (await arthurOnline()) {
     const d = await ghRun(onlineDispatchArgs(p, branch));
     if (d.ok) {
