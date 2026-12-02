@@ -1062,7 +1062,7 @@ function OfficeRoom() {
     window.addEventListener('resize', close);
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('blur', close); window.removeEventListener('resize', close); };
   }, [ctx]);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const slot: HTMLElement | null = null;   // the people list no longer lives in the app sidebar: it opens beside the map from the map controls
   const [inviteOpen, setInviteOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [manageTab, setManageTab] = useState<ManageTab>('places');
@@ -1147,12 +1147,6 @@ function OfficeRoom() {
       toast({ title: 'Copy this link', description: url });
     }
   };
-  useEffect(() => {
-    const look = () => { const el = document.getElementById('office-sidebar-slot'); setSlot((cur) => (cur === el ? cur : el)); };
-    look();
-    const t = window.setInterval(look, 400);
-    return () => window.clearInterval(t);
-  }, []);
   const [traySize, setTraySize] = useState<0 | 1 | 2 | 3>(() => { try { const v = Number(localStorage.getItem('kd:office:tray')); return v === 0 || v === 2 || v === 3 ? v : 1; } catch { return 1; } });
   const chooseTray = (n: 0 | 1 | 2 | 3) => { setTraySize(n); try { localStorage.setItem('kd:office:tray', String(n)); } catch { /* fine */ } };
   // a window that is not the newest one for this account hangs up (so there is never a second copy of me)
