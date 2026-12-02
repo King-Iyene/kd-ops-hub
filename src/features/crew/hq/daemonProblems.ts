@@ -45,8 +45,14 @@ export function problemsOf(h: DaemonHealth | undefined, now = Date.now()): Probl
   }
   if (h.limit) {
     const resets = h.limit.resets_at ? new Date(h.limit.resets_at).getTime() : null;
-    const when = resets ? (resets > now ? `It resets at ${new Date(resets).toLocaleString()}.` : 'It should have reset: the next task will tell.') : 'Claude did not say when it resets.';
-    list.push({ id: 'limit', severity: 'red', title: 'The Claude account in use has run out of usage', why: `The agents wait; nothing is switched for you. ${when}`, fix: 'Switch to your other Claude account yourself in Agents → Token usage → Account the agents use, or wait for the reset. Messages you send meanwhile queue up and run later.', detail: h.limit.text, at: h.limit.at });
+    const over = resets !== null && resets <= now;
+    if (over) {
+      // an older report that is still on screen: the limit has reset, so the agents are already carrying on by themselves (a new report replaces this one within seconds)
+      list.push({ id: 'limit', severity: 'amber', title: 'The Claude usage limit has reset', why: 'The agents pick the waiting work up again on their own; nothing for you to do.', fix: 'If this stays for more than a few minutes, the limit was reached again: the next report will say so.', detail: h.limit.text, at: h.limit.at });
+    } else {
+      const when = resets ? `It resets at ${new Date(resets).toLocaleString()}.` : 'Claude did not say when it resets, so the agents try again every 10 minutes.';
+      list.push({ id: 'limit', severity: 'red', title: 'The Claude account in use has run out of usage', why: `The agents wait; nothing is switched for you. ${when}`, fix: 'Switch to your other Claude account yourself in Agents → Token usage → Account the agents use, or wait for the reset. Messages you send meanwhile queue up and run later.', detail: h.limit.text, at: h.limit.at });
+    }
   }
   if (!off) {
     for (const a of h.agents ?? []) {

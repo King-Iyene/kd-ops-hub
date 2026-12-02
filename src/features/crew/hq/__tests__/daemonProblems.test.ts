@@ -32,6 +32,18 @@ describe('what the daemon reports becomes plain problems', () => {
     expect(p.fix).toContain('other Claude account');
     expect(p.detail).toBe('Claude AI usage limit reached');
   });
+  it('a limit whose reset time has passed is not an alarm: it says it reset and the agents carry on by themselves', () => {
+    const p = problemsOf(with_({ limit: { at: new Date(Date.now() - 3600_000).toISOString(), resets_at: new Date(Date.now() - 60_000).toISOString(), text: 'You’ve hit your 5-hour limit' } }))[0];
+    expect(p.id).toBe('limit');
+    expect(p.severity).toBe('amber');
+    expect(p.title).toContain('has reset');
+    expect(p.why).toContain('on their own');
+  });
+  it('a limit with no reset time says the agents try again every 10 minutes', () => {
+    const p = problemsOf(with_({ limit: { at: new Date().toISOString(), resets_at: null, text: 'limit' } }))[0];
+    expect(p.severity).toBe('red');
+    expect(p.why).toContain('every 10 minutes');
+  });
   it('names the agent with a rejected key or a missing key, only while the PC is connected', () => {
     const p = problemsOf(with_({ agents: [{ slug: 'finance_head', name: 'Charles Bennett', state: 'rejected' }, { slug: 'marketing_head', name: 'Charlotte Reeves', state: 'missing' }] }));
     expect(p.map((x) => x.title)).toEqual(['Charles’s key is rejected', 'Charlotte has no key on the computer']);

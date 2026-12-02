@@ -25,7 +25,9 @@ when this PC is off or you are offline (the system only queues event tasks while
 - **Why it stopped.** The starter writes `run-script:` lines to `crew-daemon.log` (every start, and the exit code each time the program ended); the program itself logs a crash, or "stopped from outside (SIGHUP...)" when Windows or another program ends its window.
 - A round that was missed while the PC was off is run **once** when it is back (the latest one), not once for every missed hour.
 - The Claude sign-in folders stay where they are (`ACCOUNTS_DIR`, and the older `C:/Users/<you>/crew-accounts` is also looked in), so running the setup again never makes a signed-in account look signed out.
-- An account that is out of usage is remembered in `limits-state.json` until the reset time Claude gave ("resets 2am (America/New_York)"), also across restarts.
+- An account that is out of usage is remembered in `limits-state.json` until the reset time Claude gave ("resets 2am (America/New_York)"), also across restarts. With no reset time the agents try again after 10 minutes. Each account has its own limit, so testing another account and switching back never carries a limit over.
+- Crew HQ shows the "out of usage" banner only while the agents are really waiting on it: the daemon reports at once when the wait starts or ends, and a limit whose reset time has passed shows as "has reset", not as an alarm.
+- A busy PC or a network blip while checking a Claude sign-in keeps the last answer instead of showing "not signed in".
 
 ## Settings in `crew-daemon.env` (all optional)
 

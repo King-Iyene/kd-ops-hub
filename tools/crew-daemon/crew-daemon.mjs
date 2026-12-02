@@ -149,8 +149,8 @@ let signedProfiles = [];          // the account keys the PC reports as signed i
 let activeProfile = null;         // the account the owner chose in Crew HQ (null = the PC's normal login)
 export const waitingOnActive = (active = activeProfile, map = limitedUntil, now = Date.now()) => isLimited(active, map, now);
 export const limitKey = (a) => (typeof a === 'string' ? a : '');
-/** When a limited account may be tried again: the reset time Claude gave (never more than 5h10m away), otherwise 20 minutes from now. */
-export function limitEnd(resetsAt, now = Date.now()) { const t = resetsAt ? Date.parse(resetsAt) : NaN; return Number.isFinite(t) && t > now ? Math.min(t, now + 5 * 3600_000 + 600_000) : now + 20 * 60_000; }
+/** When a limited account may be tried again: the reset time Claude gave (never more than 5h10m away), otherwise 10 minutes from now. */
+export function limitEnd(resetsAt, now = Date.now()) { const t = resetsAt ? Date.parse(resetsAt) : NaN; return Number.isFinite(t) && t > now ? Math.min(t, now + 5 * 3600_000 + 600_000) : now + 10 * 60_000; }
 export const isLimited = (account, map = limitedUntil, now = Date.now()) => { const u = map.get(limitKey(account)); return !!u && u > now; };
 /** Claude says "resets 2am (America/New_York)" with no date: the next time it is that clock time in that zone, as an ISO string (null when the text has no such phrase). */
 export function parseResetText(text, now = Date.now()) {
@@ -435,11 +435,12 @@ function runTaskInner(task) {
       mark(task.slug, 'idle');
       const run = parseRun(stdout);
       log(`done ${task.slug} code=${code} ${tailOf(run, out, 160)}`);
-      noteSession(task.slug, code, run, out);
+      noteSession(task.slug, code, run, out, task.account);
       const f = classifyFailure(code, run, out);
       if (f && f.kind === 'limit') {
         limitedUntil.set(limitKey(task.account), limitEnd(f.resetsAt));
         saveLimits();
+        noteLimitChange();
         const alt = pickAccount(task.account, signedProfiles);
         if (!task._retried && AUTO_SWITCH && (alt || null) !== (task.account || null)) {
           pushEvent('info', `${accountLabel(task.account || null)} hit its Claude limit: ${task.slug}'s task was run again on ${accountLabel(alt)}`);
@@ -459,11 +460,24 @@ function runTaskInner(task) {
 export function parseAuthStatus(stdout) {
   try { const j = JSON.parse(String(stdout)); return { signedIn: j && j.loggedIn === true, email: typeof j?.email === 'string' ? j.email : (typeof j?.account?.email === 'string' ? j.account.email : '') }; } catch { return { signedIn: false, email: '' }; }
 }
-const authStatus = (profile) => new Promise((resolve) => {
+/** Claude Code answered with a real yes or no (JSON), as opposed to timing out or failing (a busy PC, no network for a moment), which says nothing about being signed in. */
+export const isAuthAnswer = (stdout) => { try { return typeof JSON.parse(String(stdout)) === 'object'; } catch { return false; } };
+/** What to report for an account: the answer, or, when Claude Code gave no answer this time, what was reported last time (so a blip never turns "signed in" into "not signed in"). */
+export function settleAuth(profile, status, previous) {
+  if (status.unknown && previous) return previous;
+  return { profile, signed_in: status.signedIn, email: status.email };
+}
+const authStatusOnce = (profile) => new Promise((resolve) => {
   const dir = accountConfigDir(profile);
-  if (!dir) { resolve({ signedIn: false, email: '' }); return; }
-  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (err, stdout) => resolve(err && !stdout ? { signedIn: false, email: '' } : parseAuthStatus(stdout)));
+  if (!dir) { resolve({ signedIn: false, email: '' }); return; }   // no sign-in folder at all: that IS an answer
+  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (_err, stdout) => resolve(isAuthAnswer(stdout) ? parseAuthStatus(stdout) : { signedIn: false, email: '', unknown: true }));
 });
+const authStatus = async (profile) => {
+  const first = await authStatusOnce(profile);
+  if (!first.unknown) return first;
+  await new Promise((r) => setTimeout(r, 3000));
+  return authStatusOnce(profile);
+};
 const logins = new Map();   // profile -> started at (a login page is open on this PC)
 function startLogin(profile, email) {
   const started = logins.get(profile);
@@ -479,6 +493,7 @@ function startLogin(profile, email) {
   child.on('error', (e) => { clearTimeout(timer); logins.delete(profile); log(`could not open the login: ${e.message}`); });
 }
 let lastReports = [];
+let accountsKnown = false;   // true once Crew HQ has said which account is in use (until then, a task could be started on an account that is out of usage)
 async function syncAccounts() {
   const key = keyFor('cfo');
   if (!key) return;
@@ -489,10 +504,11 @@ async function syncAccounts() {
     const reports = [];
     for (const a of Array.isArray(res.accounts) ? res.accounts : []) {
       const s = await authStatus(String(a.profile));
-      reports.push({ profile: String(a.profile), signed_in: s.signedIn, email: s.email });
+      reports.push(settleAuth(String(a.profile), s, lastReports.find((r) => r.profile === String(a.profile))));
     }
     lastReports = reports;
     activeProfile = typeof res.active === 'string' && res.active ? res.active : null;
+    accountsKnown = true;
     signedProfiles = reports.filter((r) => r.signed_in).map((r) => r.profile);
   } catch (e) { if (!/gateway 4(01|04)/.test(String(e.message))) { const m = `could not sync the Claude accounts: ${e.message}`.slice(0, 200); log(m); pushEvent('sync', m); } }
 }
@@ -588,7 +604,23 @@ export function deniedWork(run) {
 }
 const EVENT_KINDS = new Set(['limit', 'login', 'busy', 'failed', 'key', 'update', 'sync', 'info', 'network', 'timeout', 'connector', 'missing', 'disk']);
 const events = [];   // newest first, at most 20
-let limitState = null;   // { at, resets_at, text } while the Claude limit is the latest thing that happened
+const limitInfo = new Map();   // account key -> { at, resets_at, text } of that account's latest limit message
+/** What Crew HQ is told about the Claude limit: only while the agents are really waiting on it (the account in use is limited), never an old message once it reset, another account is in use, or the PC restarted. */
+export function limitToReport(waiting, info, map, active, now = Date.now()) {
+  if (!waiting) return null;
+  const k = limitKey(active), until = map.get(k);
+  return info.get(k) ?? { at: new Date(now).toISOString(), resets_at: until && until > now ? new Date(until).toISOString() : null, text: 'The Claude usage limit was reached (remembered across a restart).' };
+}
+const waitingOnLimit = () => (AUTO_SWITCH ? allLimited(signedProfiles) : waitingOnActive());
+let lastWaiting = false;
+/** When the agents start or stop waiting on a limit, tell Crew HQ now (not at the next 5-minute report), so a banner never outlives the limit. */
+function noteLimitChange() {
+  const now = waitingOnLimit();
+  if (now === lastWaiting) return;
+  lastWaiting = now;
+  if (!now) log('the Claude limit is over (or another account is in use): the agents pick up the waiting work again');
+  void healthCheck();
+}
 export function pushEvent(kind, text, list = events) {
   const k = EVENT_KINDS.has(kind) ? kind : 'info';
   const at = new Date().toISOString();
@@ -597,13 +629,13 @@ export function pushEvent(kind, text, list = events) {
   list.unshift({ at, kind: k, text: t });
   if (list.length > 20) list.length = 20;
 }
-function noteSession(slug, code, run, out) {
+function noteSession(slug, code, run, out, account = null) {
   const denied = deniedWork(run);
   if (denied) pushEvent('failed', `${slug}: ${denied}`);
   const f = classifyFailure(code, run, out);
-  if (!f) { if (limitState && (code === 0 || code == null) && !(run && run.is_error)) limitState = null; return; }
+  if (!f) { if ((code === 0 || code == null) && !(run && run.is_error)) limitInfo.delete(limitKey(account)); return; }
   pushEvent(f.kind, `${slug}: ${f.text}`);
-  if (f.kind === 'limit') limitState = { at: new Date().toISOString(), resets_at: f.resetsAt, text: f.text };
+  if (f.kind === 'limit') limitInfo.set(limitKey(account), { at: new Date().toISOString(), resets_at: f.resetsAt, text: f.text });
 }
 
 // ── Daemon health: every 5 minutes report the version, the PC's name, and whether each agent's key works, so Crew HQ shows a problem (a rejected key, a PC that is off)
@@ -630,7 +662,7 @@ async function healthCheck() {
     let commit = '';
     try { commit = gitOut(['rev-parse', '--short', 'HEAD'], 15000); } catch { /* not a git checkout */ }
     for (const [slug, state] of Object.entries(keys)) if (state === 'rejected') pushEvent('key', `${slug}: the key is rejected (401). Download new keys in Settings.`);
-    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys, events, limit: limitState });
+    await gateway(cfoKey, { op: 'daemon_health', commit, host: hostname(), started_at: STARTED_AT, keys, events, limit: limitToReport(waitingOnLimit(), limitInfo, limitedUntil, activeProfile) });
     const bad = Object.entries(keys).filter(([, v]) => v !== 'ok').map(([k, v]) => `${k}: ${v}`);
     if (bad.length) log(`health: ${bad.join(', ')} (see Crew HQ > Settings)`);
   } catch (e) { log(`could not report the health: ${String(e.message).split('\n')[0]}`.slice(0, 200)); }
@@ -640,8 +672,10 @@ let pausedForLimit = false;
 async function tick() {
   const cfoKey = keyFor('cfo');
   if (!cfoKey) { log('KEY_CFO is missing in crew-daemon.env: nothing can be collected'); return; }
+  if (!accountsKnown && Date.now() - Date.parse(STARTED_AT) < 30_000) return;   // just started: wait for the account sync (at most 30 s)
+  noteLimitChange();
   if (running >= MAX_PARALLEL) return;
-  if (AUTO_SWITCH ? allLimited(signedProfiles) : waitingOnActive()) { if (!pausedForLimit) { pausedForLimit = true; log(`the Claude account in use is out of usage: waiting tasks stay in the queue until it resets or you switch account in Crew HQ`); } return; }
+  if (waitingOnLimit()) { if (!pausedForLimit) { pausedForLimit = true; log(`the Claude account in use is out of usage: waiting tasks stay in the queue until it resets or you switch account in Crew HQ`); } return; }
   pausedForLimit = false;
   let tasks = [];
   try {

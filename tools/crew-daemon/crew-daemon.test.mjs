@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, dueRoundSlots, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, acquireInstanceLock, parseResetText, limitsToSave } from './crew-daemon.mjs';
+import { waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, dueRoundSlots, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -218,10 +218,10 @@ describe('Claude limit failover', () => {
     expect(allLimited(['ndi'], new Map([['', now + 5000]]), now)).toBe(false);
     expect(allLimited(['ndi'], m, now + 6000)).toBe(false);
   });
-  it('waits until the reset time Claude gave, at most about five hours, else 20 minutes', () => {
+  it('waits until the reset time Claude gave, at most about five hours, else 10 minutes', () => {
     expect(limitEnd(new Date(now + 3600_000).toISOString(), now)).toBe(now + 3600_000);
     expect(limitEnd(new Date(now + 99 * 3600_000).toISOString(), now)).toBe(now + 5 * 3600_000 + 600_000);
-    expect(limitEnd(null, now)).toBe(now + 20 * 60_000);
+    expect(limitEnd(null, now)).toBe(now + 10 * 60_000);
   });
 });
 
@@ -447,10 +447,51 @@ describe('when a Claude account that ran out of usage may be used again', () => 
     expect(f.resetsAt).toMatch(/^\d{4}-\d\d-\d\dT07:00:00\.000Z$/);
     expect(classifyFailure(1, null, 'usage limit reached|1796200000').resetsAt).toBe(new Date(1796200000 * 1000).toISOString());
   });
+  it('the very message from the PC (hit at 11:57pm, "resets 12am") frees the account at midnight New York, 3 minutes later, not 20', () => {
+    const now = Date.parse('2026-12-02T04:57:43Z');
+    const text = "You've hit your 5-hour limit · resets 12am (America/New_York) · out of usage credits";
+    expect(classifyFailure(1, null, text).kind).toBe('limit');
+    const resetsAt = parseResetText(text, now);
+    expect(resetsAt).toBe('2026-12-02T05:00:00.000Z');
+    expect(limitEnd(resetsAt, now)).toBe(Date.parse('2026-12-02T05:00:00Z'));
+  });
+  it('Crew HQ is told about a limit only while the agents are really waiting on it', () => {
+    const now = 5_000_000, until = now + 60_000;
+    const map = new Map([['ndi-account', until]]), info = new Map([['ndi-account', { at: 'x', resets_at: null, text: 'hit' }]]);
+    expect(limitToReport(true, info, map, 'ndi-account', now)).toEqual({ at: 'x', resets_at: null, text: 'hit' });
+    expect(limitToReport(false, info, map, 'ndi-account', now)).toBeNull();   // reset, or another account is in use: no banner
+    const restarted = limitToReport(true, new Map(), map, 'ndi-account', now);   // the PC restarted: the message is gone, the reset time is not
+    expect(restarted.resets_at).toBe(new Date(until).toISOString());
+    expect(restarted.text).toContain('limit');
+  });
+  it('switching to another account and back never leaves a limit behind: each account has its own, and an expired one is not waited on', () => {
+    const now = 9_000_000;
+    const map = new Map([['a', now + 1000]]);
+    expect(waitingOnActive('b', map, now)).toBe(false);   // testing account b while a is out of usage: b runs
+    expect(waitingOnActive('a', map, now)).toBe(true);    // back to a before it reset: waits, once
+    expect(waitingOnActive('a', map, now + 2000)).toBe(false);   // a has reset: runs
+  });
   it('remembers only limits that have not ended yet, so a restart does not forget them or keep old ones', () => {
     const now = 1_000_000;
     expect(limitsToSave(new Map([['ndi-account', now + 5000], ['', now - 1]]), now)).toEqual({ 'ndi-account': now + 5000 });
     expect(limitsToSave(new Map(), now)).toEqual({});
+  });
+});
+
+describe('a blip never turns a signed-in account into "not signed in"', () => {
+  it('tells an answer from no answer', () => {
+    expect(isAuthAnswer('{"loggedIn":true}')).toBe(true);
+    expect(isAuthAnswer('{"loggedIn":false}')).toBe(true);
+    expect(isAuthAnswer('')).toBe(false);
+    expect(isAuthAnswer(undefined)).toBe(false);
+    expect(isAuthAnswer('Error: network is unreachable')).toBe(false);
+  });
+  it('keeps the last report when Claude Code gave no answer, and takes a real answer at once', () => {
+    const prev = { profile: 'ndi-account', signed_in: true, email: 'ndi@example.org' };
+    expect(settleAuth('ndi-account', { signedIn: false, email: '', unknown: true }, prev)).toBe(prev);
+    expect(settleAuth('ndi-account', { signedIn: false, email: '' }, prev)).toEqual({ profile: 'ndi-account', signed_in: false, email: '' });
+    expect(settleAuth('ndi-account', { signedIn: true, email: 'a@b.c' }, undefined)).toEqual({ profile: 'ndi-account', signed_in: true, email: 'a@b.c' });
+    expect(settleAuth('new', { signedIn: false, email: '', unknown: true }, undefined)).toEqual({ profile: 'new', signed_in: false, email: '' });
   });
 });
 
