@@ -570,6 +570,14 @@ describe('the agents work like people in a good office', () => {
     expect(t('cfo')).toContain('Chief of Staff');
     expect(roleInitiative('nobody')).toBe('');
   });
+  it('tells every agent how access works: read sources, never raw SQL, never wait on the owner, take initiative', () => {
+    for (const slug of ['cfo', 'people_head', 'engineering_head']) {
+      const p = t(slug);
+      expect(p).toContain('you never ask the owner to allow Supabase or Claude tool permissions'.replace('you never', 'You never run SQL and you never'));
+      expect(p).toContain('BEFORE you say you cannot access something, run op sources');
+      expect(p).toContain('TAKE INITIATIVE');
+    }
+  });
   it('stays affordable: the whole shared prompt is still short', () => {
     expect(t('finance_head').length).toBeLessThan(22000);
   });

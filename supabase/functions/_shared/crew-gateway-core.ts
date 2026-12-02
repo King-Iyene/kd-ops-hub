@@ -343,11 +343,11 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
       const minutes = minutesOf(a);
       return { fn: 'crew_meeting_post', args: { p_agent: agentId, p_meeting: uuid(a, 'meeting_id'), p_body: text(a, 'body', 1200, minutes === null) ?? '', p_minutes: minutes } };
     }
-    // an agent calls a meeting like a person in an office: a topic, the ONE decision it must reach, an opening statement, and 1 to 5 colleagues. The caller chairs it. The database
-    // enforces the limits (a decision is required, 1 a day for a Head, 3 for the Chief of Staff, 4 for the team, 3 open at once, no repeated topic) and the owner can end it.
+    // an agent calls a meeting like a person in an office: a topic, the ONE decision it must reach, an opening statement, and the colleagues to invite (any number). The caller chairs it. There is no cap on
+    // meetings; the database only requires a decision and refuses a second meeting on a topic that is still open, and the owner can end any meeting.
     case 'call_meeting': {
       const raw = a.members;
-      if (!Array.isArray(raw) || raw.length < 1 || raw.length > 5 || !raw.every((x) => typeof x === 'string' && /^[a-z][a-z0-9_]{1,30}$/.test(x))) throw new GatewayError('members must be a list of 1 to 5 colleague slugs');
+      if (!Array.isArray(raw) || raw.length < 1 || raw.length > 30 || !raw.every((x) => typeof x === 'string' && /^[a-z][a-z0-9_]{1,30}$/.test(x))) throw new GatewayError('members must be a list of 1 or more colleague slugs');
       const ids: string[] = [];
       for (const slug of new Set(raw as string[])) {
         const id = await lookup(slug);
