@@ -2,22 +2,19 @@ import { useMemo, useState } from 'react';
 import { ClampedText } from './ClampedText';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AvatarFace } from '@/features/office/AvatarFace';
-import { agentAvatar } from '@/features/office/world/agents';
+import { Chip, Face as HqFace } from '../hq/ui';
+import type { Tone } from '../hq/tones';
 import type { CrewAgent, CrewMessage } from '../crewDb';
 import { useCrewAgents, useCrewChannel } from '../useCrew';
 import { ago } from '../helpers';
 
-const KIND_TONE: Record<string, string> = {
-  question: 'bg-primary/15 text-primary', alert: 'bg-[hsl(var(--hq-risk)/0.2)] text-[hsl(var(--hq-risk))]', report: 'bg-[hsl(var(--hq-ok)/0.2)] text-[hsl(var(--hq-ok))]',
-  challenge: 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]', brief: 'bg-[hsl(var(--hq-signal)/0.2)] text-[hsl(var(--hq-signal))]', reminder: 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]',
-};
+const KIND_TONE: Record<string, Tone> = { question: 'signal', alert: 'risk', report: 'ok', challenge: 'warn', brief: 'signal', reminder: 'warn' };
 const WAITING_SLOW_MS = 30 * 60_000;
 
 interface Handoff { m: CrewMessage; from?: CrewAgent; to?: CrewAgent; answeredAt: string | null }
 
 function Face({ a }: { a?: CrewAgent }) {
-  return a ? <AvatarFace avatar={agentAvatar(a)} size={40} /> : <span className="h-10 w-10 shrink-0 rounded-full bg-muted" />;
+  return a ? <HqFace agent={a} size={36} className="shrink-0" /> : <span className="h-9 w-9 shrink-0 rounded-full bg-muted" />;
 }
 
 /**
@@ -53,9 +50,11 @@ export function HandoffsTab() {
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-4">
-        {[['Hand-offs in 24 h', String(today.length), 'text-foreground'], ['Waiting for an answer', String(waiting.length), waiting.length ? 'text-[hsl(var(--hq-warn))]' : 'text-foreground'], ['Stuck over 30 min', String(slow.length), slow.length ? 'text-[hsl(var(--hq-risk))]' : 'text-foreground'], ['Average answer time', avgMin === null ? '–' : `${avgMin} min`, 'text-foreground']].map(([label, value, tone]) => (
-          <div key={label} className="rounded-lg bg-card p-3"><p className="text-[11px] text-muted-foreground">{label}</p><p className={cn('text-xl font-bold', tone)}>{value}</p></div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {([['Hand-offs in 24 h', today.length, 'signal'], ['Waiting for an answer', waiting.length, waiting.length ? 'warn' : 'ok'], ['Stuck over 30 min', slow.length, slow.length ? 'risk' : 'ok'], ['Average answer time', avgMin === null ? 'n/a' : avgMin + ' min', 'neutral']] as const).map(([label, value, tone]) => (
+          <div key={label} className="hq-strip-item rounded-xl border border-border bg-card px-3 py-2.5" data-tone={tone}>
+            <p className="hq-num text-2xl font-bold leading-none">{value}</p><p className="mt-1 text-[11px] font-semibold text-muted-foreground">{label}</p>
+          </div>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -63,14 +62,14 @@ export function HandoffsTab() {
           <option value="">Everyone</option>
           {active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-sm text-foreground/80"><input type="checkbox" checked={onlyWaiting} onChange={(e) => setOnlyWaiting(e.target.checked)} />Only the ones still waiting</label>
+        <button type="button" aria-pressed={onlyWaiting} onClick={() => setOnlyWaiting(!onlyWaiting)} className={cn('hq-focus rounded-full border px-3 py-1 text-xs font-bold transition', onlyWaiting ? 'border-[hsl(var(--hq-warn))] bg-[hsl(var(--hq-warn)/0.14)]' : 'border-border text-muted-foreground hover:bg-muted')}>Only the ones still waiting{waiting.length ? ` (${waiting.length})` : ''}</button>
       </div>
       {shown.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No hand-offs yet. When one agent passes work, a question or a challenge to another, it shows up here with who answered and how fast.</p> : null}
-      {shown.map((h) => {
+      <div className="grid gap-3 lg:grid-cols-2">{shown.map((h) => {
         const open = needsAnswer(h) && !h.answeredAt;
         const age = Date.now() - new Date(h.m.created_at).getTime();
         return (
-          <div key={h.m.id} className={cn('rounded-xl border bg-card p-4', open && age > WAITING_SLOW_MS ? 'border-[hsl(var(--hq-risk)/0.6)]' : open ? 'border-[hsl(var(--hq-warn)/0.4)]' : 'border-border')}>
+          <div key={h.m.id} className={cn('min-w-0 rounded-2xl border bg-card p-3', open && age > WAITING_SLOW_MS ? 'border-[hsl(var(--hq-risk)/0.6)]' : open ? 'border-[hsl(var(--hq-warn)/0.4)]' : 'border-border')}>
             <div className="flex items-center gap-3">
               <Face a={h.from} />
               <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -78,7 +77,7 @@ export function HandoffsTab() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm"><span className="font-bold text-foreground">{h.from?.name.split(' ')[0] ?? 'Someone'}</span><span className="text-muted-foreground"> handed to </span><span className="font-bold text-foreground">{h.to?.name.split(' ')[0] ?? 'someone'}</span></p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <span className={cn('rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide', KIND_TONE[h.m.kind] ?? 'bg-muted text-muted-foreground')}>{h.m.kind}</span>
+                  <Chip tone={KIND_TONE[h.m.kind] ?? 'neutral'}>{h.m.kind}</Chip>
                   <span>{ago(h.m.created_at)}</span>
                 </p>
               </div>
@@ -88,10 +87,10 @@ export function HandoffsTab() {
                   : <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold', age > WAITING_SLOW_MS ? 'bg-[hsl(var(--hq-risk)/0.2)] text-[hsl(var(--hq-risk))]' : 'bg-[hsl(var(--hq-warn)/0.2)] text-[hsl(var(--hq-warn))]')}>Waiting for {h.to?.name.split(' ')[0] ?? 'them'}</span>
               ) : null}
             </div>
-            <ClampedText text={h.m.body} lines={5} className="mt-3" textClassName="text-[14px] leading-relaxed text-foreground" />
+            <ClampedText text={h.m.body} lines={5} className="mt-2" textClassName="text-[14px] leading-relaxed text-foreground" />
           </div>
         );
-      })}
+      })}</div>
     </div>
   );
 }

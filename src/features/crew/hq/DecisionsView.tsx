@@ -107,7 +107,7 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
         ) : null}
       </div>
 
-      {sub === 'history' ? <div className="rounded-2xl border border-border bg-card p-4"><ApprovalsTab /></div> : (
+      {sub === 'history' ? <ApprovalsTab groups={['history', 'carry_out']} /> : (
         <>
           {data.error ? <ErrorState message={data.error} /> : null}
           {data.loading ? <LoadingRows label="Loading decisions" /> : null}
