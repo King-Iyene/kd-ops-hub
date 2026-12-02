@@ -125,6 +125,9 @@ export interface CrewMeeting {
   brief: string;
   chair_agent: string;
   called_by: string | null;
+  /** set when a colleague (not the owner) called the meeting, and the one decision it must reach */
+  called_by_agent?: string | null;
+  decision_needed?: string | null;
   status: MeetingStatus;
   round: number;
   max_rounds: number;

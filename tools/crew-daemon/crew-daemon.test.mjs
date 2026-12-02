@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { FINANCE_DEEP_DIVE, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
+import { FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -537,5 +537,40 @@ describe('rounds: innovation for everyone, the finance deep dive for the finance
 describe('the finance round stays affordable', () => {
   it('is long only because of the deep dive, and still short enough to be cheap', () => {
     expect(roundReason('finance_head').length).toBeLessThan(4200);
+  });
+});
+
+describe('the agents work like people in a good office', () => {
+  const t = (slug) => promptFor({ name: 'X', slug, role: 'r', depth: 0, source: 'owner', reason: 'hi' });
+  it('every agent knows how to call a meeting, when not to, and that the owner keeps the veto', () => {
+    for (const slug of ['cfo', 'finance_head', 'controller', 'engineering_head', 'ndi_head', 'people_head', 'ops_head', 'marketing_head']) {
+      const p = t(slug);
+      expect(p).toContain('op call_meeting');
+      expect(p).toContain('ONE decision a message cannot settle');
+      expect(p).toContain('his decision is final (he holds the veto)');
+      expect(p).toContain('when you have nothing useful to say, say nothing');
+    }
+  });
+  it('an agent that keeps getting it wrong can be reported, and only the owner decides', () => {
+    expect(t('finance_head')).toContain('agent.retire');
+    expect(t('finance_head')).toContain('Only the owner decides');
+  });
+  it('money work must list every line, never guess a rate, and carry itemised evidence', () => {
+    const p = t('ndi_head');
+    expect(p).toContain('LIST EVERY LINE');
+    expect(p).toContain('NEVER guess, round or assume a rate');
+    expect(p).toContain('interns, tutors');
+    expect(p).toContain('line_items [{name, amount_ngn, basis}], total_ngn, excluded');
+  });
+  it('each head brings what their role needs, and unknown roles add nothing', () => {
+    expect(t('finance_head')).toContain('track income every round');
+    expect(t('finance_head')).toContain('DRAFT payroll and payment batches');
+    expect(t('engineering_head')).toContain('Triage ideas');
+    expect(t('ndi_head')).toContain('interns and tutors included');
+    expect(t('cfo')).toContain('Chief of Staff');
+    expect(roleInitiative('nobody')).toBe('');
+  });
+  it('stays affordable: the whole shared prompt is still short', () => {
+    expect(t('finance_head').length).toBeLessThan(22000);
   });
 });

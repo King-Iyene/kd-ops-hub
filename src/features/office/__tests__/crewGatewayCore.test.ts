@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GatewayError, OPS, bearer, describeDbError, makeLimiter, plan } from '../../../../supabase/functions/_shared/crew-gateway-core';
+import { GatewayError, OPS, bearer, describeDbError, isMoneyProposal, makeLimiter, plan } from '../../../../supabase/functions/_shared/crew-gateway-core';
 
 const AGENT = '11111111-1111-4111-8111-111111111111';
 const TABLE = '22222222-2222-4222-8222-222222222222';
-const known: Record<string, string> = { cfo: '33333333-3333-4333-8333-333333333333', [AGENT]: AGENT };
+const known: Record<string, string> = { cfo: '33333333-3333-4333-8333-333333333333', me_myself: AGENT, [AGENT]: AGENT };
 const lookup = async (slug: string) => known[slug] ?? null;
 const run = (op: unknown, a: Record<string, unknown> = {}) => plan(op, { op, ...a }, AGENT, lookup);
 
@@ -289,5 +289,56 @@ describe('owner_open: what is already waiting for the owner, so two agents never
   it('is a read-only op, known to the gateway', async () => {
     expect(OPS).toContain('owner_open');
     expect(await run('owner_open')).toEqual({ read: 'owner_open' });
+  });
+});
+
+describe('an agent calls a meeting like a person in an office', () => {
+  const call = { topic: 'Cash runway', opening: 'We have a gap of 3m next month; I propose delaying the vendor run.', decision: 'Do we delay the vendor run?', members: ['cfo'] };
+  it('plans the one database call, with the colleagues as ids and at most two rounds', async () => {
+    expect(OPS).toContain('call_meeting');
+    expect(await run('call_meeting', call)).toEqual({ fn: 'crew_meeting_call_by_agent', args: { p_agent: AGENT, p_topic: 'Cash runway', p_opening: call.opening, p_decision: call.decision, p_members: [known.cfo], p_rounds: 1 } });
+    expect(await run('call_meeting', { ...call, rounds: 9 })).toMatchObject({ args: { p_rounds: 2 } });
+  });
+  it('refuses a meeting with nobody, too many, yourself, an unknown colleague, or no decision', async () => {
+    await expect(run('call_meeting', { ...call, members: [] })).rejects.toThrow('1 to 5');
+    await expect(run('call_meeting', { ...call, members: ['a_b', 'c_d', 'e_f', 'g_h', 'i_j', 'k_l'] })).rejects.toThrow('1 to 5');
+    await expect(run('call_meeting', { ...call, members: ['me_myself'] })).rejects.toThrow('yourself');
+    await expect(run('call_meeting', { ...call, members: ['nobody_here'] })).rejects.toThrow('no agent called');
+    await expect(run('call_meeting', { ...call, members: ['cfo; drop'] })).rejects.toThrow('1 to 5');
+    await expect(run('call_meeting', { ...call, decision: undefined })).rejects.toThrow('decision is required');
+    await expect(run('call_meeting', { ...call, opening: undefined })).rejects.toThrow('opening is required');
+  });
+});
+
+describe('a proposal that moves money must show the owner everything', () => {
+  const ev = { line_items: [{ name: 'Gogo Tamunomie', amount_ngn: 200000, basis: 'Oct 2026 rate from Amelia, message 12 Nov' }, { name: 'Keneth', amount_ngn: 150000, basis: 'contract row 41' }], total_ngn: 350000, excluded: [{ name: '5 interns', reason: 'no rate on file: amount unknown' }], assumptions: ['Nov rates equal Oct rates (not confirmed)'] };
+  const batch = { action: 'app.create', source: 'payment_batches', summary: 'NDI team Nov 2026', payload: { values: { name: 'NDI team Nov 2026' } } };
+  it('knows which proposals are money proposals', () => {
+    expect(isMoneyProposal('draft.batch_payment', undefined)).toBe(true);
+    expect(isMoneyProposal('draft.payroll_run', undefined)).toBe(true);
+    expect(isMoneyProposal('app.create', 'payment_batches')).toBe(true);
+    expect(isMoneyProposal('app.update', 'payroll_runs')).toBe(true);
+    expect(isMoneyProposal('app.create', 'vendors')).toBe(false);
+    expect(isMoneyProposal('app.soft_delete', 'payment_batches')).toBe(false);
+    expect(isMoneyProposal('advice.finance', undefined)).toBe(false);
+  });
+  it('lets a fully itemised one through, with the evidence unchanged', async () => {
+    expect(await run('propose', { ...batch, evidence: ev })).toMatchObject({ fn: 'crew_propose', args: { p_evidence: ev } });
+    expect(await run('propose', { action: 'draft.batch_payment', summary: 'x', evidence: { ...ev, excluded: [], assumptions: [] } })).toMatchObject({ args: { p_action: 'draft.batch_payment' } });
+  });
+  it('refuses a summary with no list, a missing or wrong total, an unknown or guessed amount, and no basis', async () => {
+    await expect(run('propose', { ...batch })).rejects.toThrow('line_items');
+    await expect(run('propose', { ...batch, evidence: { ...ev, line_items: [] } })).rejects.toThrow('line_items');
+    await expect(run('propose', { ...batch, evidence: { ...ev, total_ngn: 340000 } })).rejects.toThrow('add up to 350000');
+    await expect(run('propose', { ...batch, evidence: { ...ev, total_ngn: undefined } })).rejects.toThrow('total_ngn');
+    await expect(run('propose', { ...batch, evidence: { ...ev, line_items: [{ name: 'Interns', amount_ngn: 0, basis: 'unknown' }], total_ngn: 0 } })).rejects.toThrow('excluded instead');
+    await expect(run('propose', { ...batch, evidence: { ...ev, line_items: [{ name: 'Keneth', amount_ngn: 150000 }], total_ngn: 150000 } })).rejects.toThrow('basis');
+    await expect(run('propose', { ...batch, evidence: { ...ev, excluded: undefined } })).rejects.toThrow('excluded');
+    await expect(run('propose', { ...batch, evidence: { ...ev, assumptions: undefined } })).rejects.toThrow('assumptions');
+    await expect(run('propose', { action: 'draft.payroll_run', summary: 'x', evidence: { note: 'looks right' } })).rejects.toThrow('Never guess an amount');
+  });
+  it('leaves every other proposal alone', async () => {
+    expect(await run('propose', { action: 'app.create', source: 'vendors', summary: 'Add a vendor', payload: { values: { name: 'Acme' } } })).toMatchObject({ args: { p_action: 'app.create' } });
+    expect(await run('propose', { action: 'advice.finance', summary: 'Delay the run' })).toMatchObject({ args: { p_action: 'advice.finance' } });
   });
 });

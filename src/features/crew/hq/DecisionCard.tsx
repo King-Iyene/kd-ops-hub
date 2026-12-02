@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Clock, MessageSquare, Send, X } from 'lucide-react';
 import { AutoTextarea as Textarea } from './Composer';
 import { cn } from '@/lib/utils';
+import { MONEY_KEYS, moneyView, naira } from './moneyEvidence';
 import type { CrewAgent, CrewMessage, CrewOrder, CrewProposal } from '../crewDb';
 import { ago } from '../helpers';
 import { AppChangeOrFallback } from '../components/AppChangeView';
@@ -78,7 +79,8 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
   const retire = p.action === 'agent.retire';
   const pay = p.payload as Record<string, unknown>;
   const target = retire ? [...byId.values()].find((a) => a.slug === pay.agent) : undefined;
-  const ev = Object.entries(p.evidence ?? {}).slice(0, 12);
+  const money = moneyView(p.evidence);
+  const ev = Object.entries(p.evidence ?? {}).filter(([k]) => !money || !(MONEY_KEYS as readonly string[]).includes(k)).slice(0, 12);
   const change = changeView(p);
   const who = agent?.name.split(' ')[0] ?? 'The agent';
   const next = nextStep(p.action, who);
@@ -135,6 +137,20 @@ function ProposalBody({ p, agent, byId, actions, paused, compact, hotkeys, onOpe
 
       {p.endorsements?.length && !compact ? (
         <ul className="mt-3 space-y-1 text-xs">{p.endorsements.map((e, i) => <li key={i} className={e.stance === 'oppose' ? 'text-[hsl(var(--hq-risk))]' : 'text-[hsl(var(--hq-ok))]'}>{[...byId.values()].find((a) => a.id === e.agent)?.name ?? 'A colleague'} {e.stance === 'oppose' ? 'advises against' : 'supports'}{e.note ? `: ${e.note}` : ''}</li>)}</ul>
+      ) : null}
+
+      {money && !compact ? (
+        <div className="mt-3 rounded-xl border border-border p-3 text-xs" data-testid="money-table">
+          <p className="font-semibold">Every line, in full ({money.lines.length})</p>
+          <table className="mt-2 w-full text-left">
+            <thead><tr className="text-muted-foreground"><th className="py-1 pr-2 font-semibold">Who / what</th><th className="py-1 pr-2 text-right font-semibold">Amount</th><th className="py-1 font-semibold">Based on</th></tr></thead>
+            <tbody>{money.lines.map((l, i) => <tr key={i} className="border-t border-border/60 align-top"><td className="py-1 pr-2 [overflow-wrap:anywhere]">{l.name}</td><td className={cn('py-1 pr-2 text-right tabular-nums', l.amount === null && 'font-semibold text-[hsl(var(--hq-risk))]')}>{l.amount === null ? 'unknown' : naira(l.amount)}</td><td className="py-1 text-muted-foreground [overflow-wrap:anywhere]">{l.basis || 'not stated'}</td></tr>)}</tbody>
+            <tfoot><tr className="border-t border-border font-bold"><td className="py-1 pr-2">Total they state</td><td className="py-1 pr-2 text-right tabular-nums">{money.total === null ? 'not stated' : naira(money.total)}</td><td className="py-1 text-muted-foreground">Lines add up to {naira(money.sum)}</td></tr></tfoot>
+          </table>
+          {money.mismatch ? <p className="mt-1 font-semibold text-[hsl(var(--hq-risk))]">The stated total does not match the lines. Challenge this before approving.</p> : null}
+          {money.excluded.length ? <div className="mt-2"><p className="font-semibold">Left out</p><ul className="list-disc pl-4">{money.excluded.map((e, i) => <li key={i}>{e.name}{e.reason ? `: ${e.reason}` : ''}</li>)}</ul></div> : null}
+          {money.assumptions.length ? <div className="mt-2"><p className="font-semibold">Assumed, not confirmed</p><ul className="list-disc pl-4">{money.assumptions.map((s, i) => <li key={i}>{s}</li>)}</ul></div> : null}
+        </div>
       ) : null}
 
       {ev.length && !compact ? (
