@@ -138,7 +138,9 @@ html.dark .crew-hq {
 .hq-bubble-theirs { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
 
 /* notices: a slim bar with a coloured left edge */
-.hq-notice { position: relative; border-radius: 10px; padding: .55rem .85rem .55rem 1.1rem; font-size: .85rem; line-height: 1.35; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); }
+.hq-notice { position: relative; border-radius: 10px; padding: .55rem .85rem .55rem 1.1rem; font-size: .85rem; line-height: 1.35; background: hsl(var(--card) / 0.65); border: 1px solid hsl(var(--border) / 0.7); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+/* notifications are frosted glass everywhere: pop-ups, toasts, the strips and the update cards (no glow, no gradient) */
+.crew-hq .hq-update { background: hsl(var(--card) / 0.65); border-color: hsl(var(--border) / 0.7); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
 .hq-notice::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 10px 0 0 10px; background: hsl(var(--hq-warn)); }
 .hq-notice[data-tone='risk']::before { background: hsl(var(--hq-risk)); }
 .hq-notice-slim { padding-top: .3rem; padding-bottom: .3rem; font-size: .78rem; }

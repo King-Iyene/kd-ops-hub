@@ -1,5 +1,5 @@
 import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
-import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
+import { AGENT_LOUNGE, BOARDROOM, WING, WING_PODS } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
@@ -17,7 +17,7 @@ import { ambient, soundLevel } from './ambient';
 import { drawSciFiGlow } from './world/scifi';
 import type { AgentIntent } from './world/intents';
 import { BELL, HUDDLE, huddleDue } from './world/huddle';
-import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
+import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, assignSeats, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
 import { applyPetCmd, applyPetSnap, goHome, initPet, petBus, stableAuthority, type AuthorityState, petCmdFor, petRegistry, petSnap, playTick, stepPet, type PetCmd, type PetSnap, type PetState } from './world/pets';
 
 import type { EditTool } from './EditorPanel';
@@ -1053,6 +1053,7 @@ export function OfficeCanvas(props: Props) {
         lastAgentT = nowS;
         agentBubbles.length = 0;
         const ordered = sortAgents(p.agents);
+        const seats = assignSeats(ordered);
         const spots = meetingSpots(solid, ordered.length);
         const walk = deskWalkable(solid);
         const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest })) };
@@ -1061,7 +1062,7 @@ export function OfficeCanvas(props: Props) {
         const seenIds = new Set<string>();
         ordered.forEach((a, i) => {
           seenIds.add(a.id);
-          const home = deskStand(i);
+          const home = deskStand(seats.get(a.id) ?? i);
           let s = agentSims.get(a.id);
           if (!s) { s = initAgentSim(a.id, home, nowS); agentSims.set(a.id, s); }
           s.home = home;
@@ -1232,6 +1233,21 @@ export function OfficeCanvas(props: Props) {
           ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
           ctx.restore();
         }
+        // the groups on the floor: a flat plate and a small label under each, so the wing reads as a team and not as a grid of desks
+        ctx.save();
+        ctx.font = '600 9px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (const pod of WING_PODS) {
+          const x = pod.x0 * TILE, y = pod.y0 * TILE, w = (pod.x1 - pod.x0 + 1) * TILE, h = (pod.y1 - pod.y0 + 1) * TILE;
+          ctx.fillStyle = 'rgba(255,255,255,0.045)';
+          ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 10); ctx.stroke();
+          ctx.fillStyle = 'rgba(230,232,235,0.78)';
+          ctx.fillText(pod.label.toUpperCase(), x + 8, y + h - 8);
+        }
+        ctx.restore();
         // one small label on the open floor
         ctx.save();
         ctx.font = '600 11px system-ui, sans-serif';

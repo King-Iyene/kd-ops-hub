@@ -10,7 +10,7 @@
 import type { AvatarStyle } from './types';
 import { advance, facing, findPath, nearestOpenTile, reachable } from './world';
 import { defaultAvatar } from './render';
-import { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING } from './wing';
+import { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, SEAT_PLAN, WING } from './wing';
 
 export { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING } from './wing';
 
@@ -23,6 +23,24 @@ export interface AgentInfo { id: string; slug: string; name: string; title: stri
 /** The slot of an agent is its place in the list sorted by department then name (stable for everyone). */
 export function sortAgents<T extends { department?: string; name: string }>(list: T[]): T[] {
   return [...list].sort((a, b) => (a.department ?? '').localeCompare(b.department ?? '') || a.name.localeCompare(b.name));
+}
+
+/** Which desk each agent sits at: the planned seat of its job (SEAT_PLAN) when it has one and the seat is free, otherwise the first free seat. */
+export function assignSeats(agents: { id: string; slug: string }[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const taken = new Set<number>();
+  for (const a of agents) {
+    const want = SEAT_PLAN[a.slug];
+    if (want !== undefined && want >= 0 && want < DESK_SLOTS.length && !taken.has(want)) { out.set(a.id, want); taken.add(want); }
+  }
+  let next = 0;
+  for (const a of agents) {
+    if (out.has(a.id)) continue;
+    while (taken.has(next) && next < DESK_SLOTS.length) next++;
+    out.set(a.id, next);
+    taken.add(next);
+  }
+  return out;
 }
 
 /** Where an agent sits: the middle of its chair, which is just below the desk. */

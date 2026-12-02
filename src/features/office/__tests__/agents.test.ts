@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildHQ } from '../world/templates';
 import { buildSolid, collides, reachable } from '../world/world';
-import { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING, agentAvatar, deskStand, firstName, initAgentSim, meetingSpots, isRestless, modeFor, deskWalkable, placesToVisit, sortAgents, statusDot, stepAgent, type AgentCtx, type AgentSim, type AgentStatus } from '../world/agents';
+import { assignSeats, BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING, agentAvatar, deskStand, firstName, initAgentSim, meetingSpots, isRestless, modeFor, deskWalkable, placesToVisit, sortAgents, statusDot, stepAgent, type AgentCtx, type AgentSim, type AgentStatus } from '../world/agents';
 
 const map = buildHQ();
 const solid = buildSolid(map, map.items);
@@ -250,3 +250,23 @@ describe('who walks about', () => {
     expect(moved).toBe(false);
   }, 60_000);
 });
+
+describe('who sits where', () => {
+  const team = ['cfo', 'finance_head', 'controller', 'ops_head', 'people_head', 'engineering_head', 'marketing_head', 'ndi_head'].map((slug) => ({ id: 'id-' + slug, slug }));
+  it('seats the team by reporting line: Finance side by side, Operations and People side by side, everyone in their own seat', () => {
+    const seats = assignSeats(team);
+    expect(new Set(seats.values()).size).toBe(team.length);
+    const at = (slug: string) => DESK_SLOTS[seats.get('id-' + slug)!];
+    expect(at('finance_head').y).toBe(at('controller').y);
+    expect(Math.abs(at('finance_head').x - at('controller').x)).toBe(4);
+    expect(at('ops_head').y).toBe(at('people_head').y);
+    expect(at('cfo').y).toBe(12);
+  });
+  it('gives a new, unplanned executive the first free seat and never double-books one', () => {
+    const seats = assignSeats([...team, { id: 'new1', slug: 'treasury' }, { id: 'new2', slug: 'revenue' }]);
+    expect(new Set(seats.values()).size).toBe(10);
+    expect(seats.get('new1')).toBe(0);
+    expect(seats.get('new2')).toBe(2);
+  });
+});
+

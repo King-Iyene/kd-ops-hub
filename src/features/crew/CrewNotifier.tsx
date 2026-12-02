@@ -40,7 +40,7 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
   const { headline, rest } = splitBanner(b.body);
   const overflowing = open || headline.length > 110 || rest.length > 0;
   return (
-    <div className="pointer-events-auto crew-hq overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-lg">
+    <div className="pointer-events-auto crew-hq kd-toolbar-glass overflow-hidden rounded-2xl border border-border/60 bg-card/70 text-card-foreground shadow-xl backdrop-blur-xl backdrop-saturate-150">
       <div className="flex gap-4 p-4">
         {b.agent ? <AvatarFace avatar={agentAvatar(b.agent)} size={56} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
         </div>
         <button type="button" aria-label="Dismiss" onClick={onDismiss} className="h-6 w-6 shrink-0 rounded-full text-muted-foreground hover:bg-muted"><X className="mx-auto h-4 w-4" /></button>
       </div>
-      <div className="flex gap-2 border-t border-border bg-muted/40 px-4 py-2.5">
+      <div className="flex gap-2 border-t border-border/50 bg-muted/30 px-4 py-2.5">
         <button type="button" onClick={() => { openMailbox(b.id); onDismiss(); }} className="hq-signal-btn rounded-lg px-4 py-2 text-sm font-semibold">Open and reply</button>
         <button type="button" onClick={onDismiss} className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">Dismiss</button>
       </div>

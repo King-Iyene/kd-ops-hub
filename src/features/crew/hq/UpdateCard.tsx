@@ -33,7 +33,7 @@ export function UpdateCard({ m, data, actions, paused, focus }: { m: CrewMessage
   };
 
   return (
-    <li className={focus ? 'rounded-xl border border-[hsl(var(--hq-signal))] bg-card p-3' : 'rounded-xl border border-border bg-card p-3'}>
+    <li className={focus ? 'hq-update rounded-xl border border-[hsl(var(--hq-signal))] bg-card p-3' : 'hq-update rounded-xl border border-border bg-card p-3'}>
       <div className="flex items-start gap-3">
         {agent ? <Face agent={agent} size={32} paused={paused.has(agent.id)} /> : null}
         <div className="min-w-0 flex-1">
