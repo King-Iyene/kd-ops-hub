@@ -56,12 +56,12 @@ export const ACTIVITY_SPOTS: ActivitySpot[] = [
 /** The rooms of the suite, each with its own roof. A roof is closed from outside and opens while you are inside that room, and when you zoom in close (a cutaway, like a doll's house). */
 export interface SuiteRoom { id: string; x0: number; y0: number; x1: number; y1: number; title: string; hole?: { x0: number; y0: number; x1: number; y1: number } }
 export const SUITE_ROOMS: SuiteRoom[] = [
-  { id: 'floor', x0: 32, y0: 11, x1: 61, y1: 23, title: 'Executive suite', hole: HALE_OFFICE },
-  { id: 'hale', ...HALE_OFFICE, title: 'Chief of Staff' },
-  { id: 'lounge', x0: 32, y0: 23, x1: 39, y1: 31, title: 'Lounge' },
-  { id: 'kitchen', x0: 39, y0: 23, x1: 45, y1: 31, title: 'Kitchen' },
-  { id: 'restrooms', x0: 45, y0: 23, x1: 49, y1: 31, title: 'WC' },
-  { id: 'boardroom', x0: 49, y0: 23, x1: 61, y1: 31, title: "Agents' boardroom" },
+  { id: 'suite-floor', x0: 32, y0: 11, x1: 61, y1: 23, title: 'Executive suite', hole: HALE_OFFICE },
+  { id: 'suite-hale', ...HALE_OFFICE, title: 'Chief of Staff' },
+  { id: 'suite-lounge', x0: 32, y0: 23, x1: 39, y1: 31, title: 'Lounge' },
+  { id: 'suite-kitchen', x0: 39, y0: 23, x1: 45, y1: 31, title: 'Kitchen' },
+  { id: 'suite-restrooms', x0: 45, y0: 23, x1: 49, y1: 31, title: 'WC' },
+  { id: 'suite-boardroom', x0: 49, y0: 23, x1: 61, y1: 31, title: "Agents' boardroom" },
 ];
 
 /**

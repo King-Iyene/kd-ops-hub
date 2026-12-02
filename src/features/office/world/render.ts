@@ -638,27 +638,32 @@ export const WALL_H = 22;
  * One wall tile of the Executive Suite drawn as a solid block with height: a pale cap on top, and (where the floor lies to the south) a front face with a skirting board, and a
  * window strip on the outer walls. They are drawn in depth order with the furniture and the people, so someone walking behind a wall is hidden by it, like in a real building.
  */
-export function drawWallSlab(ctx: Ctx, tx: number, ty: number, southOpen: boolean, outer: boolean, dark: boolean) {
+export function drawWallSlab(ctx: Ctx, tx: number, ty: number, southOpen: boolean, outer: boolean, dark: boolean, brick = false) {
   const px = tx * TILE, py = ty * TILE, H = WALL_H;
   if (southOpen) {
     const sh = ctx.createLinearGradient(0, py + TILE, 0, py + TILE + 14);
     sh.addColorStop(0, 'rgba(8,12,20,0.32)'); sh.addColorStop(1, 'rgba(8,12,20,0)');
     ctx.fillStyle = sh; ctx.fillRect(px, py + TILE, TILE, 14);
-    ctx.fillStyle = vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a6678' : '#d5dbe3', dark ? '#3a4452' : '#b4bdc9');
+    ctx.fillStyle = brick ? vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a3a26' : '#9a6540', dark ? '#3e2616' : '#74472a') : vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a6678' : '#d5dbe3', dark ? '#3a4452' : '#b4bdc9');
     ctx.fillRect(px, py - H + TILE, TILE, H);
+    if (brick) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1;
+      for (let r = 1; r < 4; r++) { const yy = py - H + TILE + r * 5.5; ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(px + TILE, yy); ctx.stroke(); for (let bx = (r % 2) * 8 + 4; bx < TILE; bx += 16) { ctx.beginPath(); ctx.moveTo(px + bx, yy - 5.5); ctx.lineTo(px + bx, yy); ctx.stroke(); } }
+    }
     ctx.fillStyle = dark ? '#262d38' : '#8e98a6'; ctx.fillRect(px, py + TILE - 4, TILE, 4);            // skirting board
     if (outer) {
       ctx.fillStyle = dark ? 'rgba(125,175,225,0.45)' : 'rgba(170,215,250,0.85)'; ctx.fillRect(px + 3, py - H + TILE + 5, TILE - 6, 8);   // a window
       ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(px + 3, py - H + TILE + 5, TILE - 6, 1);
     }
   }
-  ctx.fillStyle = dark ? '#8995a6' : '#eef1f5'; ctx.fillRect(px, py - H, TILE, TILE);                    // the top of the wall
+  ctx.fillStyle = brick ? (dark ? '#8a5e40' : '#c08a62') : (dark ? '#8995a6' : '#eef1f5'); ctx.fillRect(px, py - H, TILE, TILE);                    // the top of the wall
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(px, py - H, TILE, 1.5);
   ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(px, py - H + TILE - 1.5, TILE, 1.5);
 }
 
 /** A room of the Executive Suite. Its roof sits on the walls; the floor plan under it stays hidden until the roof opens. */
-export interface RoofRoom { id: string; x0: number; y0: number; x1: number; y1: number; title: string; hole?: { x0: number; y0: number; x1: number; y1: number } }
+export interface RoofRoom { id: string; x0: number; y0: number; x1: number; y1: number; title: string; tone?: 'slate' | 'terracotta' | 'blue' | 'sage'; shell?: boolean; hole?: { x0: number; y0: number; x1: number; y1: number } }
+const ROOF_TONE = { slate: ['#262d38', '#8d97a6'], terracotta: ['#4b302a', '#b3735c'], blue: ['#24324a', '#7f9bc4'], sage: ['#2b3a33', '#8fae9b'] } as const;
 
 /**
  * Draws one roof, flush with the top of the walls: a seamed metal surface, a parapet lip, skylights, and a name plate. `alpha` fades it (closed from outside, open when you are
@@ -677,7 +682,7 @@ export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number,
     ctx.rect(r.hole.x0 * TILE, r.hole.y0 * TILE - WALL_H, (r.hole.x1 - r.hole.x0 + 1) * TILE, (r.hole.y1 - r.hole.y0 + 1) * TILE);
     ctx.clip('evenodd');
   }
-  ctx.fillStyle = dark ? '#262d38' : '#8d97a6';
+  ctx.fillStyle = ROOF_TONE[r.tone ?? 'slate'][dark ? 0 : 1];
   ctx.fillRect(x, ry, w, h);
   ctx.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.25)';
   for (let sx = x + TILE; sx < x + w; sx += TILE) ctx.fillRect(sx, ry, 1.5, h);
