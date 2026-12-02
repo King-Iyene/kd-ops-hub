@@ -18,6 +18,11 @@ describe('what the daemon reports becomes plain problems', () => {
     expect(off[0].id).toBe('off');
     expect(off[0].why).toContain('off or asleep');
   });
+  it('a PC that went quiet is told the easy way back: wait for the automatic restart, or double-click the desktop shortcut', () => {
+    const off = problemsOf(with_({ seconds_ago: 7200 }))[0];
+    expect(off.fix).toContain('restart by themselves');
+    expect(off.fix).toContain('Start KD Ops agents');
+  });
   it('a reached Claude plan limit says when it resets and what to do', () => {
     const resets = new Date(Date.now() + 3 * 3600_000).toISOString();
     const p = problemsOf(with_({ limit: { at: new Date().toISOString(), resets_at: resets, text: 'Claude AI usage limit reached' } }))[0];

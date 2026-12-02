@@ -41,7 +41,7 @@ export function problemsOf(h: DaemonHealth | undefined, now = Date.now()): Probl
   }
   const off = (h.seconds_ago ?? 0) > NOT_CONNECTED_AFTER_S;
   if (off) {
-    list.push({ id: 'off', severity: 'red', title: 'The agents’ computer is not connected', why: `No report for ${Math.round((h.seconds_ago ?? 0) / 60)} minutes: the computer is off or asleep, or the agents stopped.`, fix: 'Wake or switch on the computer. If it is on, press Set up a computer again on it.' });
+    list.push({ id: 'off', severity: 'red', title: 'The agents’ computer is not connected', why: `No report for ${Math.round((h.seconds_ago ?? 0) / 60)} minutes: the computer is off or asleep, or the agents stopped.`, fix: 'Wake or switch on the computer: the agents restart by themselves within about 2 minutes. If they do not, double-click “Start KD Ops agents” on its desktop (or press Set up a computer again).' });
   }
   if (h.limit) {
     const resets = h.limit.resets_at ? new Date(h.limit.resets_at).getTime() : null;

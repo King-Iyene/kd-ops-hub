@@ -1,0 +1,3 @@
+
+# batch files must keep Windows line endings (they are downloaded and double-clicked on a PC)
+tools/crew-daemon/restart-agents.cmd text eol=crlf
