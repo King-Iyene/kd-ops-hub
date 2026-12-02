@@ -47,22 +47,6 @@ export function drawSciFiGlow(ctx: Ctx, map: MapDef, nowMs: number, view?: View)
     ctx.fillStyle = band;
     ctx.fillRect(bx - 90, py, 180, ph);
 
-    // under every chair of the wing: a slowly turning ring of light, like a small projector
-    if (z.id === 'execwing') {
-      for (const d of DESK_SLOTS) {
-        const cx = (d.x + 1.5) * TILE, cy = (d.y + 1.5) * TILE + 8;
-        const rx = TILE * 0.78, ry = TILE * 0.42;
-        ctx.fillStyle = 'rgba(34,211,238,0.12)';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(103,232,249,${0.4 + 0.25 * pulse})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx * 0.86, ry * 0.86, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
     ctx.restore();
   }
 }

@@ -6,11 +6,11 @@
 /** The open floor with the desks (tiles, inclusive). */
 export const WING = { x0: 33, y0: 12, x1: 60, y1: 22 } as const;
 /** The room where the agents meet. */
-export const BOARDROOM = { x0: 47, y0: 24, x1: 60, y1: 28 } as const;
+export const BOARDROOM = { x0: 50, y0: 24, x1: 60, y1: 30 } as const;
 /** The agents' lounge (the lounge zone beside their boardroom, tiles inclusive). */
-export const AGENT_LOUNGE = { x0: 33, y0: 24, x1: 46, y1: 30 } as const;
+export const AGENT_LOUNGE = { x0: 33, y0: 24, x1: 48, y1: 30 } as const;
 /** Where the executives go for a coffee, water or a snack: the standing places beside the coffee machine, the cooler and the vending machine in the lounge. */
-export const BREAK_SPOTS: { x: number; y: number }[] = [{ x: 43.5, y: 24.5 }, { x: 43.5, y: 25.5 }, { x: 43.5, y: 27.5 }];
+export const BREAK_SPOTS: { x: number; y: number }[] = [{ x: 42.5, y: 25.5 }, { x: 41.5, y: 25.5 }, { x: 44.5, y: 26.5 }];
 
 /**
  * 21 desks in three rows of seven, each with its own chair (15 for the executives and six ready for the next hires).
@@ -39,16 +39,6 @@ export const SEAT_PLAN: Record<string, number> = {
   ndi_head: 17,          // back row, centre
 };
 
-/** The floor plates under the groups: a flat label on the floor so a visitor can read how the team is organised. Tiles, inclusive. */
-export const WING_PODS: { label: string; x0: number; y0: number; x1: number; y1: number }[] = [
-  { label: 'Chief of Staff', x0: 46, y0: 12, x1: 49, y1: 14 },
-  { label: 'Engineering', x0: 34, y0: 12, x1: 37, y1: 14 },
-  { label: 'Marketing', x0: 54, y0: 12, x1: 57, y1: 14 },
-  { label: 'Finance', x0: 38, y0: 16, x1: 45, y1: 18 },
-  { label: 'Operations and People', x0: 50, y0: 16, x1: 57, y1: 18 },
-  { label: 'NDI', x0: 46, y0: 20, x1: 49, y1: 22 },
-];
-
 /** Is this furniture piece inside the wing's floor? A saved layout's furniture there is replaced by the building's own. */
 export function inWing(p: { x: number; y: number }): boolean {
   return p.x >= WING.x0 && p.x <= WING.x1 && p.y >= WING.y0 && p.y <= WING.y1;
@@ -60,4 +50,4 @@ export function withWingFurniture<T extends { x: number; y: number }>(saved: T[]
 }
 
 /** Where the CFO stands: in the agents' boardroom, close to the wing, on his feet (he has no desk). */
-export const CFO_POST = { x: 49.5, y: 26.5 };
+export const CFO_POST = { x: 52.5, y: 28.5 };

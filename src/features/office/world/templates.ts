@@ -145,6 +145,18 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   for (let y = WING.y0; y <= WING.y1; y++) walls[y][46] = false;
   wallRect(walls, WING.x0, 11, 46, 11);
   for (let y = 24; y <= 28; y++) walls[y][46] = false;
+  // The Executive Suite's lower rooms, rebuilt as real rooms under one roof: a lounge, a kitchen, restrooms and the agents' boardroom, each with its own door off the open floor.
+  for (let y = 23; y <= 31; y++) for (let x = 32; x <= 60; x++) walls[y][x] = false;
+  wallRect(walls, 33, 23, 60, 23);     // between the open floor and the rooms
+  wallRect(walls, 33, 31, 60, 31);     // the south wall
+  wallRect(walls, 32, 24, 32, 30);     // the west wall, with a doorway to the courtyard
+  gap(walls, 32, 27, 32, 28);
+  for (const x of [39, 45, 49]) wallRect(walls, x, 24, x, 30);   // lounge | kitchen | restrooms | boardroom
+  gap(walls, 35, 23, 36, 23);          // lounge door
+  gap(walls, 41, 23, 42, 23);          // kitchen door
+  gap(walls, 46, 23, 46, 23);          // restroom door
+  gap(walls, 54, 23, 55, 23);          // boardroom door
+  gap(walls, 39, 27, 39, 28);          // lounge to kitchen
   // the boardroom
   wallRect(walls, 16, 34, 28, 34);
   wallRect(walls, 16, 44, 28, 44);
@@ -213,12 +225,14 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   }
   zones.push(
     { id: 'execwing', name: 'Executive Wing', kind: 'area', x: WING.x0, y: WING.y0, w: WING.x1 - WING.x0 + 1, h: WING.y1 - WING.y0 + 1, floor: 'scifi' },
-    { id: 'meeting-3', name: "Agents' boardroom", kind: 'meeting', x: 47, y: 24, w: 14, h: 5, floor: 'scifi' },
+    { id: 'meeting-3', name: "Agents' boardroom", kind: 'meeting', x: 50, y: 24, w: 11, h: 7, floor: 'carpet' },
+    { id: 'kitchen', name: 'Kitchen', kind: 'lounge', x: 40, y: 24, w: 5, h: 7, floor: 'stone' },
+    { id: 'restrooms', name: 'Restrooms', kind: 'area', x: 46, y: 24, w: 3, h: 7, floor: 'stone' },
   );
   zones.push(
     { id: 'boardroom', name: 'Boardroom', kind: 'meeting', x: 17, y: 35, w: 11, h: 9, floor: 'carpet' },
     { id: 'auditorium', name: 'Auditorium', kind: 'meeting', x: 38, y: 32, w: 23, h: 17, floor: 'stone' },
-    { id: 'lounge', name: 'Lounge', kind: 'lounge', x: 33, y: 24, w: 14, h: 7, floor: 'scifi' },
+    { id: 'lounge', name: 'Lounge', kind: 'lounge', x: 33, y: 24, w: 6, h: 7, floor: 'wood' },
     { id: 'music', name: 'Music corner', kind: 'lounge', x: 3, y: 34, w: 11, h: 13, floor: 'carpet' },
     { id: 'game', name: 'Game room', kind: 'lounge', x: 65, y: 8, w: 15, h: 9, floor: 'carpet' },
     { id: 'library', name: 'Quiet library', kind: 'meeting', x: 65, y: 18, w: 15, h: 14, floor: 'carpet' },
@@ -394,6 +408,21 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   items.push(it('bench', 70, 60), it('bench', 76, 60), it('bench', 93, 61), it('flowerbed', 66, 58), it('flowerbed', 86, 56), it('flowerbed', 98, 54), it('flowerbed', 80, 60));
   items.push(it('tree', 84, 58), it('tree', 88, 61), it('palm', 72, 62), it('palm', 90, 58), it('lantern', 73, 58), it('lantern', 95, 56), it('lamp', 79, 56), it('lamp', 88, 54), it('coffeebar', 76, 57), it('stool', 76, 58), it('stool', 78, 58));
 
+  // the Executive Suite's lower rooms: out with the old lounge and boardroom furniture, in with the new
+  for (let i = items.length - 1; i >= 0; i--) { const q = items[i]; if (q.x >= 33 && q.x <= 60 && q.y >= 22 && q.y <= 31) items.splice(i, 1); }
+  // lounge (x 33-38, y 24-30): a vertical sofa on the west wall, a low table, armchairs and a reading corner. The door row (x 35-36, y 24-25) stays clear.
+  items.push(it('rug', 35, 27), it('sofa', 33, 26, 1), it('coffeetable', 35, 28), it('armchair', 37, 27), it('armchair', 37, 29), it('mug', 35, 28));
+  items.push(it('plant', 33, 24), it('plant', 38, 24), it('lamp', 38, 30), it('fishtank', 36, 30), it('frame', 34, 30), it('dog', 36, 26), it('cat', 38, 28));
+  // kitchen (x 40-44, y 24-30): a counter run along the south wall with the sink and fridge, a coffee point at the door side, and a small table
+  items.push(it('fridge', 44, 24), it('coffee', 43, 24), it('cooler', 40, 24), it('counter', 40, 30), it('sink', 42, 30), it('counter', 43, 30));
+  items.push(it('roundtable', 41, 26), it('stool', 40, 27), it('stool', 43, 27), it('plate', 41, 26), it('mug', 42, 27), it('vending', 44, 28), it('bin', 40, 29));
+  // restrooms (x 46-48, y 24-30): three cubicles down the east side, basins on the west side, the door at the top left
+  items.push(it('toilet', 48, 25), it('toilet', 48, 27), it('toilet', 48, 29), it('sink', 46, 26), it('sink', 46, 28), it('mirror', 46, 30), it('plant', 47, 30), it('bin', 46, 29));
+  // the agents' boardroom (x 50-60, y 24-30): a long table with chairs both sides, a board and a screen on the north wall, a standing place for the Chief of Staff
+  items.push(it('whiteboard', 51, 24), it('tv', 57, 24), it('table', 54, 27), it('table', 57, 27));
+  for (let dx = 0; dx < 6; dx++) items.push(it('chair', 54 + dx, 26), it('chair', 54 + dx, 29));
+  items.push(it('papers', 55, 27), it('mug', 58, 28), it('plant', 60, 25), it('plant', 50, 30), it('lamp', 60, 24), it('flowers', 50, 24), it('shelf', 50, 28));
+  items.push(it('dog', 36, 22), it('cat', 40, 22));
   return { w, h, walls, zones, spawn: { x: 31, y: 47.6 }, items, buildArea: { x: 0, y: 0, w, h }, style: 'hq' };
 }
 

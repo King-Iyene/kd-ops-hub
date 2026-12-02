@@ -13,7 +13,7 @@ export const HUDDLE = {
 } as const;
 
 /** Where the bell stands: the lounge by the boardroom (an open floor tile in the Executive Wing). */
-export const BELL = { x: 43.5, y: 24.5 };
+export const BELL = { x: 37.5, y: 25.5 };
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 

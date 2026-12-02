@@ -1,5 +1,5 @@
 import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
-import { AGENT_LOUNGE, BOARDROOM, WING, WING_PODS } from './world/wing';
+import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
@@ -1233,21 +1233,23 @@ export function OfficeCanvas(props: Props) {
           ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
           ctx.restore();
         }
-        // the groups on the floor: a flat plate and a small label under each, so the wing reads as a team and not as a grid of desks
+        // signs above the doors of the suite's rooms, on the wall beside each doorway (never over furniture)
         ctx.save();
-        ctx.font = '600 9px system-ui, sans-serif';
-        ctx.textAlign = 'left';
+        ctx.font = '700 8px system-ui, sans-serif';
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        for (const pod of WING_PODS) {
-          const x = pod.x0 * TILE, y = pod.y0 * TILE, w = (pod.x1 - pod.x0 + 1) * TILE, h = (pod.y1 - pod.y0 + 1) * TILE;
-          ctx.fillStyle = 'rgba(255,255,255,0.045)';
-          ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 10); ctx.stroke();
-          ctx.fillStyle = 'rgba(230,232,235,0.78)';
-          ctx.fillText(pod.label.toUpperCase(), x + 8, y + h - 8);
+        for (const sg of [{ t: 'LOUNGE', x0: 33, x1: 34 }, { t: 'KITCHEN', x0: 37, x1: 40 }, { t: 'WC', x0: 43, x1: 45 }, { t: 'BOARDROOM', x0: 48, x1: 53 }]) {
+          const sx = ((sg.x0 + sg.x1 + 1) / 2) * TILE, sy = 23 * TILE + TILE / 2;
+          const sw = ctx.measureText(sg.t).width + 12;
+          ctx.fillStyle = 'rgba(20,23,27,0.9)';
+          ctx.beginPath(); ctx.roundRect(sx - sw / 2, sy - 7, sw, 14, 4); ctx.fill();
+          ctx.fillStyle = col;
+          ctx.fillRect(sx - sw / 2 + 4, sy + 4, sw - 8, 1.5);
+          ctx.fillStyle = '#e6e8eb';
+          ctx.fillText(sg.t, sx, sy - 0.5);
         }
         ctx.restore();
+
         // one small label on the open floor
         ctx.save();
         ctx.font = '600 11px system-ui, sans-serif';
@@ -1255,7 +1257,7 @@ export function OfficeCanvas(props: Props) {
         ctx.textBaseline = 'middle';
         const label = WING_LABEL[p.wingState];
         const lw = ctx.measureText(label).width + 26;
-        const lx = WING.x0 * TILE + 12, ly = WING.y0 * TILE + 12;
+        const lx = WING.x0 * TILE + 12, ly = (WING.y0 - 1) * TILE + (TILE - 20) / 2;
         ctx.fillStyle = 'rgba(20,23,27,0.92)';
         ctx.beginPath(); ctx.roundRect(lx, ly, lw, 20, 6); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = 1;

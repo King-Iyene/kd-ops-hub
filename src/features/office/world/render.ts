@@ -2305,6 +2305,10 @@ function drawExtra(ctx: Ctx, item: Item, dark: boolean, t: number, col: string |
     case 'kanban': { drawKanban(ctx, x, y, W, H, seed); break; }
     case 'sunflowers': case 'orchid': case 'lavender': case 'tulips': case 'monstera': { drawBloom(ctx, item.t, x, y, W, H, t, seed, col); break; }
     case 'filecabinet': { drawFileCabinet(ctx, x, y, W, H, col); break; }
+    case 'toilet': { drawToilet(ctx, x, y, W, H); break; }
+    case 'sink': { drawSink(ctx, x, y, W, H); break; }
+    case 'fridge': { drawFridge(ctx, x, y, W, H); break; }
+    case 'counter': { drawCounter(ctx, x, y, W, H); break; }
     case 'foosball': { drawFoosball(ctx, x, y, W, H, t, seed); break; }
     case 'tabletennis': { drawTableTennis(ctx, x, y, W, H, t); break; }
     case 'phonebooth': { drawPhoneBooth(ctx, x, y, W, H, t, col); break; }
@@ -3795,6 +3799,34 @@ function drawBloom(ctx: Ctx, kind: string, x: number, y: number, W: number, H: n
       ctx.restore();
     }
   }
+}
+
+/** Restroom and kitchen fixtures: plain, clean shapes in a light, matte palette. */
+function drawToilet(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 3);
+  ctx.fillStyle = '#e5e7eb'; rr(ctx, x + 9, y + 5, W - 18, 9, 3); ctx.fill();            // the cistern
+  ctx.fillStyle = '#f8fafc'; rr(ctx, x + 8, y + 13, W - 16, H - 18, 8); ctx.fill();        // the bowl
+  ctx.fillStyle = '#cbd5e1'; rr(ctx, x + 12, y + 17, W - 24, H - 26, 6); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + W / 2 - 3, y + 6.5, 6, 2);
+}
+function drawSink(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 3);
+  ctx.fillStyle = '#d1d5db'; rr(ctx, x + 4, y + 6, W - 8, H - 12, 5); ctx.fill();          // the counter
+  ctx.fillStyle = '#f8fafc'; rr(ctx, x + 8, y + 10, W - 16, H - 20, 6); ctx.fill();         // the basin
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + W / 2 - 1, y + 7, 2, 7);                      // the tap
+  ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x + W / 2 - 3, y + 6, 6, 2);
+}
+function drawFridge(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 4);
+  ctx.fillStyle = vgrad(ctx, y, y + H, '#f1f5f9', '#cbd5e1'); rr(ctx, x + 6, y - 4, W - 12, H + 2, 4); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(x + 6, y + 13, W - 12, 1.5);                      // the door line
+  ctx.fillStyle = '#64748b'; ctx.fillRect(x + W - 12, y + 3, 2, 7); ctx.fillRect(x + W - 12, y + 17, 2, 9);
+}
+function drawCounter(ctx: Ctx, x: number, y: number, W: number, H: number) {
+  softShadow(ctx, x, y, W, H, 4);
+  ctx.fillStyle = '#6b7280'; rr(ctx, x + 2, y + 8, W - 4, H - 10, 4); ctx.fill();            // the cabinet
+  ctx.fillStyle = vgrad(ctx, y + 4, y + 14, '#e5e7eb', '#cbd5e1'); rr(ctx, x, y + 3, W, 10, 3); ctx.fill();   // the worktop
+  ctx.fillStyle = '#4b5563'; for (let i = 1; i < 3; i++) ctx.fillRect(x + (W / 3) * i, y + 14, 1, H - 17);
 }
 
 function drawFileCabinet(ctx: Ctx, x: number, y: number, W: number, H: number, col: string | undefined) {
