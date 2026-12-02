@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
+import { FINANCE_DEEP_DIVE, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -265,7 +265,7 @@ describe('proactive rounds', () => {
     expect(dueRoundSlot(at('2026-12-02T10:00:00'), {}, [])).toBeNull();
   });
   it('tells every agent to speak up only about what is important, via their manager, and Hale to consolidate', () => {
-    const r = roundReason('finance_head');
+    const r = roundReason('ops_head');
     expect(r).toContain('ONLY about what is IMPORTANT');
     expect(r).toContain('round: nothing important');
     expect(r).toContain('your manager');
@@ -396,5 +396,22 @@ describe('answering the owner is quick', () => {
   it('tells the executive to be fast only when the owner is waiting', () => {
     expect(promptFor(chat)).toContain('SPEED: the owner is waiting');
     expect(promptFor({ ...chat, reason: 'PROACTIVE ROUND.' })).not.toContain('SPEED: the owner is waiting');
+  });
+});
+
+describe('rounds: innovation for everyone, the finance deep dive for the finance team', () => {
+  it('asks every executive to find one hidden issue or improvement', () => {
+    for (const slug of ['cfo', 'finance_head', 'controller', 'marketing_head', 'ndi_head', 'ops_head', 'people_head', 'engineering_head']) expect(roundReason(slug)).toContain('BE INNOVATIVE AND FIND ISSUES');
+  });
+  it('gives the deep dive of the KDS finance base to Charles, Edmund and Hale only', () => {
+    for (const slug of ['finance_head', 'controller', 'cfo']) expect(roundReason(slug)).toContain('KDS FINANCE DEEP DIVE');
+    for (const slug of ['marketing_head', 'ndi_head', 'ops_head', 'people_head', 'engineering_head']) expect(roundReason(slug)).not.toContain('KDS FINANCE DEEP DIVE');
+    expect(FINANCE_DEEP_DIVE).toContain('app_schema');
+  });
+});
+
+describe('the finance round stays affordable', () => {
+  it('is long only because of the deep dive, and still short enough to be cheap', () => {
+    expect(roundReason('finance_head').length).toBeLessThan(4200);
   });
 });
