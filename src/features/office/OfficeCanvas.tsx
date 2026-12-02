@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
 import { AID_SPEED } from './world/avatarAids';
 import { collides, INTERACTIVE, SEAT_TYPES, seatAt, itemCells, ITEM_DEFS, RIDE_SPEED, isRoom, itemSize, nearestInteractive, WALK_SPEED, advance, buildSolid, extrapolate, facing, findPath, lineClear, smoothRoute, tilesOfPeople, nearestOpenTile, reachable, inputVelocity, zoneAt } from './world/world';
-import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawVignette, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
+import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawRoof, drawVignette, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
 import type { PeerMotion, Who } from './useOffice';
 import { peerVisible, type Motion } from './world/netSync';
 import { dotColor } from './status';
@@ -304,6 +304,7 @@ export function OfficeCanvas(props: Props) {
     const ctx = canvas.getContext('2d')!;
     let raf = 0;
     let last = performance.now();
+    let roofA = 1;   // 1 = the suite's roof is closed (you are outside), 0 = open (you are inside)
     let w = 0;
     let h = 0;
 
@@ -647,6 +648,7 @@ export function OfficeCanvas(props: Props) {
       if (tabHidden.current) { if (now - slowAt < 250) return; slowAt = now; }
       const p = propsRef.current;
       const dt = Math.min(0.05, (now - last) / 1000);
+      const hasSuite = p.map.zones.some((z) => z.id === 'execwing');
       const frameMs = now - last;
       if (frameMs > 0 && frameMs < 400 && !tabHidden.current) {
         msAvg += (frameMs - msAvg) * 0.04;
@@ -1172,6 +1174,13 @@ export function OfficeCanvas(props: Props) {
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
       for (; pi < sortedPeople.length; pi++) drawPerson(ctx, sortedPeople[pi], now, theme);
 
+      // the Executive Suite has a roof: closed from outside (it shows the agents' state), and it fades away when you walk in
+      if (hasSuite) {
+        const inside = me.x >= WING.x0 && me.x <= WING.x1 + 1 && me.y >= WING.y0 - 1 && me.y <= 31;
+        roofA += ((inside ? 0 : 1) - roofA) * Math.min(1, dt * 7);
+        drawRoof(ctx, { x0: WING.x0, y0: WING.y0 - 1, x1: WING.x1 + 1, y1: 31, title: 'Executive suite' }, theme, roofA, p.wingState ? WING_COLOR[p.wingState] : null, p.wingState ? WING_LABEL[p.wingState] : null);
+      }
+
       // emoji reactions float up above the person and fade
       const nowMs = Date.now();
       for (const sp of sortedPeople) {
@@ -1218,7 +1227,7 @@ export function OfficeCanvas(props: Props) {
       }
 
       // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
-      if (p.wingState) {
+      if (p.wingState && roofA < 0.5) {
         const col = WING_COLOR[p.wingState];
         const off = p.wingState === 'offline';
         for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {

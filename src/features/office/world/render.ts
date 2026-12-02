@@ -631,6 +631,81 @@ function drawWallsNow(ctx: Ctx, map: MapDef, theme: Theme, t: number, view?: Til
   }
 }
 
+/** A roof over part of the building. The floor plan under it is hidden until you walk in. */
+export interface Roof { x0: number; y0: number; x1: number; y1: number; title: string }
+
+/**
+ * Draws a roof: raised a little off the building so it has height, a dark standing-seam surface with skylights, a parapet edge, and a front face (the fascia) with windows
+ * that throws a shadow on the ground. `alpha` fades it away as you step inside. `accent` and `status` put the agents' state on the roof itself, so it is readable from outside.
+ */
+export function drawRoof(ctx: Ctx, r: Roof, theme: Theme, alpha: number, accent: string | null, status: string | null) {
+  if (alpha <= 0.01) return;
+  const x = r.x0 * TILE, y = r.y0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
+  const lift = 16;                      // how far the roof is raised above the walls
+  const ry = y - lift;
+  const dark = theme.dark;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // the shadow on the ground in front of the building
+  const sh = ctx.createLinearGradient(0, y + h, 0, y + h + 22);
+  sh.addColorStop(0, 'rgba(8,12,20,0.38)'); sh.addColorStop(1, 'rgba(8,12,20,0)');
+  ctx.fillStyle = sh; ctx.fillRect(x - 4, y + h, w + 8, 22);
+  // the front face of the building under the roof edge: dark wall with a row of glass
+  ctx.fillStyle = dark ? '#171c24' : '#5b6472';
+  ctx.fillRect(x, ry + h, w, lift + 2);
+  ctx.fillStyle = dark ? '#222a35' : '#7a8493';
+  ctx.fillRect(x, ry + h, w, 3);
+  for (let wx = x + 10; wx + 22 <= x + w - 6; wx += TILE) {
+    ctx.fillStyle = dark ? 'rgba(120,170,220,0.38)' : 'rgba(190,225,255,0.7)';
+    ctx.fillRect(wx, ry + h + 6, 22, lift - 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(wx, ry + h + 6, 22, 1);
+  }
+  // the roof surface
+  ctx.fillStyle = dark ? '#262d38' : '#8d97a6';
+  ctx.fillRect(x, ry, w, h);
+  // standing seams, with a faint light to the north and a soft dark to the south
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.25)';
+  for (let sx = x + TILE; sx < x + w; sx += TILE) ctx.fillRect(sx, ry, 1.5, h);
+  const lg = ctx.createLinearGradient(0, ry, 0, ry + h);
+  lg.addColorStop(0, 'rgba(255,255,255,0.10)'); lg.addColorStop(0.55, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,0,0,0.20)');
+  ctx.fillStyle = lg; ctx.fillRect(x, ry, w, h);
+  // the parapet: a raised lip all round
+  ctx.strokeStyle = dark ? '#3a4452' : '#c4ccd8'; ctx.lineWidth = 4;
+  ctx.strokeRect(x + 2, ry + 2, w - 4, h - 4);
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1;
+  ctx.strokeRect(x + 4.5, ry + 4.5, w - 9, h - 9);
+  // skylights: glass panels in the roof
+  const sw = TILE * 3.4, sy0 = ry + h * 0.18, shh = h * 0.2;
+  for (let i = 0; i < 4; i++) {
+    const sx = x + w * (0.14 + i * 0.22);
+    ctx.fillStyle = dark ? '#161b23' : '#6b7685'; ctx.fillRect(sx - 3, sy0 - 3, sw + 6, shh + 6);
+    ctx.fillStyle = dark ? 'rgba(110,165,225,0.42)' : 'rgba(170,215,250,0.8)'; ctx.fillRect(sx, sy0, sw, shh);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.moveTo(sx, sy0 + shh); ctx.lineTo(sx + sw * 0.45, sy0); ctx.lineTo(sx + sw * 0.62, sy0); ctx.lineTo(sx + sw * 0.17, sy0 + shh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = dark ? '#161b23' : '#6b7685'; ctx.fillRect(sx + sw / 2 - 1, sy0, 2, shh);
+  }
+  // rooftop air-conditioning units with their fans
+  for (const [ax, ay] of [[0.06, 0.78], [0.9, 0.12], [0.9, 0.5]] as const) {
+    const ux = x + w * ax, uy = ry + h * ay;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(ux + 3, uy + 4, 54, 34);
+    ctx.fillStyle = dark ? '#3a4452' : '#c4ccd8'; ctx.fillRect(ux, uy, 54, 34);
+    ctx.fillStyle = dark ? '#1c222b' : '#8d97a6';
+    for (const fx of [14, 40]) { ctx.beginPath(); ctx.arc(ux + fx, uy + 17, 10, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = dark ? '#566174' : '#e5e9ef'; ctx.lineWidth = 1;
+    for (const fx of [14, 40]) { ctx.beginPath(); ctx.arc(ux + fx, uy + 17, 6, 0, Math.PI * 2); ctx.moveTo(ux + fx - 6, uy + 17); ctx.lineTo(ux + fx + 6, uy + 17); ctx.moveTo(ux + fx, uy + 11); ctx.lineTo(ux + fx, uy + 23); ctx.stroke(); }
+  }
+  // the name of the building and what is happening inside, on the roof
+  const bandY = ry + h * 0.62, bandH = 34;
+  ctx.fillStyle = dark ? 'rgba(15,18,24,0.82)' : 'rgba(255,255,255,0.86)';
+  ctx.beginPath(); ctx.roundRect(x + w / 2 - 150, bandY, 300, bandH, 8); ctx.fill();
+  if (accent) { ctx.fillStyle = accent; ctx.fillRect(x + w / 2 - 150, bandY + bandH - 3, 300, 3); }
+  ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = dark ? '#e6e8eb' : '#1c2024';
+  ctx.fillText(r.title.toUpperCase(), x + w / 2, bandY + 12);
+  if (status) { ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = accent ?? (dark ? '#a8b0ba' : '#475569'); ctx.fillText(status, x + w / 2, bandY + 25); }
+  ctx.restore();
+}
+
 function ellipseFill(ctx: Ctx, x: number, y: number, rx: number, ry: number) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
