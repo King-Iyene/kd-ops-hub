@@ -6,10 +6,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/lib/utils';
 import { ApprovalsTab } from '../components/ApprovalsTab';
 import { ago } from '../helpers';
+import type { CrewAgent, CrewProposal } from '../crewDb';
 import { useHqActions } from './actions';
 import { DecisionCard, DecisionRow } from './DecisionCard';
 import { useHotkeys } from './hotkeys';
-import { questionLabel, resolveSelection, stepIndex, type DecisionItem, type Navigate } from './logic';
+import { isBulkSafe, questionLabel, resolveSelection, stepIndex, type DecisionItem, type Navigate } from './logic';
 import { PickupChip, SentReceipts } from './Receipts';
 import { WithAgentGroup } from './WithAgentGroup';
 import { RetiredGroup } from './RetiredGroup';
@@ -115,12 +116,15 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
           ) : null}
 
           {total > 0 && mode === 'stack' && item ? (
-            <div className="space-y-3">
-              <div className="relative">
-                {ghost ? <div className="hq-exit" aria-hidden="true"><DecisionCard key={'ghost-' + ghost.id} item={ghost} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} /></div> : null}
-              <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} hotkeys={live} />
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="min-w-0 space-y-3">
+                <div className="relative">
+                  {ghost ? <div className="hq-exit" aria-hidden="true"><DecisionCard key={'ghost-' + ghost.id} item={ghost} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} /></div> : null}
+                  <DecisionCard key={item.id} item={item} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} hotkeys={live} />
+                </div>
+                {total > 1 ? <p className="text-center text-xs text-muted-foreground xl:hidden">Up next: {nextTitle(data.items[stepIndex(sel.index, 1, total)])}</p> : null}
               </div>
-              {total > 1 ? <p className="text-center text-xs text-muted-foreground">Up next: {nextTitle(data.items[stepIndex(sel.index, 1, total)])}</p> : null}
+              <QueuePanel items={data.items} byId={data.byId} selectedId={sel.id} onSelect={setSelected} onApproveMany={(ps) => ps.forEach((p) => actions.approve(p))} busy={actions.deciding} />
             </div>
           ) : null}
 
@@ -163,6 +167,45 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
       )}
       <Help open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
+  );
+}
+
+const riskOf = (i: DecisionItem): 'high' | 'medium' | 'low' | 'ask' => (i.kind === 'proposal' ? (i.proposal.risk === 'high' ? 'high' : i.proposal.risk === 'medium' ? 'medium' : 'low') : i.kind === 'order' ? 'high' : 'ask');
+
+/** The whole stack at a glance, beside the card in front: how many wait, how urgent, how old, and a row for each one to jump to. */
+function QueuePanel({ items, byId, selectedId, onSelect, onApproveMany, busy }: { items: DecisionItem[]; byId: Map<string, CrewAgent>; selectedId: string | null; onSelect: (id: string) => void; onApproveMany: (p: CrewProposal[]) => void; busy: boolean }) {
+  const [sure, setSure] = useState(false);
+  const safe = items.filter(isBulkSafe);
+  const count = (r: ReturnType<typeof riskOf>) => items.filter((i) => riskOf(i) === r).length;
+  const oldest = items.reduce((m, i) => (i.at < m ? i.at : m), items[0]?.at ?? '');
+  const tiles: { label: string; n: number; tone: 'risk' | 'warn' | 'ok' | 'signal' }[] = [
+    { label: 'High risk', n: count('high'), tone: 'risk' }, { label: 'Medium', n: count('medium'), tone: 'warn' }, { label: 'Low risk', n: count('low'), tone: 'ok' }, { label: 'Questions', n: count('ask'), tone: 'signal' },
+  ];
+  return (
+    <aside aria-label="Everything waiting for you" className="space-y-3 xl:sticky xl:top-4">
+      <div className="grid grid-cols-4 gap-1.5 xl:grid-cols-2">
+        {tiles.map((t) => (
+          <div key={t.label} className="hq-strip-item rounded-xl border border-border bg-card px-3 py-2" data-tone={t.n ? t.tone : 'neutral'}>
+            <p className="hq-num text-xl font-bold leading-none">{t.n}</p><p className="mt-1 text-[11px] font-semibold text-muted-foreground">{t.label}</p>
+          </div>
+        ))}
+      </div>
+      <p className="px-1 text-xs text-muted-foreground">Oldest has waited <span className="font-bold text-foreground">{ago(oldest)}</span></p>
+      {safe.length >= 2 ? (
+        <div className="rounded-xl border border-[hsl(var(--hq-ok)/0.35)] bg-[hsl(var(--hq-ok)/0.07)] p-2.5">
+          {sure ? (
+            <>
+              <p className="text-xs font-semibold">Approve these {safe.length} low-risk decisions? Nothing in them deletes anything.</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">{safe.slice(0, 5).map((i) => <li key={i.id} className="line-clamp-1">{i.proposal.summary}</li>)}</ul>
+              <div className="mt-2 flex gap-2"><Btn tone="go" className="min-h-8 px-3 py-1" disabled={busy} onClick={() => { onApproveMany(safe.map((i) => i.proposal)); setSure(false); }}>Yes, approve all {safe.length}</Btn><Btn className="min-h-8 px-3 py-1" onClick={() => setSure(false)}>Cancel</Btn></div>
+            </>
+          ) : <button type="button" onClick={() => setSure(true)} className="hq-focus w-full rounded text-left text-xs font-bold text-[hsl(var(--hq-ok))]">Approve all {safe.length} low-risk decisions at once</button>}
+        </div>
+      ) : null}
+      <ul className="max-h-[28rem] space-y-1.5 overflow-y-auto pr-1" aria-label="Decision queue">
+        {items.map((i) => <li key={i.id}><DecisionRow item={i} byId={byId} compact selected={i.id === selectedId} onSelect={() => onSelect(i.id)} /></li>)}
+      </ul>
+    </aside>
   );
 }
 

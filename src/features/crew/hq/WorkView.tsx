@@ -1,5 +1,6 @@
 // WORK: what the team is doing, as four lanes built from orders, proposals, meetings, hand-offs and ideas; plus the full Orders, Ideas and Hand-offs screens.
 import { useMemo, useState } from 'react';
+import { ArrowRightLeft, ClipboardList, FileCheck2, Lightbulb, Users, type LucideIcon } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { HandoffsTab } from '../components/HandoffsTab';
@@ -23,11 +24,20 @@ const LANE_TONE: Record<LaneKey, 'neutral' | 'signal' | 'warn' | 'ok'> = { plann
 const KIND_LABEL: Record<WorkCard['kind'], string> = { order: 'Order', proposal: 'Proposal', meeting: 'Meeting', handoff: 'Hand-off', idea: 'Idea' };
 const PER_LANE = 25;
 
+const KIND_HUE: Record<WorkCard['kind'], string> = { order: '152 58% 42%', proposal: '217 84% 58%', meeting: '350 72% 58%', handoff: '24 92% 54%', idea: '262 70% 62%' };
+const KIND_ICON: Record<WorkCard['kind'], LucideIcon> = { order: ClipboardList, proposal: FileCheck2, meeting: Users, handoff: ArrowRightLeft, idea: Lightbulb };
+const LANE_HUE: Record<LaneKey, string> = { planned: '215 14% 58%', progress: '217 84% 58%', waiting: '36 92% 52%', done: '152 58% 42%' };
+
 function Card({ c, agent, paused, onOpen }: { c: WorkCard; agent?: CrewAgent; paused: boolean; onOpen: () => void }) {
+  const Icon = KIND_ICON[c.kind];
+  // something that has waited for you more than a day is flagged: it is the thing most likely to be forgotten
+  const old = c.lane === 'waiting' && Date.now() - new Date(c.at).getTime() > 24 * 3600_000;
   return (
     <li>
-      <button type="button" onClick={onOpen} className={cn('hq-focus hq-interactive w-full rounded-2xl border bg-card p-3 text-left', c.alert ? 'border-[hsl(var(--hq-risk)/0.5)]' : 'border-border')}>
-        <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{KIND_LABEL[c.kind]}<span className="font-normal normal-case tracking-normal">· {ago(c.at)}</span></span>
+      <button type="button" onClick={onOpen} style={{ ['--k' as string]: KIND_HUE[c.kind], boxShadow: 'inset 3px 0 0 hsl(var(--k))' }}
+        className={cn('hq-focus hq-interactive w-full rounded-2xl border bg-card p-3 pl-4 text-left', c.alert ? 'border-[hsl(var(--hq-risk)/0.5)]' : 'border-border')}>
+        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[hsl(var(--k))]"><Icon className="h-3.5 w-3.5" aria-hidden />{KIND_LABEL[c.kind]}
+          <span className={cn('ml-auto font-medium normal-case tracking-normal', old ? 'text-[hsl(var(--hq-warn))]' : 'text-muted-foreground')}>{ago(c.at)}</span></span>
         <span className="mt-1 line-clamp-3 block text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{c.title}</span>
         <span className="mt-2 flex items-center gap-2">
           {agent ? <Face agent={agent} size={24} paused={paused} /> : null}
@@ -120,6 +130,8 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
   const paused = usePausedIds();
   const [open, setOpen] = useState<Detail | null>(null);
   const [only, setOnly] = useState<LaneKey | 'all'>('all');
+  const [who, setWho] = useState<string | null>(null);
+  const [kindOnly, setKindOnly] = useState<WorkCard['kind'] | null>(null);
 
   const loading = [orders, waiting, carry, history, meetings, channel, ideas].some((q) => q.isLoading);
   const error = [orders, waiting, carry, history, meetings, channel, ideas].find((q) => q.error)?.error?.message ?? null;
@@ -139,6 +151,12 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
 
   if (loading) return <LoadingRows rows={3} label="Loading the board" />;
   const empty = LANES.every((l) => lanes[l.key].length === 0);
+  const every = LANES.flatMap((l) => lanes[l.key]);
+  const people = [...new Set(every.map((c) => c.agentId).filter((x): x is string => !!x))].map((id) => data.byId.get(id)).filter((a): a is CrewAgent => !!a);
+  const kindCounts = (Object.keys(KIND_LABEL) as WorkCard['kind'][]).map((k) => [k, every.filter((c) => c.kind === k).length] as const).filter(([, n]) => n > 0);
+  const keep = (c: WorkCard) => (!who || c.agentId === who) && (!kindOnly || c.kind === kindOnly);
+  const shownLanes = Object.fromEntries(LANES.map((l) => [l.key, lanes[l.key].filter(keep)])) as typeof lanes;
+  const waitingOld = lanes.waiting.filter((c) => Date.now() - new Date(c.at).getTime() > 24 * 3600_000).length;
   return (
     <div className="space-y-4">
       {error ? <ErrorState message={error} /> : null}
@@ -149,18 +167,43 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
           </button>
         ))}
       </div>
+      {!empty ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Show only this kind">
+            {kindCounts.map(([k, n]) => {
+              const Icon = KIND_ICON[k];
+              return (
+                <button key={k} type="button" aria-pressed={kindOnly === k} onClick={() => setKindOnly(kindOnly === k ? null : k)} style={{ ['--k' as string]: KIND_HUE[k] }}
+                  className={cn('hq-focus inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition', kindOnly === k ? 'border-[hsl(var(--k))] bg-[hsl(var(--k)/0.16)]' : 'border-border text-muted-foreground hover:bg-muted')}>
+                  <Icon className="h-3.5 w-3.5 text-[hsl(var(--k))]" aria-hidden />{KIND_LABEL[k]}<span className="hq-num">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {people.length > 1 ? (
+            <div className="flex items-center gap-1" role="group" aria-label="Show only one person">
+              {people.map((a) => (
+                <button key={a.id} type="button" aria-pressed={who === a.id} aria-label={`Only ${a.name}`} title={a.name} onClick={() => setWho(who === a.id ? null : a.id)}
+                  className={cn('hq-focus rounded-full p-0.5 transition', who === a.id ? 'ring-2 ring-[hsl(var(--hq-signal))]' : who ? 'opacity-40 hover:opacity-100' : 'hover:opacity-80')}><Face agent={a} size={26} paused={paused.has(a.id)} /></button>
+              ))}
+            </div>
+          ) : null}
+          {waitingOld > 0 ? <span className="ml-auto text-xs font-semibold text-[hsl(var(--hq-warn))]">{waitingOld} waiting for you more than a day</span> : null}
+        </div>
+      ) : null}
       {empty ? <EmptyState title="Nothing on the board yet" action={<Btn tone="soft" onClick={() => onNavigate('work', { sub: 'orders' })}>Give an order</Btn>}>Orders, proposals and meetings show up here.</EmptyState> : (
-        <div className="grid gap-4 lg:grid-cols-4">
+        <div className="grid items-start gap-4 lg:grid-cols-4">
           {LANES.map((l) => (
-            <section key={l.key} aria-label={l.label} className={cn('hq-lane min-w-0 rounded-2xl p-3', only !== 'all' && only !== l.key && 'hidden lg:block')}>
+            <section key={l.key} aria-label={l.label} style={{ ['--lane' as string]: LANE_HUE[l.key], boxShadow: 'inset 0 2px 0 hsl(var(--lane))' }}
+              className={cn('hq-lane min-w-0 rounded-2xl p-3', only !== 'all' && only !== l.key && 'hidden lg:block')}>
               <header className="mb-3 flex items-center justify-between gap-2 px-1">
-                <div><h3 className="flex items-center gap-2 text-sm font-bold"><span className="hq-dot" data-tone={l.key === 'progress' ? 'signal' : l.key === 'waiting' ? 'warn' : l.key === 'done' ? 'ok' : undefined} aria-hidden />{l.label}</h3><p className="text-[11px] text-muted-foreground">{l.hint}</p></div>
-                <span className="hq-num rounded-full bg-card px-2 py-0.5 text-xs font-bold">{lanes[l.key].length}</span>
+                <div><h3 className="flex items-center gap-2 text-sm font-bold"><span className="h-2 w-2 rounded-full bg-[hsl(var(--lane))]" aria-hidden />{l.label}</h3><p className="text-[11px] text-muted-foreground">{l.hint}</p></div>
+                <span className="hq-num rounded-full bg-[hsl(var(--lane)/0.16)] px-2 py-0.5 text-xs font-bold text-[hsl(var(--lane))]">{shownLanes[l.key].length}{shownLanes[l.key].length !== lanes[l.key].length ? <span className="font-medium text-muted-foreground"> / {lanes[l.key].length}</span> : null}</span>
               </header>
-              {lanes[l.key].length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Nothing here</p> : (
-                <ul className="space-y-2">{lanes[l.key].slice(0, PER_LANE).map((c) => <Card key={c.id} c={c} agent={c.agentId ? data.byId.get(c.agentId) : undefined} paused={!!c.agentId && paused.has(c.agentId)} onOpen={() => setOpen(find(c))} />)}</ul>
+              {shownLanes[l.key].length === 0 ? <p className="rounded-lg px-2 py-1.5 text-center text-xs text-muted-foreground">{lanes[l.key].length ? 'Nothing matches the filter' : 'Nothing here'}</p> : (
+                <ul className="space-y-2">{shownLanes[l.key].slice(0, PER_LANE).map((c) => <Card key={c.id} c={c} agent={c.agentId ? data.byId.get(c.agentId) : undefined} paused={!!c.agentId && paused.has(c.agentId)} onOpen={() => setOpen(find(c))} />)}</ul>
               )}
-              {lanes[l.key].length > PER_LANE ? <p className="mt-2 text-center text-[11px] text-muted-foreground">+{lanes[l.key].length - PER_LANE} more</p> : null}
+              {shownLanes[l.key].length > PER_LANE ? <p className="mt-2 text-center text-[11px] text-muted-foreground">+{shownLanes[l.key].length - PER_LANE} more</p> : null}
             </section>
           ))}
         </div>

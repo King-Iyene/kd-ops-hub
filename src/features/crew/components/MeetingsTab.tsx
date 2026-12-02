@@ -81,44 +81,54 @@ function CallForm({ agents, onCalled, initialTopic = '' }: { agents: CrewAgent[]
     });
   };
 
+  const [more, setMore] = useState(false);
   return (
-    <form className="rounded-xl border border-border bg-card p-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Users className="h-4 w-4 text-primary" aria-hidden />Call a meeting</h2>
-      <p className="mt-1 text-xs text-muted-foreground">They discuss it on their own (two short rounds), then the chair writes the minutes. Nothing is changed in a meeting: anything they want to change comes to you as a proposal.</p>
+    <form className="rounded-2xl border border-border bg-card p-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Users className="h-4 w-4 text-[hsl(var(--hq-meet,350_72%_56%))]" aria-hidden />Call a meeting</h2>
+        <p className="text-xs text-muted-foreground">Two short rounds on their own, then the chair writes the minutes. Changes come to you as proposals.</p>
+      </div>
 
-      <label htmlFor="meeting-topic" className="mt-3 block text-xs font-semibold text-foreground/80">Topic</label>
-      <input id="meeting-topic" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={300} placeholder="What should they discuss or decide?"
-        className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-
-      <label htmlFor="meeting-context" className="mt-3 block text-xs font-semibold text-foreground/80">Context from you <span className="font-normal text-muted-foreground">(optional)</span></label>
-      <Textarea id="meeting-context" value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={3000} rows={3} placeholder="Anything they should know before they start: numbers, deadlines, what you lean towards."
-        className="mt-1 border-border bg-background text-foreground placeholder:text-muted-foreground" />
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <label htmlFor="meeting-topic" className="sr-only">Topic</label>
+        <input id="meeting-topic" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={300} placeholder="What should they discuss or decide?"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <Btn type="submit" tone="go" disabled={!ready}>{call.isPending ? 'Calling…' : 'Call meeting'}</Btn>
+      </div>
 
       <fieldset className="mt-3">
-        <legend className="text-xs font-semibold text-foreground/80">Who takes part <span className="font-normal text-muted-foreground">({picked.length} of {MAX_PEOPLE}; at least 2)</span></legend>
-        <div className="mt-1 grid gap-1.5 sm:grid-cols-2">
+        <legend className="mb-1.5 text-xs font-semibold text-foreground/80">Who takes part <span className="font-normal text-muted-foreground">({picked.length} of {MAX_PEOPLE}; at least 2)</span></legend>
+        <div className="flex flex-wrap gap-1.5">
           {agents.map((a) => {
             const on = picked.includes(a.id);
             const disabled = !on && full;
             return (
-              <label key={a.id} className={cn('flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition', on ? 'border-[hsl(var(--hq-signal)/0.6)] bg-[hsl(var(--hq-signal)/0.1)]' : 'border-border bg-muted/60 hover:bg-muted', disabled && 'cursor-not-allowed opacity-50')}>
-                <input type="checkbox" checked={on} disabled={disabled} onChange={() => toggle(a.id)} className="h-4 w-4 shrink-0 accent-[hsl(var(--hq-signal))]" />
-                <Face agent={a} size={32} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-foreground">{a.name}</span><span className="block truncate text-xs text-primary">{a.title}</span></span>
+              <label key={a.id} title={`${a.name}: ${a.title}`} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-ring', on ? 'border-[hsl(var(--hq-signal)/0.7)] bg-[hsl(var(--hq-signal)/0.14)] text-foreground' : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted', disabled && 'cursor-not-allowed opacity-40')}>
+                <input type="checkbox" className="sr-only" checked={on} disabled={disabled} onChange={() => toggle(a.id)} />
+                <Face agent={a} size={26} /><span aria-hidden>{a.name.split(' ')[0]}</span><span className="sr-only">{a.name}: {a.title}</span>
               </label>
             );
           })}
         </div>
       </fieldset>
 
-      <label htmlFor="meeting-chair" className="mt-3 block text-xs font-semibold text-foreground/80">Chair (writes the minutes)</label>
-      <select id="meeting-chair" value={chair} onChange={(e) => setChairPick(e.target.value)} disabled={picked.length === 0}
-        className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:min-w-[16rem]">
-        {picked.length === 0 ? <option value="">Pick people first</option> : null}
-        {agents.filter((a) => picked.includes(a.id)).map((a) => <option key={a.id} value={a.id}>{a.name}: {a.title}</option>)}
-      </select>
-
-      <div className="mt-4"><Btn type="submit" tone="go" disabled={!ready}>{call.isPending ? 'Calling…' : 'Call meeting'}</Btn></div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label htmlFor="meeting-chair" className="flex items-center gap-2 text-xs font-semibold text-foreground/80">Chair
+          <select id="meeting-chair" value={chair} onChange={(e) => setChairPick(e.target.value)} disabled={picked.length === 0}
+            className="h-9 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {picked.length === 0 ? <option value="">Pick people first</option> : null}
+            {agents.filter((a) => picked.includes(a.id)).map((a) => <option key={a.id} value={a.id}>{a.name}: {a.title}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="hq-focus rounded text-xs font-bold text-[hsl(var(--hq-signal-ink))] hover:underline">{more || brief ? 'Hide the context' : 'Add context (numbers, deadlines, what you lean towards)'}</button>
+      </div>
+      {more || brief ? (
+        <div className="mt-2">
+          <label htmlFor="meeting-context" className="sr-only">Context from you</label>
+          <Textarea id="meeting-context" value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={3000} rows={2} placeholder="Anything they should know before they start: numbers, deadlines, what you lean towards."
+            className="border-border bg-background text-foreground placeholder:text-muted-foreground" />
+        </div>
+      ) : null}
     </form>
   );
 }
