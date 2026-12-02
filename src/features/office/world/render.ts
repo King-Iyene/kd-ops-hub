@@ -254,10 +254,8 @@ function tileGrid(map: MapDef) {
 }
 
 /** Paint one floor tile at (x, y). The grass does not sway here (the picture is made once and reused). */
-/** Floors that are indoors keep the office's rich colours (deep wood, slate, navy) by day as well as by night; only the open ground (grass, sand) follows the time of day. */
-const RICH_FLOORS = new Set(['stone', 'carpet', 'navy', 'sage', 'marble', 'checker', 'gray', 'bluetile', 'tile', 'wood', 'darkwood', 'brick']);
 function paintTile(ctx: Ctx, x: number, y: number, ff: string | undefined, zk: string | undefined, dayTheme: Theme, t: number) {
-  const theme: Theme = RICH_FLOORS.has(ff ?? '') || (zk === 'meeting' && ff !== 'tile') ? { ...dayTheme, dark: true } : dayTheme;
+  const theme: Theme = dayTheme;
   const c = pal(theme.dark);
   const px = x * TILE;
   const py = y * TILE;
@@ -308,7 +306,7 @@ function paintTile(ctx: Ctx, x: number, y: number, ff: string | undefined, zk: s
       // dark polished planks
       for (let r = 0; r < 3; r++) {
         const off = ((x * 2 + y + r) % 3) / 3;
-        ctx.fillStyle = h2(x * 3 + r, y + 70) > 0.5 ? (theme.dark ? '#3f2916' : '#4a301b') : (theme.dark ? '#38240f' : '#432b17');
+        ctx.fillStyle = h2(x * 3 + r, y + 70) > 0.5 ? (theme.dark ? '#3f2916' : '#8a5a34') : (theme.dark ? '#38240f' : '#7e5230');
         ctx.fillRect(px, py + r * 12, TILE, 12);
         ctx.fillStyle = 'rgba(0,0,0,0.38)';
         ctx.fillRect(px, py + r * 12 + 11, TILE, 1);
@@ -352,7 +350,7 @@ function paintTile(ctx: Ctx, x: number, y: number, ff: string | undefined, zk: s
       // red brick paving, courses staggered
       for (let r = 0; r < 3; r++) {
         const off = (((y * 3 + r) % 2) * TILE) / 2;
-        ctx.fillStyle = h2(x * 3 + r, y + 11) > 0.5 ? (theme.dark ? '#7a3a29' : '#85402e') : (theme.dark ? '#6f3425' : '#7a392a');
+        ctx.fillStyle = h2(x * 3 + r, y + 11) > 0.5 ? (theme.dark ? '#7a3a29' : '#b5543a') : (theme.dark ? '#6f3425' : '#a84b33');
         ctx.fillRect(px, py + r * 12, TILE, 12);
         ctx.fillStyle = theme.dark ? 'rgba(0,0,0,0.4)' : 'rgba(80,35,20,0.45)';
         ctx.fillRect(px, py + r * 12 + 11, TILE, 1);
@@ -403,7 +401,7 @@ function paintTile(ctx: Ctx, x: number, y: number, ff: string | undefined, zk: s
       // the headquarters floor: warm wide planks, seams staggered row by row
       for (let r = 0; r < 3; r++) {
         const off = ((x * 2 + y + r) % 3) / 3;
-        ctx.fillStyle = h2(x * 3 + r, y + 40) > 0.5 ? (theme.dark ? '#6b4528' : '#7d5230') : (theme.dark ? '#5f3d22' : '#73492a');
+        ctx.fillStyle = h2(x * 3 + r, y + 40) > 0.5 ? (theme.dark ? '#6b4528' : '#c58d52') : (theme.dark ? '#5f3d22' : '#b87f45');
         ctx.fillRect(px, py + r * 12, TILE, 12);
         ctx.fillStyle = theme.dark ? 'rgba(0,0,0,0.3)' : 'rgba(90,50,20,0.35)';
         ctx.fillRect(px, py + r * 12 + 11, TILE, 1);
@@ -559,7 +557,7 @@ export function drawWalls(ctx: Ctx, map: MapDef, theme: Theme, t = 0, view?: Til
 function drawWallsNow(ctx: Ctx, map: MapDef, theme: Theme, t: number, view?: TileView) {
   const hq = map.style === 'hq';
   const c = hq
-    ? { ...pal(theme.dark), ...(theme.dark ? { wallCap: '#6b4a33', wallFront: '#4a2e1a', wallBase: '#2f1c0f' } : { wallCap: '#7c5539', wallFront: '#573520', wallBase: '#38210f' }) }
+    ? { ...pal(theme.dark), ...(theme.dark ? { wallCap: '#6b4a33', wallFront: '#4a2e1a', wallBase: '#2f1c0f' } : { wallCap: '#b98a62', wallFront: '#94603a', wallBase: '#63401f' }) }
     : pal(theme.dark);
   for (let y = Math.max(0, view?.y0 ?? 0); y < Math.min(map.h, view?.y1 ?? map.h); y++) {
     for (let x = Math.max(0, view?.x0 ?? 0); x < Math.min(map.w, view?.x1 ?? map.w); x++) {
@@ -654,7 +652,7 @@ export function drawWallSlab(ctx: Ctx, tx: number, ty: number, southOpen: boolea
     const sh = ctx.createLinearGradient(0, py + TILE, 0, py + TILE + 14);
     sh.addColorStop(0, 'rgba(8,12,20,0.32)'); sh.addColorStop(1, 'rgba(8,12,20,0)');
     ctx.fillStyle = sh; ctx.fillRect(px, py + TILE, TILE, 14);
-    ctx.fillStyle = brick ? vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a3a26' : '#684430', dark ? '#3e2616' : '#4a2c1a') : vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a6678' : '#d5dbe3', dark ? '#3a4452' : '#b4bdc9');
+    ctx.fillStyle = brick ? vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a3a26' : '#a8714a', dark ? '#3e2616' : '#86553a') : vgrad(ctx, py - H + TILE, py + TILE, dark ? '#5a6678' : '#d5dbe3', dark ? '#3a4452' : '#b4bdc9');
     ctx.fillRect(px, py - H + TILE, TILE, H);
     if (brick) {
       ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1;
@@ -666,7 +664,7 @@ export function drawWallSlab(ctx: Ctx, tx: number, ty: number, southOpen: boolea
       ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(px + 3, py - H + TILE + 5, TILE - 6, 1);
     }
   }
-  ctx.fillStyle = brick ? (dark ? '#8a5e40' : '#93694a') : (dark ? '#8995a6' : '#eef1f5'); ctx.fillRect(px, py - H, TILE, TILE);                    // the top of the wall
+  ctx.fillStyle = brick ? (dark ? '#8a5e40' : '#cf9a72') : (dark ? '#8995a6' : '#eef1f5'); ctx.fillRect(px, py - H, TILE, TILE);                    // the top of the wall
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(px, py - H, TILE, 1.5);
   ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(px, py - H + TILE - 1.5, TILE, 1.5);
 }
