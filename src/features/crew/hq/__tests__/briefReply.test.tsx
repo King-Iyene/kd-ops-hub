@@ -70,3 +70,19 @@ describe('Shift+Enter is a new line, never a send', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Done with this brief', () => {
+  it('clears the brief and never brings an older one back in its place', () => {
+    const older = { ...brief, id: 'b0', body: 'Yesterday brief', created_at: new Date(Date.now() - 20 * 3600_000).toISOString() };
+    const newest = { ...brief, id: 'b1', body: 'Newest brief', created_at: new Date(Date.now() - 2 * 3600_000).toISOString() };
+    const answer = { id: 'm1', from_agent: 'a1', to_owner: true, kind: 'reply', body: 'Here is my answer', created_at: new Date(Date.now() - 3600_000).toISOString(), read_at: null };
+    const { ui } = mk([older, newest, answer]);
+    localStorage.clear();
+    render(ui);
+    expect(screen.getByText('Newest brief')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Done with this brief/ }));
+    expect(screen.queryByText('Newest brief')).toBeNull();
+    expect(screen.queryByText('Yesterday brief')).toBeNull();
+    expect(document.body.textContent).toContain('You marked this brief done');
+  });
+});

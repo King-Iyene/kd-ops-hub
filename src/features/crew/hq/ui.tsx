@@ -77,8 +77,8 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function EmptyState({ title, children, icon: Icon = Inbox, action, compact }: { title: string; children?: ReactNode; icon?: typeof Inbox; action?: ReactNode; compact?: boolean }) {
   if (compact) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm" title={typeof children === 'string' ? children : undefined}>
-        <Icon className="h-4 w-4 text-[hsl(var(--hq-signal-ink))]" aria-hidden /><span className="font-semibold">{title}</span><span className="truncate text-xs text-muted-foreground">{typeof children === 'string' ? children : ''}</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-card px-3 py-1.5 text-sm" title={typeof children === 'string' ? children : undefined}>
+        <Icon className="h-4 w-4 text-[hsl(var(--hq-signal-ink))]" aria-hidden /><span className="font-semibold">{title}</span><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{typeof children === 'string' ? children : ''}</span>{action}
       </div>
     );
   }
