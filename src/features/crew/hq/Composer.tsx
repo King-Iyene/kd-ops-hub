@@ -34,7 +34,7 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttribut
 });
 AutoTextarea.displayName = 'AutoTextarea';
 
-export function Composer({ value, onChange, onSubmit, placeholder, ariaLabel, sending, autoFocus, pictures = true, className, leading, onEscape, hint = true, sendLabel = 'Send' }: {
+export function Composer({ value, onChange, onSubmit, placeholder, ariaLabel, sending, autoFocus, pictures = true, className, leading, onEscape, hint = true, sendLabel = 'Send', blockSend = false }: {
   value: string;
   onChange: (v: string) => void;
   /** Called with the text in the box and any pictures; call `done` once the message is sent so the box empties its pictures. */
@@ -50,11 +50,13 @@ export function Composer({ value, onChange, onSubmit, placeholder, ariaLabel, se
   onEscape?: () => void;
   hint?: boolean;
   sendLabel?: string;
+  /** keeps Send off for a reason the box cannot know (for example nobody is tagged yet) */
+  blockSend?: boolean;
 }) {
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [over, setOver] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
-  const canSend = (value.trim().length > 0 || files.length > 0) && !sending;
+  const canSend = (value.trim().length > 0 || files.length > 0) && !sending && !blockSend;
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = (list: FileList | File[] | null | undefined) => {
