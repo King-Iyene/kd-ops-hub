@@ -1,14 +1,13 @@
-import { ROOF_PULSE, ROOF_TINT, WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
+import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { drawRoomGlow } from './world/wingFx';
 import { SUITE_ROOMS } from './world/wing';
 import { WING } from './world/wing';
-import { buildRoofs, insideRoof, type Roof } from './world/buildings';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
 import { AID_SPEED } from './world/avatarAids';
 import { collides, INTERACTIVE, SEAT_TYPES, seatAt, itemCells, ITEM_DEFS, RIDE_SPEED, isRoom, itemSize, nearestInteractive, WALK_SPEED, advance, buildSolid, extrapolate, facing, findPath, lineClear, smoothRoute, tilesOfPeople, nearestOpenTile, reachable, inputVelocity, zoneAt } from './world/world';
-import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawRoofRoom, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
+import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
 import type { PeerMotion, Who } from './useOffice';
 import { peerVisible, type Motion } from './world/netSync';
 import { dotColor } from './status';
@@ -307,9 +306,6 @@ export function OfficeCanvas(props: Props) {
     const ctx = canvas.getContext('2d')!;
     let raf = 0;
     let last = performance.now();
-    const glowK = { current: 1 };   // how strongly the rooms' soft light shows: 1 from outside, fading to 0 once you are inside
-    const roofAlphas = { current: new Map<string, number>() };   // each roof: 1 = closed, 0 = open
-    const roofCache = { current: { map: null as unknown, roofs: [] as Roof[] } };
     let w = 0;
     let h = 0;
 
@@ -1234,14 +1230,10 @@ export function OfficeCanvas(props: Props) {
       }
 
       // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
-      if (p.wingState && (roofAlphas.current.get('suite') ?? 1) < 0.5) {
+      if (p.wingState) {
         const col = WING_COLOR[p.wingState];
-        // every room under the roof has a soft, slow light from its walls, but ONLY while you are outside it: once you walk in, the office shows its own colours and the light fades out
-        const inSuite = me.x >= 32 && me.x < 62 && me.y >= 11 && me.y < 32;
-        glowK.current += ((inSuite ? 0 : 1) - glowK.current) * Math.min(1, dt * 3);
-        if (glowK.current > 0.02) {
-          SUITE_ROOMS.forEach((r, i) => drawRoomGlow(ctx, r.x0 * TILE, r.y0 * TILE, (r.x1 - r.x0 + 1) * TILE, (r.y1 - r.y0 + 1) * TILE, p.wingState!, col, now, i * 1.3, TILE, glowK.current));
-        }
+        // the colour of the agents' state is the RING of each room and of the whole office: a thin line of light that breathes softly and slowly (no roof, no wash over the floors)
+        SUITE_ROOMS.forEach((r, i) => drawRoomGlow(ctx, r.x0 * TILE, r.y0 * TILE, (r.x1 - r.x0 + 1) * TILE, (r.y1 - r.y0 + 1) * TILE, p.wingState!, col, now, i * 1.3));
         // signs above the doors of the suite's rooms, on the wall beside each doorway (never over furniture)
         ctx.save();
         ctx.font = '700 8px system-ui, sans-serif';
@@ -1451,7 +1443,7 @@ export function OfficeCanvas(props: Props) {
         const base = WING_COLOR[p.wingState];
         const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.6 + 0.4 * Math.sin(now / 2400) : p.wingState === 'offline' ? 0.25 : 0.55;
         ctx.save();
-        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 14 * pulse + 6; ctx.globalAlpha = (0.5 * pulse + 0.1) * (0.3 + 0.7 * glowK.current); ctx.lineWidth = 2;
+        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 14 * pulse + 6; ctx.globalAlpha = 0.5 * pulse + 0.1; ctx.lineWidth = 2;
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.restore();
       }
@@ -1483,26 +1475,7 @@ export function OfficeCanvas(props: Props) {
         }
         ctx.restore();
       }
-      // every building and every enclosed room has a roof: closed from outside, open while you are inside, and cut away when you zoom in close (like a doll's house)
-      if (roofCache.current.map !== p.map) roofCache.current = { map: p.map, roofs: buildRoofs(p.map) };
-      const closedRoofs: Roof[] = [];
-      {
-        // zoom out and the roof closes over the building (even when you are inside it); zoom in close and it is cut away (even from outside)
-        const closeByZoom = Math.max(0, Math.min(1, (0.95 - scale) / 0.2));
-        const openByZoom = Math.max(0, Math.min(1, (scale - 1.5) / 0.35));
-        for (const room of roofCache.current.roofs) {
-          const cur = roofAlphas.current.get(room.id) ?? 1;
-          const goal = insideRoof(room, me.x, me.y) ? closeByZoom : 1 - openByZoom;
-          const next = cur + (goal - cur) * Math.min(1, dt * 7);
-          roofAlphas.current.set(room.id, next);
-          if (next > 0.5) closedRoofs.push(room);
-          if (room.x1 + 1 < view.x0 || room.x0 > view.x1 || room.y1 + 1 < view.y0 || room.y0 > view.y1 + 2) continue;
-          const isFloor = room.id === 'suite';
-          drawRoofRoom(ctx, room, { ...theme, dark: true }, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null, tint: isFloor && p.wingState ? ROOF_TINT[p.wingState] : null, state: isFloor ? p.wingState : null, pulse: isFloor && p.wingState ? ROOF_PULSE[p.wingState] : 0 });
-        }
-      }
-      const labelHidden = (z: { x: number; y: number; w: number; h: number }) => closedRoofs.some((r) => z.x + z.w / 2 >= r.x0 && z.x + z.w / 2 <= r.x1 + 1 && z.y + z.h / 2 >= r.y0 && z.y + z.h / 2 <= r.y1 + 1);
-      drawZoneLabels(ctx, p.map.zones.filter((z) => z.x + z.w >= view.x0 && z.x <= view.x1 && z.y + z.h >= view.y0 && z.y <= view.y1 && !labelHidden(z)), theme);
+      drawZoneLabels(ctx, p.map.zones.filter((z) => z.x + z.w >= view.x0 && z.x <= view.x1 && z.y + z.h >= view.y0 && z.y <= view.y1), theme);
 
       // edit mode: grid, the build area and a preview of what is about to be placed
       if (p.editing) {
