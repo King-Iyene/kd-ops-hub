@@ -36,10 +36,10 @@ export const HALE_OFFICE = { x0: 54, y0: 11, x1: 61, y1: 18 } as const;
 export type ActivityKind = 'toilet' | 'lounge' | 'coffee';
 export interface ActivitySpot { kind: ActivityKind; x: number; y: number; face: 0 | 1 | 2 | 3; sit: boolean; seconds: [number, number] }
 export const ACTIVITY_SPOTS: ActivitySpot[] = [
-  // the three toilets on the east wall of the restrooms: sit down, facing the basins
-  { kind: 'toilet', x: 48.5, y: 25.5, face: 1, sit: true, seconds: [25, 45] },
-  { kind: 'toilet', x: 48.5, y: 27.5, face: 1, sit: true, seconds: [25, 45] },
-  { kind: 'toilet', x: 48.5, y: 29.5, face: 1, sit: true, seconds: [25, 45] },
+  // the three toilets on the east wall of the restrooms: the cistern is at the back (north), so they sit facing south
+  { kind: 'toilet', x: 48.5, y: 25.5, face: 0, sit: true, seconds: [25, 45] },
+  { kind: 'toilet', x: 48.5, y: 27.5, face: 0, sit: true, seconds: [25, 45] },
+  { kind: 'toilet', x: 48.5, y: 29.5, face: 0, sit: true, seconds: [25, 45] },
   // the lounge: the three seats of the sofa along the west wall, and two armchairs
   { kind: 'lounge', x: 33.5, y: 26.5, face: 2, sit: true, seconds: [40, 80] },
   { kind: 'lounge', x: 33.5, y: 27.5, face: 2, sit: true, seconds: [40, 80] },

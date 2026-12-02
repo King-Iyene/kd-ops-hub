@@ -1665,7 +1665,7 @@ function OfficeRoom() {
               <span aria-hidden>◈</span>See the agents&rsquo; office in 3D
             </button>
           ) : null}
-          {isoOpen ? <Suspense fallback={null}><AgentOffice3D map={map} items={items} agents={agentInfos} wingState={wingState} onClose={() => setIsoOpen(false)} /></Suspense> : null}
+          {isoOpen ? <Suspense fallback={null}><AgentOffice3D map={map} items={items} agents={agentInfos} wingState={wingState} intents={isCrewOwner ? agentIntents : undefined} onClose={() => setIsoOpen(false)} /></Suspense> : null}
           <OfficeCanvas
             wingState={template === 'team' ? wingState : null}
             vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isCrewOwner} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}

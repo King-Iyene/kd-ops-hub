@@ -7,19 +7,19 @@ import { X } from 'lucide-react';
 import type * as THREE_NS from 'three';
 import type { Item, MapDef } from './world/types';
 import { ITEM_DEFS, buildSolid } from './world/world';
-import { agentAvatar, assignSeats, deskStand, deskWalkable, initAgentSim, meetingSpots, sortAgents, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
+import { agentAvatar, assignSeats, deskStand, deskWalkable, initAgentSim, meetingSpots, sortAgents, statusDot, stepAgent, type AgentCtx, type AgentInfo, type AgentSim } from './world/agents';
 import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import type { Roof } from './world/buildings';
 
 const X0 = 32, Y0 = 11, GW = 30, GH = 21;     // the suite on the map, in tiles (1 tile = 1 metre here)
 const WALL = 3.2;
-export interface Office3DProps { map: MapDef; items: Item[]; agents: AgentInfo[]; wingState: WingState | null; onClose: () => void }
+export interface Office3DProps { map: MapDef; items: Item[]; agents: AgentInfo[]; wingState: WingState | null; /** why each agent has somewhere to walk (to a colleague who wrote to them, or to the owner): the same as on the map, owner only */ intents?: AgentCtx['intents']; onClose: () => void }
 export type { Roof };
 
-export default function AgentOffice3D({ map, items, agents, wingState, onClose }: Office3DProps) {
+export default function AgentOffice3D({ map, items, agents, wingState, intents, onClose }: Office3DProps) {
   const host = useRef<HTMLDivElement | null>(null);
-  const live = useRef({ agents, wingState });
-  live.current = { agents, wingState };
+  const live = useRef({ agents, wingState, intents });
+  live.current = { agents, wingState, intents };
 
   useEffect(() => {
     let disposed = false;
@@ -231,7 +231,7 @@ export default function AgentOffice3D({ map, items, agents, wingState, onClose }
           const home = deskStand(seats.get(a.id) ?? i);
           let s = sims.get(a.id); if (!s) { s = initAgentSim(a.id, home, nowS); sims.set(a.id, s); }
           s.home = home;
-          stepAgent(s, dt, nowS, a.status, { solid: walk, owner: null, meetingSpot: spotsB[i], rand: Math.random, others, away });
+          stepAgent(s, dt, nowS, a.status, { solid: walk, owner: null, meetingSpot: spotsB[i], rand: Math.random, others, away, intents: live.current.intents });
           let p = people.get(a.id); if (!p) { p = makePerson(a); people.set(a.id, p); }
           const { lx, ly } = toLocal(s.x, s.y);
           const sitting = s.seated, walking = s.moving;
