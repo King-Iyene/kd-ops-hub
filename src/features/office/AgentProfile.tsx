@@ -84,7 +84,7 @@ export function AgentProfileDialog({ agentId, isOwner, onClose, onMessage }: { a
             {isOwner ? <AgentAccountability agentId={agent.id} name={agent.name} onGone={onClose} /> : null}
             {isOwner ? (
               <div className="flex justify-end gap-2 pt-1">
-                <Button onClick={() => onMessage(agent.id)}><MessageSquare className="mr-1.5 h-4 w-4" />Message {first}</Button>
+                <Button onClick={() => onMessage(agent.id)}><MessageSquare className="mr-1.5 h-4 w-4" />Chat with {first}</Button>
               </div>
             ) : null}
           </>

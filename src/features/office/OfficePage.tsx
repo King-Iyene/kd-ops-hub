@@ -356,8 +356,7 @@ function OfficeRoom() {
   const [agentChat, setAgentChat] = useState<string | null>(null);
   // click an executive: their profile (everyone sees who they are and their role; only the owner sees their brief and can message them)
   const [agentProfile, setAgentProfile] = useState<string | null>(null);
-  // the owner clicks an executive and lands in the chat with them (their profile is one tap away inside it); anyone else sees the profile card
-  const onAgentClick = (id: string) => { if (isCrewOwner) setAgentChat(id); else setAgentProfile(id); };
+  const onAgentClick = (id: string) => setAgentProfile(id);
   const [renaming, setRenaming] = useState<SpaceRow | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const removeSpace = async (sp: SpaceRow) => {
