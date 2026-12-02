@@ -7,7 +7,7 @@ import { buildIntents, shortTitle } from '../world/intents';
 const map = buildHQ();
 const solid = buildSolid(map, map.items);
 const walk = deskWalkable(solid);
-const owner = { x: deskStand(5).x, y: deskStand(5).y + 3 };
+const owner = { x: 45.5, y: 18.5 };   // in the middle aisle of the open floor
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('slots round a target', () => {

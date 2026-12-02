@@ -77,6 +77,7 @@ export const ITEM_DEFS: Record<ItemType, ItemDef> = {
   sink: { w: 1, h: 1, solid: true, label: 'Basin' },
   fridge: { w: 1, h: 1, solid: true, label: 'Fridge' },
   counter: { w: 2, h: 1, solid: true, label: 'Kitchen counter' },
+  wallslab: { w: 1, h: 1, solid: false, label: 'Wall' },
   foosball: { w: 2, h: 1, solid: true, label: 'Table football' },
   tabletennis: { w: 3, h: 2, solid: true, label: 'Table tennis' },
   phonebooth: { w: 1, h: 2, solid: true, label: 'Quiet phone booth' },

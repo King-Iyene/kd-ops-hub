@@ -10,12 +10,12 @@
 import type { AvatarStyle } from './types';
 import { advance, facing, findPath, nearestOpenTile, reachable } from './world';
 import { defaultAvatar } from './render';
-import { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, SEAT_PLAN, WING } from './wing';
+import { ACTIVITY_SPOTS, BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, SEAT_PLAN, WING, type ActivitySpot } from './wing';
 
 export { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING } from './wing';
 
 /** The CFO stands at his post in the boardroom instead of sitting at a desk. */
-export const standsAtPost = (slug: string): boolean => slug === 'cfo';
+export const standsAtPost = (_slug: string): boolean => false;   // the Chief of Staff has his own office and desk now
 
 export type AgentStatus = 'offline' | 'idle' | 'working' | 'thinking' | 'waiting_approval' | 'walking' | 'meeting';
 export interface AgentInfo { id: string; slug: string; name: string; title: string; color: string; status: AgentStatus; department?: string }
@@ -59,6 +59,7 @@ export function deskWalkable(solid: boolean[][]): boolean[][] {
   if (!w) {
     w = solid.map((row) => row.slice());
     for (const d of DESK_SLOTS) if (w[d.y + 1]) w[d.y + 1][d.x + 1] = false;
+    for (const sp of ACTIVITY_SPOTS) if (sp.sit && w[Math.floor(sp.y)]) w[Math.floor(sp.y)][Math.floor(sp.x)] = false;   // a seat they may walk onto
     walkable.set(solid, w);
   }
   return w;
@@ -208,6 +209,8 @@ export interface AgentSim {
   route: { x: number; y: number }[];
   thinkAt: number;
   stuck: number;
+  /** what it is doing at a spot in the rooms (a coffee, the toilet, a rest on the sofa): which way it faces and whether it sits there */
+  act?: Pick<ActivitySpot, 'kind' | 'face' | 'sit'>;
   /** has no desk: stands at its post (the CFO) */
   stands?: boolean;
   /** the colleague it last walked over to, and for which message: one trip per message */
@@ -268,6 +271,8 @@ function publishDest(a: AgentSim, ctx: AgentCtx): void {
 function setRoute(a: AgentSim, ctx: AgentCtx, tx: number, ty: number): void {
   a.route = findPath(ctx.solid, a.x, a.y, tx, ty) ?? [];
   a.stuck = 0;
+  a.act = undefined;
+  if (a.route.length > 0) a.seated = false;   // it gets up from wherever it was sitting
 }
 
 /** How many seconds the current route takes to walk. */
@@ -322,6 +327,9 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     a.x = a.home.x; a.y = a.home.y;
     a.dir = a.stands ? 0 : 3;
     a.seated = !a.stands;
+  } else if (a.act && a.route.length === 0) {
+    a.dir = a.act.face;
+    a.seated = a.act.sit;
   } else {
     a.seated = false;
   }
@@ -382,11 +390,21 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     } else if (!isRestless(a.id) || (ctx.away ?? 0) >= MAX_AWAY) {
       // most of the time they stay in the chair; and no more than MAX_AWAY are away from their desks at once
       a.thinkAt = now + IDLE_CHECK_SECONDS.min + ctx.rand() * IDLE_CHECK_SECONDS.spread;
-    } else if (ctx.rand() < 0.3) {
-      // a coffee, some water or a snack in the lounge
-      const spot = BREAK_SPOTS[Math.floor(ctx.rand() * BREAK_SPOTS.length) % BREAK_SPOTS.length];
-      const t = nearestOpenTile(ctx.solid, spot.x, spot.y, [], 3);
-      if (t) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 7 + ctx.rand() * 8; } else a.thinkAt = now + 20;
+    } else if (ctx.rand() < 0.55) {
+      // something to do in the rooms: coffee in the kitchen, the toilet, a sit on the sofa. It walks there, sits or stands as the spot asks, stays a while, then goes back to its chair
+      const taken = (ctx.others ?? []).filter((o) => o.id !== a.id).flatMap((o) => (o.dest ? [o.dest] : [o]));
+      const free = ACTIVITY_SPOTS.filter((sp) => !taken.some((o) => Math.hypot(o.x - sp.x, o.y - sp.y) < 0.9));
+      const roll = ctx.rand();
+      const kind = roll < 0.4 ? 'coffee' : roll < 0.65 ? 'toilet' : 'lounge';
+      const pool = free.filter((sp) => sp.kind === kind);
+      const spot = (pool.length ? pool : free)[Math.floor(ctx.rand() * Math.max(1, (pool.length ? pool : free).length)) % Math.max(1, (pool.length ? pool : free).length)];
+      if (spot) {
+        setRoute(a, ctx, spot.x, spot.y);
+        a.act = { kind: spot.kind, face: spot.face, sit: spot.sit };
+        a.dest = { x: spot.x, y: spot.y };
+        publishDest(a, ctx);
+        a.thinkAt = now + routeSeconds(a) + spot.seconds[0] + ctx.rand() * (spot.seconds[1] - spot.seconds[0]);
+      } else a.thinkAt = now + 20;
     } else if (ctx.places && ctx.places.length > 0 && ctx.rand() < 0.4) {
       // out of the wing: a walk to somewhere else in the building or the gardens, a pause there, then back to the chair
       const spot = ctx.places[Math.floor(ctx.rand() * ctx.places.length) % ctx.places.length];

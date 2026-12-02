@@ -157,6 +157,10 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   gap(walls, 46, 23, 46, 23);          // restroom door
   gap(walls, 54, 23, 55, 23);          // boardroom door
   gap(walls, 39, 27, 39, 28);          // lounge to kitchen
+  // the Chief of Staff's own office in the north-east corner of the open floor: walls on the west and south, a door in the south wall that colleagues walk through
+  wallRect(walls, 54, 12, 54, 18);
+  wallRect(walls, 54, 18, 60, 18);
+  gap(walls, 56, 18, 57, 18);
   // the boardroom
   wallRect(walls, 16, 34, 28, 34);
   wallRect(walls, 16, 44, 28, 44);
@@ -418,6 +422,8 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   items.push(it('roundtable', 41, 26), it('stool', 40, 27), it('stool', 43, 27), it('plate', 41, 26), it('mug', 42, 27), it('vending', 44, 28), it('bin', 40, 29));
   // restrooms (x 46-48, y 24-30): three cubicles down the east side, basins on the west side, the door at the top left
   items.push(it('toilet', 48, 25), it('toilet', 48, 27), it('toilet', 48, 29), it('sink', 46, 26), it('sink', 46, 28), it('mirror', 46, 30), it('plant', 47, 30), it('bin', 46, 29));
+  // the Chief of Staff's office (x 55-60, y 12-17): his desk and chair come with the desk list; a board, shelves, a rug and a seating corner for colleagues. The doorway (x 56-57, y 17) stays clear.
+  items.push(it('whiteboard', 55, 12), it('shelf', 58, 12), it('plant', 60, 13), it('rug', 56, 15), it('loveseat', 58, 16), it('armchair', 55, 16), it('lamp', 55, 17), it('plant', 60, 17), it('frame', 60, 14), it('coffeetable', 58, 15));
   // the agents' boardroom (x 50-60, y 24-30): a long table with chairs both sides, a board and a screen on the north wall, a standing place for the Chief of Staff
   items.push(it('whiteboard', 51, 24), it('tv', 57, 24), it('table', 54, 27), it('table', 57, 27));
   for (let dx = 0; dx < 6; dx++) items.push(it('chair', 54 + dx, 26), it('chair', 54 + dx, 29));

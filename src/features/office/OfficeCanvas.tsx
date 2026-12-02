@@ -1,11 +1,11 @@
 import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
-import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
+import { AGENT_LOUNGE, BOARDROOM, HALE_OFFICE, SUITE_ROOMS, WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
 import { AID_SPEED } from './world/avatarAids';
 import { collides, INTERACTIVE, SEAT_TYPES, seatAt, itemCells, ITEM_DEFS, RIDE_SPEED, isRoom, itemSize, nearestInteractive, WALK_SPEED, advance, buildSolid, extrapolate, facing, findPath, lineClear, smoothRoute, tilesOfPeople, nearestOpenTile, reachable, inputVelocity, zoneAt } from './world/world';
-import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawRoof, drawVignette, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
+import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawRoofRoom, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
 import type { PeerMotion, Who } from './useOffice';
 import { peerVisible, type Motion } from './world/netSync';
 import { dotColor } from './status';
@@ -304,7 +304,7 @@ export function OfficeCanvas(props: Props) {
     const ctx = canvas.getContext('2d')!;
     let raf = 0;
     let last = performance.now();
-    let roofA = 1;   // 1 = the suite's roof is closed (you are outside), 0 = open (you are inside)
+    const roofAlphas = { current: new Map<string, number>() };   // each suite roof: 1 = closed, 0 = open
     let w = 0;
     let h = 0;
 
@@ -648,7 +648,6 @@ export function OfficeCanvas(props: Props) {
       if (tabHidden.current) { if (now - slowAt < 250) return; slowAt = now; }
       const p = propsRef.current;
       const dt = Math.min(0.05, (now - last) / 1000);
-      const hasSuite = p.map.zones.some((z) => z.id === 'execwing');
       const frameMs = now - last;
       if (frameMs > 0 && frameMs < 400 && !tabHidden.current) {
         msAvg += (frameMs - msAvg) * 0.04;
@@ -1082,7 +1081,7 @@ export function OfficeCanvas(props: Props) {
           const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
           if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'needs', text: 'Needs you: ' + (ctxA.intents?.[a.id]?.title ?? 'something is waiting') });
           else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Talking to ' + firstName(p.agents.find((x) => x.id === s.trip!.to)?.name ?? 'a colleague') });
-          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated, executive: true, name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
+          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
         setAgentReporting(agentBubbles.some((b) => b.kind === 'needs'));
         for (const id of [...agentSims.keys()]) if (!seenIds.has(id)) agentSims.delete(id);
@@ -1146,7 +1145,16 @@ export function OfficeCanvas(props: Props) {
       // items and people drawn together so someone walking behind a desk is hidden by it
       if (!sortCache.current || sortCache.current.src !== p.items) {
         const sorted = [...p.items].sort((a, b) => depth(a) - depth(b));
-        sortCache.current = { src: p.items, rugs: sorted.filter((i) => i.t === 'rug'), rest: sorted.filter((i) => i.t !== 'rug' && i.t !== 'dog' && i.t !== 'cat'), pets: sorted.filter((i) => i.t === 'dog' || i.t === 'cat') };
+        // the Executive Suite's walls are solid blocks with height: each wall tile joins the furniture in the depth order, so people walk behind them
+        const slabs: Item[] = [];
+        if (p.map.zones.some((z) => z.id === 'execwing')) {
+          for (let ty = 11; ty <= 31; ty++) for (let tx = 32; tx <= 61; tx++) {
+            if (!p.map.walls[ty]?.[tx]) continue;
+            slabs.push({ id: `slab-${tx}-${ty}`, t: 'wallslab', x: tx, y: ty, r: p.map.walls[ty + 1]?.[tx] ? 0 : 1 });
+          }
+        }
+        const rest = [...sorted.filter((i) => i.t !== 'rug' && i.t !== 'dog' && i.t !== 'cat'), ...slabs].sort((a, b) => depth(a) - depth(b));
+        sortCache.current = { src: p.items, rugs: sorted.filter((i) => i.t === 'rug'), rest, pets: sorted.filter((i) => i.t === 'dog' || i.t === 'cat') };
       }
       const rugs = sortCache.current.rugs.filter(onScreen);
       drawItems(ctx, rugs, theme, now);
@@ -1169,17 +1177,11 @@ export function OfficeCanvas(props: Props) {
           pi += 1;
         }
         while (qi < petList.length && depth(petList[qi]) < depth(it)) { drawItems(ctx, [petList[qi]], theme, now); qi += 1; }
-        if (onScreen(it)) drawItems(ctx, [it], theme, now);
+        if (it.t === 'wallslab') { if (onScreen(it)) drawWallSlab(ctx, it.x, it.y, it.r === 1, it.y === 31 || it.y === 11, theme.dark); }
+        else if (onScreen(it)) drawItems(ctx, [it], theme, now);
       }
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
       for (; pi < sortedPeople.length; pi++) drawPerson(ctx, sortedPeople[pi], now, theme);
-
-      // the Executive Suite has a roof: closed from outside (it shows the agents' state), and it fades away when you walk in
-      if (hasSuite) {
-        const inside = me.x >= WING.x0 && me.x <= WING.x1 + 1 && me.y >= WING.y0 - 1 && me.y <= 31;
-        roofA += ((inside ? 0 : 1) - roofA) * Math.min(1, dt * 7);
-        drawRoof(ctx, { x0: WING.x0, y0: WING.y0 - 1, x1: WING.x1 + 1, y1: 31, title: 'Executive suite' }, theme, roofA, p.wingState ? WING_COLOR[p.wingState] : null, p.wingState ? WING_LABEL[p.wingState] : null);
-      }
 
       // emoji reactions float up above the person and fade
       const nowMs = Date.now();
@@ -1227,7 +1229,7 @@ export function OfficeCanvas(props: Props) {
       }
 
       // the agents' wing wears one flat colour for what they are doing, so everybody sees it, whether or not they can see the agents
-      if (p.wingState && roofA < 0.5) {
+      if (p.wingState && (roofAlphas.current.get('floor') ?? 1) < 0.5) {
         const col = WING_COLOR[p.wingState];
         const off = p.wingState === 'offline';
         for (const r of [WING, BOARDROOM, AGENT_LOUNGE]) {
@@ -1445,7 +1447,22 @@ export function OfficeCanvas(props: Props) {
       const stageZone = p.map.zones.find((z) => z.id === 'stage');
       const onStage = !!stageZone && people.some((q) => q.x >= stageZone.x && q.x < stageZone.x + stageZone.w && q.y >= stageZone.y && q.y < stageZone.y + stageZone.h);
       drawLighting(ctx, p.map, p.items.filter(onScreen), theme, now, onStage);
-      drawZoneLabels(ctx, p.map.zones.filter((z) => z.x + z.w >= view.x0 && z.x <= view.x1 && z.y + z.h >= view.y0 && z.y <= view.y1), theme);
+      // each room of the suite has its own roof: closed from outside, open while you are in that room, and cut away when you zoom in close (like a doll's house)
+      const suiteIds = new Set(['execwing', 'lounge', 'kitchen', 'restrooms', 'meeting-3']);
+      let suiteClosed = false;
+      if (p.map.zones.some((z) => z.id === 'execwing')) {
+        const zoomFade = Math.max(0, Math.min(1, (1.5 - scale) / 0.5));
+        const inRect = (r: { x0: number; y0: number; x1: number; y1: number }) => me.x >= r.x0 + 0.1 && me.x <= r.x1 + 0.9 && me.y >= r.y0 + 0.1 && me.y <= r.y1 + 0.9;
+        for (const room of SUITE_ROOMS) {
+          const inside = room.id === 'floor' ? inRect(room) && !inRect(HALE_OFFICE) : inRect(room);
+          const cur = roofAlphas.current.get(room.id) ?? 1;
+          const next = cur + ((inside ? 0 : zoomFade) - cur) * Math.min(1, dt * 7);
+          roofAlphas.current.set(room.id, next);
+          if (room.id === 'floor' && next > 0.5) suiteClosed = true;
+          drawRoofRoom(ctx, room, theme, next, { main: room.id === 'floor', accent: room.id === 'floor' && p.wingState ? WING_COLOR[p.wingState] : null, status: room.id === 'floor' && p.wingState ? WING_LABEL[p.wingState] : null });
+        }
+      }
+      drawZoneLabels(ctx, p.map.zones.filter((z) => z.x + z.w >= view.x0 && z.x <= view.x1 && z.y + z.h >= view.y0 && z.y <= view.y1 && !(suiteClosed && suiteIds.has(z.id))), theme);
 
       // edit mode: grid, the build area and a preview of what is about to be placed
       if (p.editing) {

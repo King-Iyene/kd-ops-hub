@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildHQ } from '../world/templates';
 import { buildSolid, collides, reachable } from '../world/world';
-import { assignSeats, BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING, agentAvatar, deskStand, firstName, initAgentSim, meetingSpots, isRestless, modeFor, deskWalkable, placesToVisit, sortAgents, statusDot, stepAgent, type AgentCtx, type AgentSim, type AgentStatus } from '../world/agents';
+import { assignSeats, BOARDROOM, BREAK_SPOTS, DESK_SLOTS, WING, agentAvatar, deskStand, firstName, initAgentSim, meetingSpots, isRestless, modeFor, deskWalkable, placesToVisit, sortAgents, statusDot, stepAgent, type AgentCtx, type AgentSim, type AgentStatus } from '../world/agents';
 
 const map = buildHQ();
 const solid = buildSolid(map, map.items);
@@ -19,7 +19,7 @@ describe('the Executive Wing on the map', () => {
     expect(map.zones.some((z) => z.id === 'meeting-3' && z.kind === 'meeting')).toBe(true);
     expect(map.zones.some((z) => z.id === 'meeting-1' || z.id === 'meeting-2')).toBe(false);
     expect(map.zones.some((z) => z.id === 'courtyard')).toBe(false);
-    expect(map.walls[17].slice(WING.x0, 61).every((w) => w === false)).toBe(true); // no wall inside the wing any more
+    expect(map.walls[17].slice(WING.x0, 54).every((w) => w === false)).toBe(true); // no wall inside the open floor (the Chief of Staff's office has its own)
     expect(map.walls[11].slice(WING.x0, 62).every((w) => w === true)).toBe(true); // a wall closes the top
   });
 
@@ -28,8 +28,8 @@ describe('the Executive Wing on the map', () => {
     for (const b of BREAK_SPOTS) expect(reach.has(key(b)), key(b)).toBe(true);
   });
 
-  it('has 21 desks, a chair at each, all reachable and inside the wing', () => {
-    expect(DESK_SLOTS).toHaveLength(21);
+  it('has 18 desks (one is the Chief of Staff desk, in his own office), a chair at each, all reachable and inside the wing', () => {
+    expect(DESK_SLOTS).toHaveLength(18);
     DESK_SLOTS.forEach((_, i) => {
       const p = deskStand(i);
       expect(reach.has(key(p))).toBe(true);
@@ -40,15 +40,13 @@ describe('the Executive Wing on the map', () => {
     });
   });
 
-  it('has an open, reachable standing post for the CFO in the boardroom, who stands there and never sits', () => {
-    expect(reach.has(key(CFO_POST))).toBe(true);
-    expect(collides(asolid, CFO_POST.x, CFO_POST.y)).toBe(false);
-    const a = initAgentSim('cfo', CFO_POST);
-    a.stands = true; a.seated = false;
-    let t = 0;
-    for (let i = 0; i < 30 * 120; i++) { t += 1 / 30; stepAgent(a, 1 / 30, t, 'working', { solid: asolid, owner: null, meetingSpot: CFO_POST, rand: () => 0.5 }); }
-    expect(a.seated).toBe(false);
-    expect(Math.hypot(a.x - CFO_POST.x, a.y - CFO_POST.y)).toBeLessThan(0.1);
+  it('gives the Chief of Staff his own office: a door in its wall, his desk inside, reachable for colleagues who walk in', () => {
+    const hale = DESK_SLOTS.findIndex((d) => d.x === 56 && d.y === 13);
+    expect(hale).toBeGreaterThanOrEqual(0);
+    expect(reach.has(key(deskStand(hale)))).toBe(true);
+    expect(map.walls[18][56] || map.walls[18][57]).toBe(false);     // the doorway
+    expect(map.walls[18][55] && map.walls[16][54]).toBe(true);      // and walls round the rest
+    expect(reach.has(key({ x: 56.5, y: 17.5 }))).toBe(true);        // the floor just inside the door
   });
 
   it('gives every desk its own chair, and leaves the aisles open', () => {
@@ -56,7 +54,7 @@ describe('the Executive Wing on the map', () => {
       expect(map.items.some((i) => i.t === 'desk' && i.x === d.x && i.y === d.y)).toBe(true);
       expect(map.items.some((i) => i.t === 'chair' && i.x === d.x + 1 && i.y === d.y + 1)).toBe(true);
     }
-    for (const y of [14, 18]) for (let x = WING.x0 + 1; x < WING.x1; x++) expect(solid[y][x], `${x},${y}`).toBe(false);
+    for (const y of [14, 18]) for (let x = WING.x0 + 1; x < 54; x++) expect(solid[y][x], `${x},${y}`).toBe(false);
   });
 
   it('has a reachable place in the boardroom for every agent, nobody sharing one while there is room', () => {
@@ -152,7 +150,7 @@ describe('how the agents move', () => {
         t += 1 / 30;
         stepAgent(a, 1 / 30, t, status, ctx());
         if (a.moving) up++;
-        if (a.seated) { sat++; expect(a.dir).toBe(3); }
+        if (a.seated) { sat++; if (!a.act) expect(a.dir).toBe(3); }
         if (Math.hypot(a.x - home.x, a.y - home.y) > 3) away = true;
       }
       expect(up, status).toBeGreaterThan(0);
@@ -260,7 +258,7 @@ describe('who sits where', () => {
     expect(at('finance_head').y).toBe(at('controller').y);
     expect(Math.abs(at('finance_head').x - at('controller').x)).toBe(4);
     expect(at('ops_head').y).toBe(at('people_head').y);
-    expect(at('cfo').y).toBe(12);
+    expect(at('cfo')).toEqual({ x: 56, y: 13 });
   });
   it('gives a new, unplanned executive the first free seat and never double-books one', () => {
     const seats = assignSeats([...team, { id: 'new1', slug: 'treasury' }, { id: 'new2', slug: 'revenue' }]);
