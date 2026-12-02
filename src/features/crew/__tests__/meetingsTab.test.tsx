@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CrewAgent, CrewMeeting, CrewMessage } from '../crewDb';
 
@@ -10,13 +10,14 @@ const closed: CrewMeeting = { ...base, id: 'm-closed', topic: 'Vendor review', s
   minutes: { summary: 'Keep two vendors.', decisions: ['Drop the third vendor'], needs_owner: ['Approve the new contract?'], action_items: [{ agent: 'controller', task: 'Cancel the third subscription' }] } };
 const line = (id: string, from: string | null, body: string): CrewMessage => ({ id, thread_id: 'm-open', from_agent: from, to_agent: null, to_owner: false, kind: 'message', body, ref_proposal: null, ref_order: null, created_at: '2026-11-28T10:01:00Z', read_at: null, meeting_id: 'm-open', meeting_round: 1 });
 
-const mocks = vi.hoisted(() => ({ meetings: [] as unknown[], lines: [] as unknown[], members: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({ meetings: [] as unknown[], lines: [] as unknown[], members: [] as unknown[], sent: [] as { agentId: string; body: string }[] }));
 vi.mock('../useCrew', () => {
   const q = (data: unknown) => ({ data, isLoading: false, isError: false });
   const mut = () => ({ mutate: vi.fn(), isPending: false });
   return {
     useCrewAgents: () => q(team), useCrewMeetings: () => q(mocks.meetings), useCrewMeetingLines: () => q(mocks.lines), useCrewMeetingMembers: () => q(mocks.members),
     useCallMeeting: mut, useMeetingSay: mut, useMeetingEnd: mut,
+    useSay: () => ({ mutate: vi.fn(), mutateAsync: async (v: { agentId: string; body: string }) => { mocks.sent.push(v); return 'id'; }, isPending: false }),
   };
 });
 vi.mock('@/features/office/AvatarFace', () => ({ AvatarFace: () => null }));
@@ -65,5 +66,28 @@ describe('MeetingsTab', () => {
     render(<MeetingsTab />);
     expect(screen.getByRole('heading', { name: 'Cash runway' }).parentElement?.textContent).toContain('called by Roland');
     expect(screen.getByText('Decision to reach:').parentElement?.textContent).toContain('Do we delay the vendor run?');
+  });
+
+  it('lets the owner answer what the minutes ask, and sends the answers to the chair and the action-item holders', async () => {
+    mocks.meetings = [closed]; mocks.lines = []; mocks.members = []; mocks.sent = [];
+    render(<MeetingsTab />);
+    const send = screen.getByRole('button', { name: /Send my decisions/ }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);                                   // nothing answered yet
+    fireEvent.change(screen.getByLabelText('Your decision on question 1'), { target: { value: 'Yes, approve it' } });
+    expect(send.disabled).toBe(false);
+    expect(screen.getByText(/Goes to Hale, Roland/)).toBeTruthy();
+    fireEvent.click(send);
+    await waitFor(() => expect(mocks.sent.length).toBe(2));
+    expect(mocks.sent.map((m) => m.agentId)).toEqual(['a1', 'a2']);     // chair (Hale) first, then the controller who holds the action item
+    expect(mocks.sent[0].body).toContain('Approve the new contract?');
+    expect(mocks.sent[0].body).toContain('My decision: Yes, approve it');
+    expect(await screen.findByRole('status')).toBeTruthy();
+  });
+
+  it('fills an answer from a one-tap choice', () => {
+    mocks.meetings = [closed]; mocks.lines = []; mocks.members = [];
+    render(<MeetingsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'As you recommend' }));
+    expect((screen.getByLabelText('Your decision on question 1') as HTMLTextAreaElement).value).toContain('go with your recommendation');
   });
 });
