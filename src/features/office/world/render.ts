@@ -631,6 +631,13 @@ function drawWallsNow(ctx: Ctx, map: MapDef, theme: Theme, t: number, view?: Til
   }
 }
 
+/** Mixes two #rrggbb colours (t = 0 gives a, 1 gives b). */
+function mixHex(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (sh: number) => Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t);
+  return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** How tall the suite's walls stand, in pixels. The roofs sit on top of them. */
 export const WALL_H = 22;
 
@@ -669,7 +676,7 @@ const ROOF_TONE = { slate: ['#262d38', '#8d97a6'], terracotta: ['#4b302a', '#b37
  * Draws one roof, flush with the top of the walls: a seamed metal surface, a parapet lip, skylights, and a name plate. `alpha` fades it (closed from outside, open when you are
  * inside the room or zoomed in close). `accent` and `status` put the agents' state on the main roof, so it can be read from outside.
  */
-export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number, opts: { accent: string | null; status: string | null; main: boolean }) {
+export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number, opts: { accent: string | null; status: string | null; main: boolean; /** the roof takes this colour (mixed into its grey) */ tint?: string | null; /** 0..1, how strongly it breathes */ pulse?: number }) {
   if (alpha <= 0.01) return;
   const dark = theme.dark;
   const x = r.x0 * TILE, w = (r.x1 - r.x0 + 1) * TILE, h = (r.y1 - r.y0 + 1) * TILE;
@@ -682,7 +689,9 @@ export function drawRoofRoom(ctx: Ctx, r: RoofRoom, theme: Theme, alpha: number,
     ctx.rect(r.hole.x0 * TILE, r.hole.y0 * TILE - WALL_H, (r.hole.x1 - r.hole.x0 + 1) * TILE, (r.hole.y1 - r.hole.y0 + 1) * TILE);
     ctx.clip('evenodd');
   }
-  ctx.fillStyle = ROOF_TONE[r.tone ?? 'slate'][dark ? 0 : 1];
+  const baseRoof = ROOF_TONE[r.tone ?? 'slate'][dark ? 0 : 1];
+  const breathe = opts.pulse ? 0.5 + 0.5 * Math.sin(Date.now() / 700) * opts.pulse : 0.5;
+  ctx.fillStyle = opts.tint ? mixHex(baseRoof, opts.tint, 0.5 + breathe * 0.28) : baseRoof;
   ctx.fillRect(x, ry, w, h);
   ctx.fillStyle = dark ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.25)';
   for (let sx = x + TILE; sx < x + w; sx += TILE) ctx.fillRect(sx, ry, 1.5, h);

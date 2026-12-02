@@ -1,4 +1,4 @@
-import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
+import { ROOF_PULSE, ROOF_TINT, WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { AGENT_LOUNGE, BOARDROOM, WING } from './world/wing';
 import { buildRoofs, insideRoof, type Roof } from './world/buildings';
 import { setAgentReporting } from './world/reporting';
@@ -1502,7 +1502,7 @@ export function OfficeCanvas(props: Props) {
           if (next > 0.5) closedRoofs.push(room);
           if (room.x1 + 1 < view.x0 || room.x0 > view.x1 || room.y1 + 1 < view.y0 || room.y0 > view.y1 + 2) continue;
           const isFloor = room.id === 'suite';
-          drawRoofRoom(ctx, room, theme, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null });
+          drawRoofRoom(ctx, room, theme, next, { main: !!room.shell || isFloor, accent: isFloor && p.wingState ? WING_COLOR[p.wingState] : null, status: isFloor && p.wingState ? WING_LABEL[p.wingState] : null, tint: isFloor && p.wingState ? ROOF_TINT[p.wingState] : null, pulse: isFloor && p.wingState ? ROOF_PULSE[p.wingState] : 0 });
         }
       }
       const labelHidden = (z: { x: number; y: number; w: number; h: number }) => closedRoofs.some((r) => z.x + z.w / 2 >= r.x0 && z.x + z.w / 2 <= r.x1 + 1 && z.y + z.h / 2 >= r.y0 && z.y + z.h / 2 <= r.y1 + 1);

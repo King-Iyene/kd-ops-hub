@@ -254,3 +254,27 @@ html.dark .crew-hq { color-scheme: dark; }
 .hq-kind[data-kind='working']::before { background: hsl(var(--hq-signal)); animation: hq-pulse 1.8s ease-in-out infinite; }
 .hq-kind[data-kind='updates']::before { background: hsl(199 88% 50%); }
 .hq-card.hq-glow { background-image: linear-gradient(135deg, hsl(var(--hq-accent) / 0.08), transparent 55%); }
+
+/* ── the Command Center is liquid glass: a frosted, translucent panel over the office, a bright hairline on its edge, a soft sheen across the top, and glass cards inside ── */
+.crew-hq.hq-cc {
+  background: linear-gradient(160deg, hsl(var(--card) / 0.58), hsl(var(--background) / 0.42) 60%, hsl(var(--card) / 0.5));
+  -webkit-backdrop-filter: blur(30px) saturate(175%); backdrop-filter: blur(30px) saturate(175%);
+  border-left: 1px solid hsl(0 0% 100% / 0.22);
+  box-shadow: -28px 0 60px -30px hsl(0 0% 0% / 0.6), inset 1px 0 0 hsl(0 0% 100% / 0.12);
+}
+.crew-hq.hq-cc::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 180px; pointer-events: none; background: radial-gradient(120% 100% at 20% 0%, hsl(var(--hq-signal) / 0.16), transparent 70%); }
+.hq-cc .hq-cc-head { position: relative; background: linear-gradient(180deg, hsl(0 0% 100% / 0.08), transparent); border-bottom-color: hsl(0 0% 100% / 0.12); }
+.hq-cc .hq-card, .hq-cc .hq-update, .hq-cc .hq-roster, .hq-cc .hq-strip-item, .hq-cc [class*='rounded-2xl'][class*='border'] {
+  background: linear-gradient(150deg, hsl(0 0% 100% / 0.10), hsl(0 0% 100% / 0.04)); border-color: hsl(0 0% 100% / 0.16);
+  -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.14), 0 10px 26px -18px hsl(0 0% 0% / 0.55);
+}
+.hq-cc .hq-roster-row:hover { background: hsl(0 0% 100% / 0.07); }
+.hq-cc select, .hq-cc input, .hq-cc textarea { background: hsl(0 0% 100% / 0.07); border-color: hsl(0 0% 100% / 0.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.hq-cc .border-t { border-color: hsl(0 0% 100% / 0.12); background: linear-gradient(0deg, hsl(0 0% 100% / 0.06), transparent); }
+html:not(.dark) .crew-hq.hq-cc { background: linear-gradient(160deg, hsl(0 0% 100% / 0.72), hsl(210 30% 96% / 0.55)); border-left-color: hsl(0 0% 100% / 0.9); }
+html:not(.dark) .hq-cc .hq-card, html:not(.dark) .hq-cc .hq-update, html:not(.dark) .hq-cc .hq-roster, html:not(.dark) .hq-cc .hq-strip-item { background: hsl(0 0% 100% / 0.62); border-color: hsl(var(--border)); }
+html:not(.dark) .hq-cc select, html:not(.dark) .hq-cc input, html:not(.dark) .hq-cc textarea { background: hsl(0 0% 100% / 0.8); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .crew-hq.hq-cc { background: hsl(var(--background)); } }
+/* behind the Command Center the office stays visible through the glass: a light veil instead of a dark one */
+html:has(.hq-cc) div[data-state='open'][class*='fixed'][class*='inset-0'] { background: hsl(222 20% 6% / 0.32) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
