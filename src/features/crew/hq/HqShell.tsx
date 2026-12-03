@@ -36,7 +36,7 @@ const NAV: Record<HqView, { label: string; short: string; icon: typeof Sun; blur
 const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow', 'replay', 'claudecode', 'schedules'];
 const AGENT_SUBS: AgentsSub[] = ['team', 'usage'];
 const MEET_SUBS: MeetingsSub[] = ['meetings', 'channel', 'messages'];
-const MEMORY_SUBS: MemorySub[] = ['week', 'brain', 'check', 'sheets'];
+const MEMORY_SUBS: MemorySub[] = ['week', 'brain', 'check', 'sheets', 'review'];
 const RAIL_KEY = 'crew-hq-rail';
 const readRail = () => { try { return localStorage.getItem(RAIL_KEY) !== 'collapsed'; } catch { return true; } };
 const pick = <T extends string>(v: string | null, all: readonly T[], fallback: T): T => (all as readonly string[]).includes(v ?? '') ? (v as T) : fallback;

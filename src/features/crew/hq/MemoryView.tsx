@@ -9,12 +9,13 @@ import { useWeeklyNotes } from './hooks';
 import { weeklyDigest } from './logic';
 import { NotesCheck } from './NotesCheck';
 import { SheetsView } from './SheetsView';
+import { WeeklyReview } from './WeeklyReview';
 import { usePausedIds } from './pause';
 import { EmptyState, ErrorState, Eyebrow, Face, HqCard, LoadingRows, Prose } from './ui';
 import type { HqData } from './useHq';
 
-export type MemorySub = 'week' | 'brain' | 'check' | 'sheets';
-const SUBS: { key: MemorySub; label: string }[] = [{ key: 'week', label: 'Learned this week' }, { key: 'brain', label: 'Company brain' }, { key: 'check', label: 'Notes check' }, { key: 'sheets', label: 'Data sheets' }];
+export type MemorySub = 'week' | 'brain' | 'check' | 'sheets' | 'review';
+const SUBS: { key: MemorySub; label: string }[] = [{ key: 'week', label: 'Learned this week' }, { key: 'brain', label: 'Company brain' }, { key: 'check', label: 'Notes check' }, { key: 'sheets', label: 'Data sheets' }, { key: 'review', label: 'Weekly review' }];
 
 const KIND_HUE: Record<string, string> = { lesson: '217 84% 58%', rule: '152 58% 42%', fact: '262 70% 62%', preference: '36 92% 52%', mistake: '4 78% 56%' };
 const hueOf = (k: string) => KIND_HUE[k] ?? '215 14% 55%';
@@ -126,7 +127,7 @@ export function MemoryView({ data, sub, onSub, onOpenAgent }: { data: HqData; su
       <div className="inline-flex flex-wrap rounded-xl bg-muted p-1" role="tablist" aria-label="Memory">
         {SUBS.map((s) => <button key={s.key} type="button" role="tab" aria-selected={sub === s.key} onClick={() => onSub(s.key)} className={cn('hq-focus rounded-lg px-3 py-1.5 text-sm font-bold transition', sub === s.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{s.label}</button>)}
       </div>
-      {sub === 'week' ? <Digest data={data} onOpen={onOpenAgent} /> : sub === 'check' ? <NotesCheck data={data} /> : sub === 'sheets' ? <SheetsView data={data} /> : <BrainTab />}
+      {sub === 'week' ? <Digest data={data} onOpen={onOpenAgent} /> : sub === 'check' ? <NotesCheck data={data} /> : sub === 'sheets' ? <SheetsView data={data} /> : sub === 'review' ? <WeeklyReview /> : <BrainTab />}
     </div>
   );
 }
