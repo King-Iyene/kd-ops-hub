@@ -72,6 +72,11 @@ interface PersonRow {
   productive: number;
   neutral: number;
   unproductive: number;
+  /** Task-timer time (time_entries) with no desktop capture behind it. Counted in the total, never in the productivity %. */
+  timerOnly: number;
+  /** Desktop-captured time: productive + neutral + unproductive. The productivity % is worked out on this. */
+  captured: number;
+  /** Everything tracked for the person: captured time plus timer-only time. Matches the project table and the dashboard. */
   total: number;
   pct: number;
   /** days on which this person has any captured activity */
@@ -86,9 +91,10 @@ const SEGMENTS = [
   { key: 'productive', label: 'Productive', color: CHART_COLORS.productive },
   { key: 'neutral', label: 'Neutral / uncategorised', color: CHART_COLORS.neutral },
   { key: 'unproductive', label: 'Unproductive', color: CHART_COLORS.unproductive },
+  { key: 'timerOnly', label: 'Task timer only (no activity captured)', color: '#f59e0b' },
 ] as const;
 
-interface TipRow { payload: PersonRow & { pProductive: number; pNeutral: number; pUnproductive: number } }
+interface TipRow { payload: PersonRow & { pProductive: number; pNeutral: number; pUnproductive: number; pTimerOnly: number } }
 
 function PersonTip({ active, payload }: { active?: boolean; payload?: TipRow[] }) {
   if (!active || !payload?.length) return null;
@@ -96,7 +102,11 @@ function PersonTip({ active, payload }: { active?: boolean; payload?: TipRow[] }
   return (
     <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-md">
       <p className="text-sm font-semibold text-foreground">{d.name}</p>
-      <p className="text-muted-foreground">Tracked {fmtDuration(d.total)} · <span className="font-medium text-foreground">{Math.round(d.pct)}% productive</span></p>
+      <p className="text-muted-foreground">
+        Tracked {fmtDuration(d.total)} · {d.captured > 0
+          ? <span className="font-medium text-foreground">{Math.round(d.pct)}% of captured time productive</span>
+          : <span className="font-medium text-foreground">no activity captured</span>}
+      </p>
       <div className="mt-1.5 space-y-0.5">
         {SEGMENTS.map((s) => (
           <p key={s.key} className="flex items-center gap-1.5">
@@ -148,7 +158,7 @@ export function TeamProductivity({ filters }: { filters: ReportFiltersState }) {
       if (companyIds && !companyIds.has(l.employee_id)) { hiddenByCompany.add(l.employee_id); continue; }
       const hours = (logData?.intervalByEmployee.get(l.employee_id) ?? 10) / 60;
       const row = byPerson.get(l.employee_id) ?? {
-        id: l.employee_id, name: names?.get(l.employee_id)?.name ?? 'Unknown', productive: 0, neutral: 0, unproductive: 0, total: 0, pct: 0, days: 0, topApps: [],
+        id: l.employee_id, name: names?.get(l.employee_id)?.name ?? 'Unknown', productive: 0, neutral: 0, unproductive: 0, timerOnly: 0, captured: 0, total: 0, pct: 0, days: 0, topApps: [],
       };
       const am = appHours.get(l.employee_id) ?? new Map<string, number>();
       const appKey = siteOrAppKey(l).key;
@@ -163,39 +173,55 @@ export function TeamProductivity({ filters }: { filters: ReportFiltersState }) {
       else row.neutral += hours;
       byPerson.set(l.employee_id, row);
     }
+    // Task-timer time (time_entries) is the source of truth for "tracked". People with timers but no desktop capture get a bar
+    // too, and anyone whose captures cover less than their timers gets the difference as "timer only" instead of losing it.
+    for (const [id, t] of tracked) {
+      if (filters.employeeIds.length > 0 && !filters.employeeIds.includes(id)) continue;
+      if (companyIds && !companyIds.has(id)) { if (t.total > 0.05) hiddenByCompany.add(id); continue; }
+      if (t.total <= 0.05 && !byPerson.has(id)) continue;
+      const row = byPerson.get(id) ?? {
+        id, name: names?.get(id)?.name ?? 'Unknown', productive: 0, neutral: 0, unproductive: 0, timerOnly: 0, captured: 0, total: 0, pct: 0, days: 0, topApps: [],
+      };
+      const captured = row.productive + row.neutral + row.unproductive;
+      row.timerOnly = Math.max(0, t.total - captured);
+      byPerson.set(id, row);
+    }
     return [...byPerson.values()]
       .map((r) => {
-        const total = r.productive + r.neutral + r.unproductive;
-        return { ...r, total, pct: total > 0 ? (r.productive / total) * 100 : 0, days: dayKeys.get(r.id)?.size ?? 1, topApps: [...(appHours.get(r.id) ?? new Map<string, number>()).entries()].sort((x, y) => y[1] - x[1]).slice(0, 5) };
+        const captured = r.productive + r.neutral + r.unproductive;
+        const total = captured + r.timerOnly;
+        return { ...r, captured, total, pct: captured > 0 ? (r.productive / captured) * 100 : 0, days: dayKeys.get(r.id)?.size ?? 1, topApps: [...(appHours.get(r.id) ?? new Map<string, number>()).entries()].sort((x, y) => y[1] - x[1]).slice(0, 5) };
       })
-      .sort((a, b) => b.pct - a.pct || b.total - a.total);
-  }, [logData, names, filters.employeeIds, companyIds, hiddenByCompany]);
+      .sort((a, b) => b.total - a.total);
+  }, [logData, names, filters.employeeIds, companyIds, hiddenByCompany, tracked]);
 
   // People with task time but no computer activity at all: their desktop tracker is not installed, not signed in, or never ran.
-  const notConnected = [...tracked.entries()]
-    .filter(([, t]) => t.entryHours > 0.05 && t.computerHours === 0)
-    .filter(([id]) => (filters.employeeIds.length === 0 || filters.employeeIds.includes(id)) && (!companyIds || companyIds.has(id)))
-    .map(([id, t]) => ({ id, name: names?.get(id)?.name ?? 'Unknown', hours: t.entryHours }))
-    .sort((a, b) => b.hours - a.hours);
+  const notConnected = rows.filter((r) => r.captured === 0).map((r) => ({ id: r.id, name: r.name, hours: r.total }));
+  // The productivity numbers only make sense for people the desktop tracker actually watched.
+  const watched = rows.filter((r) => r.captured > 0);
   const teamTotal = rows.reduce((a, r) => a + r.total, 0);
+  const teamCaptured = watched.reduce((a, r) => a + r.captured, 0);
+  const teamTimerOnly = rows.reduce((a, r) => a + r.timerOnly, 0);
   const teamProductive = rows.reduce((a, r) => a + r.productive, 0);
   const teamUnproductive = rows.reduce((a, r) => a + r.unproductive, 0);
-  const teamPct = teamTotal ? (teamProductive / teamTotal) * 100 : 0;
+  const teamPct = teamCaptured ? (teamProductive / teamCaptured) * 100 : 0;
   const rangeDays = Math.max(1, Math.round((new Date(`${filters.end}T12:00:00`).getTime() - new Date(`${filters.start}T12:00:00`).getTime()) / 86_400_000) + 1);
-  const attention = rows.filter((r) => r.pct < 30);
+  const topRow = [...watched].sort((a, b) => b.pct - a.pct || b.total - a.total)[0];
+  const attention = watched.filter((r) => r.pct < 30);
   const listRows = useMemo(() => {
-    const base = attentionOnly ? rows.filter((r) => r.pct < 30) : rows;
+    const base = attentionOnly ? watched.filter((r) => r.pct < 30) : watched;
     const copy = [...base];
-    if (sort === 'tracked') copy.sort((a, b) => b.total - a.total);
+    if (sort === 'productive') copy.sort((a, b) => b.pct - a.pct || b.total - a.total);
+    else if (sort === 'tracked') copy.sort((a, b) => b.total - a.total);
     else if (sort === 'name') copy.sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === 'lowest') copy.sort((a, b) => a.pct - b.pct);
     return copy;
-  }, [rows, sort, attentionOnly]);
+  }, [watched, sort, attentionOnly]);
   const exportCsv = () => {
     downloadCsv(
       `team-productivity-${filters.start}-to-${filters.end}.csv`,
-      toCsv(['Employee', 'Tracked (h)', 'Productive (h)', 'Neutral (h)', 'Unproductive (h)', 'Productive %'],
-        rows.map((r) => [r.name, r.total.toFixed(2), r.productive.toFixed(2), r.neutral.toFixed(2), r.unproductive.toFixed(2), String(Math.round(r.pct))])),
+      toCsv(['Employee', 'Tracked (h)', 'Productive (h)', 'Neutral (h)', 'Unproductive (h)', 'Task timer only (h)', 'Productive % of captured'],
+        rows.map((r) => [r.name, r.total.toFixed(2), r.productive.toFixed(2), r.neutral.toFixed(2), r.unproductive.toFixed(2), r.timerOnly.toFixed(2), r.captured > 0 ? String(Math.round(r.pct)) : 'n/a'])),
     );
   };
   const chartData = rows.map((r) => ({
@@ -203,10 +229,11 @@ export function TeamProductivity({ filters }: { filters: ReportFiltersState }) {
     pProductive: r.total ? (r.productive / r.total) * 100 : 0,
     pNeutral: r.total ? (r.neutral / r.total) * 100 : 0,
     pUnproductive: r.total ? (r.unproductive / r.total) * 100 : 0,
+    pTimerOnly: r.total ? (r.timerOnly / r.total) * 100 : 0,
   }));
   const axis = mode === 'hours' ? durationAxis(Math.max(0.01, ...rows.map((r) => r.total))) : null;
   const keyFor = (k: (typeof SEGMENTS)[number]['key']) =>
-    mode === 'hours' ? k : (`p${k[0].toUpperCase()}${k.slice(1)}` as 'pProductive' | 'pNeutral' | 'pUnproductive');
+    mode === 'hours' ? k : (`p${k[0].toUpperCase()}${k.slice(1)}` as 'pProductive' | 'pNeutral' | 'pUnproductive' | 'pTimerOnly');
 
   return (
     <Card>
@@ -222,17 +249,19 @@ export function TeamProductivity({ filters }: { filters: ReportFiltersState }) {
         {isLoading ? (
           <ChartEmpty>Loading…</ChartEmpty>
         ) : rows.length === 0 ? (
-          <ChartEmpty>No computer activity captured in this range.</ChartEmpty>
+          <ChartEmpty>No tracked time in this range.</ChartEmpty>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               {[
-                { label: 'People tracked', value: String(rows.length), sub: 'with computer activity' },
-                { label: 'Total tracked', value: fmtDuration(teamTotal), sub: `avg ${fmtDuration(teamTotal / rows.length)} per person` },
+                { label: 'People tracked', value: String(rows.length), sub: `${watched.length} with computer activity` },
+                { label: 'Total tracked', value: fmtDuration(teamTotal), sub: `task timers + captured activity · avg ${fmtDuration(teamTotal / rows.length)} per person` },
                 { label: 'Avg per person / day', value: fmtDuration(teamTotal / rows.length / rangeDays), sub: `over ${rangeDays} day${rangeDays === 1 ? '' : 's'}` },
-                { label: 'Productive', value: `${Math.round(teamPct)}%`, sub: fmtDuration(teamProductive), color: CHART_COLORS.productive },
-                { label: 'Unproductive', value: `${Math.round(teamTotal ? (teamUnproductive / teamTotal) * 100 : 0)}%`, sub: fmtDuration(teamUnproductive), color: CHART_COLORS.unproductive },
-                { label: 'Most productive', value: rows[0].name, sub: `${Math.round(rows[0].pct)}% · ${fmtDuration(rows[0].total)}` },
+                { label: 'Productive', value: `${Math.round(teamPct)}%`, sub: `${fmtDuration(teamProductive)} of ${fmtDuration(teamCaptured)} captured`, color: CHART_COLORS.productive },
+                { label: 'Unproductive', value: `${Math.round(teamCaptured ? (teamUnproductive / teamCaptured) * 100 : 0)}%`, sub: fmtDuration(teamUnproductive), color: CHART_COLORS.unproductive },
+                topRow
+                  ? { label: 'Most productive', value: topRow.name, sub: `${Math.round(topRow.pct)}% · ${fmtDuration(topRow.total)}` }
+                  : { label: 'Task timer only', value: fmtDuration(teamTimerOnly), sub: 'no activity captured' },
               ].map((t) => (
                 <div key={t.label} className="rounded-lg border border-border bg-card px-3 py-2.5">
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -333,6 +362,7 @@ export function TeamProductivity({ filters }: { filters: ReportFiltersState }) {
                           <span style={{ width: seg(r.productive), background: CHART_COLORS.productive }} />
                           <span style={{ width: seg(r.neutral), background: CHART_COLORS.neutral }} />
                           <span style={{ width: seg(r.unproductive), background: CHART_COLORS.unproductive }} />
+                          <span style={{ width: seg(r.timerOnly), background: '#f59e0b' }} />
                         </span>
                       </span>
                       <span className="ml-auto w-20 shrink-0 text-right font-mono tabular-nums text-muted-foreground">{fmtDuration(r.total)}</span>
@@ -346,7 +376,7 @@ export function TeamProductivity({ filters }: { filters: ReportFiltersState }) {
                     {isOpen && (
                       <div className="space-y-4 p-3 sm:p-4" style={{ background: `linear-gradient(180deg, hsl(${hue} 40% 50% / 0.08), transparent 220px)` }}>
                         <PersonSummaryTiles filters={{ ...filters, employeeIds: [r.id] }} />
-                        <PersonInsights filters={{ ...filters, employeeIds: [r.id] }} team={{ pct: teamPct, hoursPerDay: rows.reduce((a, x) => a + x.total / Math.max(1, x.days), 0) / rows.length }} />
+                        <PersonInsights filters={{ ...filters, employeeIds: [r.id] }} team={{ pct: teamPct, hoursPerDay: watched.reduce((a, x) => a + x.captured / Math.max(1, x.days), 0) / Math.max(1, watched.length) }} />
                         <TopAppsStrip filters={{ ...filters, employeeIds: [r.id] }} />
                         <DailyTrends filters={{ ...filters, employeeIds: [r.id] }} />
                         <DayDetails filters={{ ...filters, employeeIds: [r.id] }} />
