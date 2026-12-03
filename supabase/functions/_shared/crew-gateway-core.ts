@@ -45,7 +45,7 @@ export function pickLessons(rows: { kind?: string | null; body?: string | null }
 
 export const OPS = [
   'whoami', 'team', 'owner_open', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings', 'sheet_save', 'sheets', 'sheet_get', 'request_access',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -401,6 +401,19 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
         },
       };
     }
+    case 'sheet_save': {
+      const cols = a.columns, rows = a.rows;
+      if (!Array.isArray(cols) || !Array.isArray(rows)) throw new GatewayError('columns and rows must be lists');
+      if (cols.length > 30) throw new GatewayError('at most 30 columns');
+      if (rows.length > 500) throw new GatewayError('at most 500 rows: save a summary, not the raw data');
+      if (JSON.stringify(rows).length > 200_000) throw new GatewayError('the sheet is too big (200 KB max)');
+      const slug = text(a, 'slug', 60) as string;
+      if (!/^[a-z0-9][a-z0-9_-]{1,59}$/.test(slug)) throw new GatewayError('slug must be lowercase letters, numbers, - or _ (2 to 60 characters)');
+      return { fn: 'crew_save_sheet', args: { p_agent: agentId, p_slug: slug, p_title: text(a, 'title', 120), p_columns: cols, p_rows: rows, p_note: text(a, 'note', 1000, false) ?? '' } };
+    }
+    case 'sheets': return { fn: 'crew_list_sheets', args: { p_agent: agentId } };
+    case 'sheet_get': return { fn: 'crew_get_sheet', args: { p_agent: agentId, p_slug: text(a, 'slug', 60) } };
+    case 'request_access': return { fn: 'crew_request_access', args: { p_agent: agentId, p_what: text(a, 'what', 300), p_why: text(a, 'why', 1000, false) ?? '' } };
     case 'mistakes': return { fn: 'crew_team_mistakes', args: { p_agent: agentId } };
     case 'my_approved': return { fn: 'crew_my_approved', args: { p_agent: agentId } };
     case 'report_done': return { fn: 'crew_report_done', args: { p_agent: agentId, p_proposal: uuid(a, 'proposal_id'), p_result: obj(a, 'result', 8000) } };
