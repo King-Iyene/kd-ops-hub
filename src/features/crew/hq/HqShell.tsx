@@ -33,10 +33,10 @@ const NAV: Record<HqView, { label: string; short: string; icon: typeof Sun; blur
   settings: { label: 'Settings', short: 'Settings', icon: Settings2, blurb: 'Cliq, who can see the office, permissions and keys' },
 };
 
-const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow'];
+const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow', 'replay'];
 const AGENT_SUBS: AgentsSub[] = ['team', 'usage'];
 const MEET_SUBS: MeetingsSub[] = ['meetings', 'channel', 'messages'];
-const MEMORY_SUBS: MemorySub[] = ['week', 'brain'];
+const MEMORY_SUBS: MemorySub[] = ['week', 'brain', 'check'];
 const RAIL_KEY = 'crew-hq-rail';
 const readRail = () => { try { return localStorage.getItem(RAIL_KEY) !== 'collapsed'; } catch { return true; } };
 const pick = <T extends string>(v: string | null, all: readonly T[], fallback: T): T => (all as readonly string[]).includes(v ?? '') ? (v as T) : fallback;

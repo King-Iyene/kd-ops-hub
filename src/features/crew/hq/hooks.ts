@@ -54,3 +54,16 @@ export function useCrewAllAgents() {
   const data = useMemo(() => (q.data ? restingStatus(q.data, h.data) : q.data), [q.data, h.data]);
   return { ...q, data } as typeof q;
 }
+
+/** The runs that started on one local day (for the Day Replay). Read only while that screen is open. */
+export function useRunsOnDay(from: number, to: number, enabled = true) {
+  return useSupabaseQuery<(Pick<CrewRun, 'id' | 'agent_id' | 'kind' | 'started_at' | 'finished_at' | 'ok' | 'summary'>)[]>(
+    [...KEY, 'runs-day', from], () => cdb.from('crew_runs').select('id, agent_id, kind, started_at, finished_at, ok, summary').gte('started_at', new Date(from).toISOString()).lt('started_at', new Date(to).toISOString()).order('started_at', { ascending: true }).limit(400) as never,
+    { enabled, staleTime: 30_000, retry: 1 },
+  );
+}
+
+/** Every active note of every agent (for the Notes check). Read only while that screen is open. */
+export function useAllActiveNotes(enabled = true) {
+  return useSupabaseQuery<CrewNote[]>([...KEY, 'notes-all-active'], () => cdb.from('crew_notes').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(2000) as never, { enabled, staleTime: 60_000, retry: 1 });
+}
