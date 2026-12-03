@@ -10,6 +10,7 @@ vi.mock('../../components/PauseToggle', () => ({
   usePausedAgents: () => ({ data: [{ id: 'a1', paused: false }, { id: 'a2', paused: true }] }),
   PauseToggle: ({ agentId }: { agentId: string }) => <div data-testid="pause-toggle">{agentId}</div>,
 }));
+vi.mock('../PauseAll', () => ({ PauseAllButton: () => <button type="button">Pause all agents</button> }));
 vi.mock('../hooks', () => ({ useLatestRuns: () => ({ byAgent: new Map() }), useWakeQueue: () => ({ data: undefined }), useAgentAccess: () => ({ data: [] }), useSelfReviews: () => ({ data: [] }), useWeeklyNotes: () => ({ data: [] }) }));
 // token usage is read by a chip on each card and in the drawer; these tests are about pausing, so it reports nothing
 vi.mock('../queries', () => ({ useUsage: () => ({ rows: [], isLoading: false, error: null }), useFlowWakes: () => ({ data: [] }), useLimits: () => ({ status: null }) }));
