@@ -9,7 +9,7 @@ const TaskMyTasksPage = () => {
   usePageTitle('My Tasks');
   const { profile } = useAuthStore();
   const { data: tasks, isLoading } = useMyTasks(profile?.id ?? '');
-  const { data: lists } = useTaskLists();
+  const { data: lists } = useTaskLists(true);
   const { data: people } = useAssignablePeople();
 
   return (

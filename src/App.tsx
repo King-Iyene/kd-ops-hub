@@ -107,6 +107,7 @@ const DatabasePage      = lazy(() => import('./features/database/pages/DatabaseP
 const OfficePage = lazy(() => import('./features/office/OfficePage'));
 const TaskHub = lazy(() => import('./pages/TaskHub'));
 const TaskMyTasksPage = lazy(() => import('./pages/TaskMyTasksPage'));
+const TaskArchivedPage = lazy(() => import('./pages/TaskArchivedPage'));
 const TaskDashboardsPage = lazy(() => import('./pages/TaskDashboardsPage'));
 const TaskListPage = lazy(() => import('./pages/TaskListPage'));
 const TaskTablePage = lazy(() => import('./pages/TaskTablePage'));
@@ -923,6 +924,7 @@ function AppRoutes() {
         >
           <Route index element={<TaskHub />} />
           <Route path="my-tasks" element={<TaskMyTasksPage />} />
+          <Route path="archived" element={<TaskArchivedPage />} />
           {/* Company-wide numbers: admins only. Members' overview is Home. */}
           <Route
             path="dashboards"

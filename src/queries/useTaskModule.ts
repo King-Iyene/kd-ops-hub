@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { queryKeys } from './keys';
 import { expectedReporters } from '@/features/task-module/table/reporters';
+import { activeChildren, activeFolders, archivedItems } from '@/features/task-module/archive';
 import { useSupabaseQuery, useSupabaseMutation, useInvalidate } from './useSupabaseQuery';
 import type { Json, TablesUpdate } from '@/integrations/supabase/types';
 
@@ -10,6 +11,8 @@ export interface TaskFolder {
   id: string;
   name: string;
   position: number;
+  /** Set when the space or list is archived: it leaves the sidebar and the pickers, and can be restored from the Archived page. */
+  archived_at?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -20,6 +23,8 @@ export interface TaskListRow {
   folder_id: string;
   name: string;
   position: number;
+  /** Set when the space or list is archived: it leaves the sidebar and the pickers, and can be restored from the Archived page. */
+  archived_at?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -102,10 +107,18 @@ export interface PersonOption {
 // ── Folders ─────────────────────────────────────────────────────────────
 // Org-wide and small by design ("very light") — fetched in full, no pagination.
 
-export function useTaskFolders() {
+/** Everything fetched in full: archived or not. The hooks below filter, so an archived space, list or table is simply absent unless asked for. */
+function useAllFolders() {
   return useSupabaseQuery(queryKeys.taskModule.folders(), () =>
     supabase.from('tm_folders').select('*').order('position').order('created_at'),
   );
+}
+
+/** Spaces. Archived ones are left out unless `includeArchived` is true. */
+export function useTaskFolders(includeArchived = false) {
+  const q = useAllFolders();
+  const data = useMemo(() => (includeArchived ? q.data : q.data && activeFolders(q.data)), [q.data, includeArchived]);
+  return { ...q, data };
 }
 
 export function useCreateTaskFolder() {
@@ -131,10 +144,17 @@ export function useDeleteTaskFolder() {
 // Fetched all at once (not per-folder) and grouped client-side — avoids an
 // N+1 query per folder while folder/list counts stay small.
 
-export function useTaskLists() {
-  return useSupabaseQuery(queryKeys.taskModule.lists(undefined), () =>
+/** Lists. Archived lists, and every list of an archived space, are left out unless `includeArchived` is true. */
+export function useTaskLists(includeArchived = false) {
+  const q = useSupabaseQuery(queryKeys.taskModule.lists(undefined), () =>
     supabase.from('tm_lists').select('*').order('position').order('created_at'),
   );
+  const folders = useAllFolders();
+  const data = useMemo(() => {
+    if (includeArchived || !q.data) return q.data;
+    return activeChildren(q.data, folders.data ?? []);
+  }, [q.data, folders.data, includeArchived]);
+  return { ...q, data };
 }
 
 export function useCreateTaskList() {
@@ -484,6 +504,7 @@ export interface TaskTable {
   folder_id: string;
   name: string;
   position: number;
+  archived_at?: string | null;
   /** Which Date field dates a report: null = automatic, 'created_at' = day added, else a field id. */
   report_date_field: string | null;
   created_by: string | null;
@@ -512,10 +533,50 @@ export interface TableRecordRow {
   updated_at: string;
 }
 
-export function useTaskTables() {
-  return useSupabaseQuery(queryKeys.taskModule.tables(undefined), () =>
+/** Tables. Archived tables, and every table of an archived space, are left out unless `includeArchived` is true. */
+export function useTaskTables(includeArchived = false) {
+  const q = useSupabaseQuery(queryKeys.taskModule.tables(undefined), () =>
     supabase.from('tm_tables').select('*').order('position').order('created_at'),
   );
+  const folders = useAllFolders();
+  const data = useMemo(() => {
+    if (includeArchived || !q.data) return q.data;
+    return activeChildren(q.data, folders.data ?? []);
+  }, [q.data, folders.data, includeArchived]);
+  return { ...q, data };
+}
+
+/** Archive a space, list or table, or bring it back (admins; enforced by RLS). Nothing is deleted: only the date is set or cleared. */
+export function useArchiveTaskItem() {
+  const invalidate = useInvalidate();
+  return useSupabaseMutation(
+    (vars: { kind: 'folder' | 'list' | 'table'; id: string; archived: boolean }) => {
+      const table = vars.kind === 'folder' ? 'tm_folders' : vars.kind === 'list' ? 'tm_lists' : 'tm_tables';
+      return supabase.from(table).update({ archived_at: vars.archived ? new Date().toISOString() : null } as never).eq('id', vars.id).select('id').single();
+    },
+    {
+      onSuccess: () => invalidate(
+        queryKeys.taskModule.folders(), queryKeys.taskModule.lists(undefined), queryKeys.taskModule.tables(undefined),
+      ),
+    },
+  );
+}
+
+/** What is archived, for the Archived page: whole spaces, and lists and tables archived on their own inside a space that is still active. */
+export function useArchivedTaskItems() {
+  const folders = useTaskFolders(true);
+  const lists = useTaskLists(true);
+  const tables = useTaskTables(true);
+  const data = useMemo(() => {
+    const all = folders.data ?? [];
+    const found = archivedItems(all, lists.data ?? [], tables.data ?? []);
+    return {
+      ...found,
+      listsInFolder: (id: string) => (lists.data ?? []).filter((l) => l.folder_id === id),
+      folderName: (id: string) => all.find((f) => f.id === id)?.name ?? 'a space',
+    };
+  }, [folders.data, lists.data, tables.data]);
+  return { data, isLoading: folders.isLoading || lists.isLoading || tables.isLoading };
 }
 
 export function useCreateTaskTable() {
@@ -827,6 +888,30 @@ export function useAssignablePeople() {
 //    attachments, activity ───────────────────────────────────────────
 
 const tm = queryKeys.taskModule.all;
+
+/** Subtasks can have subtasks, up to this many levels in all (task, subtask, sub-subtask, ...). The database enforces the same limit. */
+export const MAX_TASK_LEVELS = 5;
+
+/** The chain of parents above a task, nearest first (empty for a top-level task). Used for the breadcrumb and to know how many levels are left. */
+export function useTaskAncestors(taskId: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.taskModule.all, 'ancestors', taskId] as const,
+    enabled: !!taskId,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const chain: { id: string; title: string }[] = [];
+      let cur: string | null = taskId;
+      for (let i = 0; i < MAX_TASK_LEVELS + 1 && cur; i++) {
+        const { data, error } = await supabase.from('tm_tasks').select('id, title, parent_id').eq('id', cur).maybeSingle();
+        if (error) throw error;
+        if (!data) break;
+        if (data.id !== taskId) chain.push({ id: data.id, title: data.title });
+        cur = data.parent_id;
+      }
+      return chain;
+    },
+  });
+}
 
 export function useSubtasks(parentId: string | null) {
   return useSupabaseQuery(

@@ -31,7 +31,7 @@ const cardTitle = 'text-sm font-semibold';
 const TaskDashboardsPage = () => {
   usePageTitle('Task Dashboard');
   const { data: tasks, isLoading } = useAllTasksForDashboard(true);
-  const { data: lists } = useTaskLists();
+  const { data: lists } = useTaskLists(true);
   const { data: folders } = useTaskFolders();
   const { data: people } = useAssignablePeople();
   const { open } = useOpenTask();
