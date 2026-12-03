@@ -13,6 +13,8 @@ import { useHqActions } from './actions';
 import { DecisionCard } from './DecisionCard';
 import { IdeaReply } from './IdeaReply';
 import { FlowView } from './FlowTrail';
+import { PdfButton } from './PdfButton';
+import { meetingReport, orderReport, proposalReport } from './report';
 import { buildLanes, computeHandoffs, LANES, type LaneKey, type Navigate, type WorkCard } from './logic';
 import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Face, Eyebrow, LoadingRows, Prose } from './ui';
@@ -69,13 +71,14 @@ function DetailSheet({ d, data, onClose, onNavigate }: { d: Detail | null; data:
             </SheetHeader>
             <div className="min-w-0 space-y-4 p-5">
               {pendingItem ? <DecisionCard item={pendingItem} byId={data.byId} actions={actions} paused={paused} stateOf={data.stateOf} challengeOf={data.challengeOf} compact /> : null}
+              {pendingItem && p ? <div className="flex justify-end"><PdfButton build={() => proposalReport(p, agent)} /></div> : null}
               {p && !pendingItem ? (
                 <div className="space-y-2 text-sm">
                   <p className="flex flex-wrap gap-2"><Chip>{p.status}</Chip><Chip tone={p.risk === 'high' ? 'risk' : p.risk === 'medium' ? 'warn' : 'ok'}>{p.risk} risk</Chip>{p.decided_at ? <span className="text-xs text-muted-foreground">decided {ago(p.decided_at)}</span> : null}</p>
                   {p.rationale ? <Prose text={p.rationale} lines={8} /> : null}
                   {p.decision_note ? <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">Your note: {p.decision_note}</p> : null}
                   {p.error ? <p className="text-xs text-[hsl(var(--hq-risk))] [overflow-wrap:anywhere]">Could not be applied: {p.error}</p> : null}
-                  <Btn tone="soft" onClick={() => onNavigate('decisions', { sub: 'history' })}>Open in decision history</Btn>
+                  <div className="flex flex-wrap gap-2"><Btn tone="soft" onClick={() => onNavigate('decisions', { sub: 'history' })}>Open in decision history</Btn><PdfButton build={() => proposalReport(p, agent)} /></div>
                 </div>
               ) : null}
               {d.order ? (
@@ -84,7 +87,7 @@ function DetailSheet({ d, data, onClose, onNavigate }: { d: Detail | null; data:
                   <Prose text={d.order.text} lines={8} />
                   {d.order.challenge ? <div className="rounded-xl bg-[hsl(var(--hq-risk)/0.08)] p-3"><Eyebrow>Their challenge</Eyebrow><Prose text={d.order.challenge} lines={8} className="mt-1" /></div> : null}
                   {d.order.owner_response ? <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">Your answer: {d.order.owner_response}</p> : null}
-                  <Btn tone="soft" onClick={() => onNavigate('work', { sub: 'orders' })}>Open in Orders</Btn>
+                  <div className="flex flex-wrap gap-2"><Btn tone="soft" onClick={() => onNavigate('work', { sub: 'orders' })}>Open in Orders</Btn><PdfButton build={() => orderReport(d.order!, agent)} /></div>
                 </div>
               ) : null}
               {d.meeting ? (
@@ -92,7 +95,7 @@ function DetailSheet({ d, data, onClose, onNavigate }: { d: Detail | null; data:
                   <p className="flex flex-wrap gap-2"><Chip tone={d.meeting.status === 'open' ? 'ok' : 'neutral'}>{d.meeting.status}</Chip><span className="text-xs text-muted-foreground">round {d.meeting.round} of {d.meeting.max_rounds}</span></p>
                   {d.meeting.brief ? <Prose text={d.meeting.brief} lines={5} /> : null}
                   {d.meeting.minutes ? <div className="rounded-xl bg-muted/60 p-3"><Eyebrow>Minutes</Eyebrow><Prose text={d.meeting.minutes.summary} lines={8} className="mt-1" />{d.meeting.minutes.needs_owner.length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">{d.meeting.minutes.needs_owner.map((n, i) => <li key={i} className="[overflow-wrap:anywhere]">{n}</li>)}</ul> : null}</div> : null}
-                  <Btn tone="soft" onClick={() => onNavigate('meetings')}>Open in Meetings</Btn>
+                  <div className="flex flex-wrap gap-2"><Btn tone="soft" onClick={() => onNavigate('meetings')}>Open in Meetings</Btn><PdfButton build={() => meetingReport(d.meeting!, data.byId)} /></div>
                 </div>
               ) : null}
               {d.handoff ? (

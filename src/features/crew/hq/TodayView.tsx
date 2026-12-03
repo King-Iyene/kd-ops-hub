@@ -11,6 +11,8 @@ import { useLatestRuns } from './hooks';
 import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
 import { PickupChip } from './Receipts';
+import { PdfButton } from './PdfButton';
+import { briefReport } from './report';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
 import { Composer, AttachmentThumbs } from './Composer';
 import { useDismissed, useShortcutHint } from './store';
@@ -68,6 +70,7 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
               {brief ? <p className="text-xs text-muted-foreground">{author?.title} · written {ago(brief.created_at)}</p> : null}
             </div>
             {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}
+            {brief ? <PdfButton tone="ghost" build={() => briefReport(author, brief.body, brief.created_at)} /> : null}
             {brief && answered ? <Btn tone="soft" onClick={() => dismiss(brief.id)}><Check className="h-4 w-4" />Done with this brief</Btn> : null}
           </div>
           {brief && stale && !showOld ? (
