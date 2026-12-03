@@ -34,7 +34,7 @@ export function askedBefore(req: AccessRequest, all: AccessRequest[]): number {
 export const UNLOCK_AFTER = 2;
 export const suggestUnlock = (req: AccessRequest, all: AccessRequest[]) => askedBefore(req, all) >= UNLOCK_AFTER;
 
-export interface ScheduleRow { jobname: string; schedule: string; active: boolean; last_run: string | null; last_status: string | null; last_message: string | null }
+export interface ScheduleRow { jobid?: number; editable?: boolean; jobname: string; schedule: string; active: boolean; last_run: string | null; last_status: string | null; last_message: string | null }
 
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** A cron line in plain words for the common shapes; anything else is shown as written. Times are in UTC, which is how the database runs them. */
