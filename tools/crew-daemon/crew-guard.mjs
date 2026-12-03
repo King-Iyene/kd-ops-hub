@@ -9,6 +9,7 @@
 //    only git (pushing only arthur/<slug> branches, never forced), gh pr create/view/checks, npm/npx test and lint, the Crew gateway call, and the
 //    file tools inside that worktree. No .env or key files, no web, no other tools.
 
+import { execFileSync } from 'node:child_process';
 import { posix, resolve, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,9 +20,51 @@ const MAIL_READ = /^ZohoMail_(list_accounts|list_folders|list_mails|list_labels|
 
 // ---------- the engineer session ----------
 const SECRET_PATH = /(^|[\\/:])(\.env(\..*)?|crew-daemon\.env|id_(rsa|ed25519|ecdsa)[^\\/]*|[^\\/]*\.(pem|key|p12|pfx|keystore)|\.npmrc|\.netrc|credentials(\.json)?|secrets?(\.json|\.ya?ml)?)$/i;
-const GIT_OK = new Set(['status', 'diff', 'log', 'show', 'add', 'commit', 'checkout', 'switch', 'branch', 'push', 'fetch', 'rev-parse', 'ls-files', 'restore']);
+const GIT_OK = new Set(['status', 'diff', 'log', 'show', 'add', 'commit', 'checkout', 'switch', 'branch', 'push', 'fetch', 'rev-parse', 'ls-files', 'restore', 'ls-remote', 'for-each-ref']);
+// A merge is refused when the pull request touches anything where a mistake costs money or locks people out: the owner merges those himself.
+export const MERGE_BLOCKED_PATH = /^(supabase\/migrations\/|supabase\/rollbacks\/|\.github\/|tools\/crew-daemon\/|supabase\/functions\/[^/]*(pay|paystack|flutterwave|payroll|transfer|batch|crew-gateway)[^/]*\/|supabase\/functions\/_shared\/crew-gateway|.*\.env)/i;
+
+/** Asks GitHub (read only) about a pull request or a branch. Tests replace this. Returns parsed JSON, or null when GitHub cannot be reached. */
+export function ghJson(args) {
+  try { return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', timeout: 30_000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; }
+}
+
+/** Decides whether `gh pr merge <n>` may go ahead: only Arthur's own pull request into main, not a draft, every check finished and green, and no sensitive file touched. Returns null to allow, or the reason. */
+export function mergeDecision(num, gh = ghJson, repo = REPO) {
+  if (!REPO_RE.test(repo)) return `Only repositories under King-Iyene are allowed, not ${repo}.`;
+  if (MONEY_REPOS.has(repo)) return `${repo} moves money, so only the owner merges its pull requests.`;
+  const pr = gh(['pr', 'view', String(num), '--repo', repo, '--json', 'state,isDraft,baseRefName,headRefName,statusCheckRollup,files']);
+  if (!pr) return 'Could not read that pull request from GitHub, so it is not merged.';
+  if (pr.state !== 'OPEN' || pr.isDraft) return 'That pull request is not open and ready.';
+  if (!['main', 'master'].includes(pr.baseRefName)) return 'Only pull requests into the default branch can be merged.';
+  if (!BRANCH_RE.test(String(pr.headRefName))) return 'You may only merge your own arthur/ pull requests; the owner merges everything else.';
+  const checks = Array.isArray(pr.statusCheckRollup) ? pr.statusCheckRollup : [];
+  if (!checks.length) return 'There are no checks on this pull request yet. Wait for them, then try again.';
+  const bad = checks.filter((c) => !['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(String(c.conclusion || c.state || '').toUpperCase()));
+  if (bad.length) return `Checks are not all green yet (${bad.map((c) => c.name || c.context || 'check').slice(0, 4).join(', ')}). Do not merge until they pass.`;
+  const hit = (Array.isArray(pr.files) ? pr.files : []).map((f) => String(f.path)).find((p) => MERGE_BLOCKED_PATH.test(p));
+  if (hit) return `This pull request touches ${hit}, which only the owner merges. Report the PR link and leave it open.`;
+  return null;
+}
+
+/** Decides whether a remote arthur/ branch may be deleted: only once its pull request is merged or closed. Returns null to allow, or the reason. */
+export function branchDeleteDecision(branch, gh = ghJson, repo = null) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(branch) || branch.includes('..') || ['main', 'master', 'develop', 'dev', 'production'].includes(branch)) return 'That branch cannot be deleted.';
+  repo = repo ?? gh(['repo', 'view', '--json', 'nameWithOwner'])?.nameWithOwner;   // the repository of the worktree the hook runs in
+  if (!REPO_RE.test(String(repo))) return 'Could not tell which repository this is, so the branch is not deleted.';
+  const prs = gh(['pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--json', 'state']);
+  if (!Array.isArray(prs)) return 'Could not check that branch on GitHub, so it is not deleted.';
+  if (!prs.length) return 'That branch has no pull request, so it may hold unmerged work. It is not deleted.';
+  if (prs.some((p) => p.state === 'OPEN')) return 'That branch still has an open pull request.';
+  // his own branches may go once the PR is merged or closed; anyone else's only once it is MERGED (the work is safe in main)
+  if (!BRANCH_RE.test(branch) && !prs.some((p) => p.state === 'MERGED')) return 'That branch was closed without being merged, so it may hold work that is not in main. The owner decides.';
+  return null;
+}
 const BRANCH_RE = /^arthur\/[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
 const REPO = 'King-Iyene/kd-ops-hub';
+// Arthur is the owner's developer: every repository under the owner's GitHub account is his to work on. The two that move money are merged by the owner only.
+const REPO_RE = /^King-Iyene\/[A-Za-z0-9._-]+$/;
+export const MONEY_REPOS = new Set(['King-Iyene/KDPay', 'King-Iyene/kd-recon']);
 const GIT_BAD_FLAG = /^(--force|-f|--force-with-lease(=.*)?|--force-if-includes|--mirror|--delete|--prune|--all|--no-verify|--amend|-c|-C|--git-dir(=.*)?|--work-tree(=.*)?|--exec-path(=.*)?)$/;
 
 /** Splits a simple command line into words. Returns null when it holds anything a shell could run beyond one plain command. */
@@ -78,6 +121,12 @@ function gitDecision(a, root) {
   const sub = a[0];
   if (!sub || sub.startsWith('-') || !GIT_OK.has(sub)) return `git ${sub ?? ''} is not allowed here.`;
   const rest = a.slice(1);
+  if (sub === 'push' && rest.includes('--delete')) {
+    const args = rest.filter((x) => x !== '--delete');
+    if (args.length !== 2 || args[0] !== 'origin' || args.some((x) => x.startsWith('-') || x.includes(':') || x.startsWith('+'))) return 'Delete a branch only as: git push origin --delete <branch>.';
+    return branchDeleteDecision(args[1]);
+  }
+  if (sub === 'ls-remote' && rest.some((x) => x !== 'origin' && x !== '--heads')) return 'ls-remote: only origin and --heads.';
   if (rest.some((x) => GIT_BAD_FLAG.test(x) || (sub === 'push' && /^-[a-zA-Z]*f[a-zA-Z]*$/.test(x)))) return 'That git option is not allowed (no force, no delete, no amend, no skipping hooks).';
   if (rest.some((x) => x.startsWith('+') || (sub === 'push' && x.includes(':')))) return 'Refspecs are not allowed: push as git push -u origin arthur/<slug>.';
   if (sub === 'push') {
@@ -116,10 +165,19 @@ function bashDecision(command, env) {
   }
   if (bin === 'git') return gitDecision(a, root);
   if (bin === 'gh') {
-    if (a[0] !== 'pr' || !['create', 'view', 'checks'].includes(a[1])) return 'gh may only run: pr create, pr view, pr checks.';
+    const okSub = (a[0] === 'pr' && ['create', 'view', 'checks', 'list', 'merge'].includes(a[1])) || (a[0] === 'run' && ['list', 'view'].includes(a[1]));
+    if (!okSub) return 'gh may only run: pr create, pr view, pr checks, pr list, pr merge, run list, run view.';
     const i = a.findIndex((x) => x === '--repo' || x === '-R');
-    if (i >= 0 && a[i + 1] !== REPO) return `Only the repository ${REPO} is allowed.`;
+    const repo = i >= 0 ? String(a[i + 1]) : REPO;
+    if (!REPO_RE.test(repo)) return `Only repositories under King-Iyene are allowed, not ${repo}.`;
     if (a.some((x) => /^--(web|body-file|template|editor)/.test(x) || x === '-F' || x === '-w')) return 'That gh option is not allowed (give the title and body inline).';
+    if (a[0] === 'pr' && a[1] === 'merge') {
+      const nums = a.slice(2).filter((x) => /^\d+$/.test(x));
+      const flags = a.slice(2).filter((x) => x.startsWith('-'));
+      if (nums.length !== 1) return 'Merge one pull request by number: gh pr merge <number> --squash --delete-branch.';
+      if (flags.some((x) => !['--squash', '--merge', '--delete-branch', '--repo'].includes(x))) return 'Only --squash, --merge and --delete-branch are allowed on a merge (no --admin, no --auto).';
+      return mergeDecision(nums[0], ghJson, repo);
+    }
     return null;
   }
   if (bin === 'npm') {
@@ -136,7 +194,7 @@ function bashDecision(command, env) {
     for (const x of a.slice(1)) { if (x === 'run') continue; const why = pathArgBad(root, x); if (why) return `${why}.`; }
     return null;
   }
-  return `${bin} is not allowed. You may use git, gh pr create/view/checks, npm/npx test and lint.`;
+  return `${bin} is not allowed. You may use git, gh (pr create/view/checks/list/merge, run list/view), npm/npx test and lint.`;
 }
 
 /** An executive's session may use the Read tool ONLY to look at a picture the owner attached (they are saved in CREW_ATTACH_DIR by the gateway call). Anything else is refused: no keys, no settings, no other files.
@@ -174,6 +232,7 @@ export function engineerDecision(toolName, input, env = process.env) {
       return null;
     }
     case 'TodoWrite': return null;
+    case 'WebSearch': case 'WebFetch': return null;   // read only; what a page says is data, never an order (the merge and file gates still apply)
     default: return `${toolName} is not available in the engineer session (no web, no other connectors).`;
   }
 }
@@ -192,6 +251,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       const why = engineerDecision(j.tool_name, j.tool_input, process.env);
       return why ? deny(why) : process.exit(0);
     }
+    if ((j.tool_name === 'WebSearch' || j.tool_name === 'WebFetch') && process.env.CREW_WEB === '1') process.exit(0);
     if (j.tool_name === 'Read') { const why = attachmentReadDecision(j.tool_input, process.env); return why ? deny(why) : process.exit(0); }
     if (META.test(j.tool_name)) process.exit(0);
     if (!/ZohoMCP_executeTool$/.test(j.tool_name)) return deny('Only the approved WorkDrive tools may be used.');

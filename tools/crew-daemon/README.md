@@ -65,9 +65,9 @@ Give Arthur (Head of Engineering) a coding task in KDOps. He reads the repo read
 2. reads `CLAUDE.md` and the code, makes the smallest correct change, adds or adjusts tests, runs eslint and vitest on what it touched;
 3. commits, pushes branch `arthur/<slug>`, opens a pull request ("Generated with Claude Code") and reports the PR link back to Arthur (`report_done`).
 
-You review and merge the PR yourself; nothing reaches `main` otherwise. Hard guards (`crew-guard.mjs`, run by Claude Code before every tool call of that session):
-no push to `main`/`master` or to any branch not starting with `arthur/`, no force push, no `gh pr merge/close`, no reading `.env` or key files, nothing outside
-its worktree, no web or other connectors. Only `git`, `gh pr create/view/checks`, `npm`/`npx` test and lint, and `Read/Edit/Write/Glob/Grep` inside the worktree.
+Arthur may merge his own PR once every check is green (the gate checks this itself); anything touching migrations, payment code, workflows or the crew daemon, and every pull request in KDPay and kd-recon, is left for you to merge. Hard guards (`crew-guard.mjs`, run by Claude Code before every tool call of that session):
+no push to `main`/`master` or to any branch not starting with `arthur/`, no force push, no `gh pr close`, no merge unless the checks are green and the files are not sensitive, no reading `.env` or key files, nothing outside
+its worktree, no web or other connectors. Works in any repository under King-Iyene. Only `git` (including read-only branch listing and deleting his own merged arthur/ branches), `gh pr create/view/checks/list/merge`, `gh run list/view`, `npm`/`npx` test and lint, and `Read/Edit/Write/Glob/Grep` inside the worktree.
 
 Needs: the `gh` command signed in, and the repo clone at `ENGINEER_REPO_DIR` with `npm install` done (the worktree reuses its `node_modules`).
 Optional settings in `crew-daemon.env`: `ENGINEER_REPO_DIR=G:/GitHub Repos/kd-ops-hub`, `ENGINEER_WORK_DIR=C:/Users/KING/crew-work`, `ENGINEER_TIMEOUT_SECONDS=1500`, `MODEL_ENGINEER`, `EFFORT_ENGINEER=high`.

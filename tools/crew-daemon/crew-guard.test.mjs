@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachmentReadDecision, engineerDecision, tokenize } from './crew-guard.mjs';
+import { attachmentReadDecision, branchDeleteDecision, engineerDecision, mergeDecision, tokenize } from './crew-guard.mjs';
 
 const ROOT = 'C:/Users/KING/crew-work/abc';
 const env = { CREW_ENGINEER_ROOT: ROOT, CREW_CALL: 'C:/Users/KING/crew-daemon/crew-call.mjs' };
@@ -19,7 +19,7 @@ describe('engineer guard: git', () => {
   it('blocks pushes to main, other branches, force and refspecs', () => {
     for (const c of ['git push', 'git push origin main', 'git push origin master', 'git push -u origin feature/x', 'git push --force origin arthur/x',
       'git push -f origin arthur/x', 'git push --force-with-lease origin arthur/x', 'git push origin +arthur/x', 'git push origin arthur/x:main',
-      'git push origin HEAD:main', 'git push origin --delete arthur/x', 'git push --mirror origin', 'git push origin arthur/x main', 'git push upstream arthur/x']) no(c);
+      'git push origin HEAD:main', 'git push --mirror origin', 'git push origin arthur/x main', 'git push upstream arthur/x']) no(c);
   });
   it('blocks risky git subcommands and options', () => {
     for (const c of ['git config user.name x', 'git remote add x y', 'git reset --hard', 'git clean -fd', 'git -C .. status', 'git -c core.x=1 status',
@@ -38,7 +38,7 @@ describe('engineer guard: gh, npm, node', () => {
     ok('gh pr create --title "Fix" --body "Generated with Claude Code" --base main');
     ok('gh pr view');
     ok('gh pr checks');
-    for (const c of ['gh pr merge 5', 'gh pr close 5', 'gh pr create --repo someone/else --title x', 'gh api repos/x/y', 'gh pr create --web', 'gh repo delete x', 'gh pr review 1 --approve']) no(c);
+    for (const c of ['gh pr close 5', 'gh pr create --repo someone/else --title x', 'gh api repos/x/y', 'gh pr create --web', 'gh repo delete x', 'gh pr review 1 --approve']) no(c);
   });
   it('allows test and lint only', () => {
     ok('npm test');
@@ -77,7 +77,7 @@ describe('engineer guard: shell tricks, secrets, network, files', () => {
     expect(engineerDecision('Glob', { pattern: 'src/**/*.ts' }, env)).toBeNull();
   });
   it('refuses every other tool and fails closed without a worktree', () => {
-    for (const t of ['WebFetch', 'WebSearch', 'mcp__claude_ai_Google_Drive__search_files', 'Task']) expect(engineerDecision(t, {}, env)).toEqual(expect.any(String));
+    for (const t of ['mcp__claude_ai_Google_Drive__search_files', 'Task', 'Agent']) expect(engineerDecision(t, {}, env)).toEqual(expect.any(String));
     expect(engineerDecision('Read', { file_path: 'a' }, {})).toEqual(expect.any(String));
     expect(engineerDecision('Bash', {}, env)).toEqual(expect.any(String));
   });
@@ -105,5 +105,49 @@ describe('executive sessions may read only the pictures the owner attached', () 
   });
   it('leaves the engineering head\'s own repository reading as it was', () => {
     expect(attachmentReadDecision({ file_path: '/repo/src/a.ts' }, { CREW_READ_ANY: '1' })).toBeNull();
+  });
+});
+
+const green = [{ name: 'ci', conclusion: 'SUCCESS' }, { context: 'vercel', state: 'SUCCESS' }];
+const pr = (o = {}) => ({ state: 'OPEN', isDraft: false, baseRefName: 'main', headRefName: 'arthur/fix-1', statusCheckRollup: green, files: [{ path: 'src/a.ts' }], ...o });
+
+describe('engineer guard: merging and branches', () => {
+  it('merges his own green pull request', () => {
+    expect(mergeDecision(7, () => pr())).toBeNull();
+  });
+  it('refuses anyone else\'s, red, pending, empty-checks, draft and wrong-base pull requests', () => {
+    for (const o of [{ headRefName: 'feature/x' }, { statusCheckRollup: [{ name: 'ci', conclusion: 'FAILURE' }] }, { statusCheckRollup: [{ name: 'ci', status: 'IN_PROGRESS' }] },
+      { statusCheckRollup: [] }, { isDraft: true }, { state: 'MERGED' }, { baseRefName: 'dev' }]) expect(mergeDecision(7, () => pr(o)), JSON.stringify(o)).toEqual(expect.any(String));
+    expect(mergeDecision(7, () => null)).toEqual(expect.any(String));
+  });
+  it('leaves money, migrations, workflows and the daemon to the owner', () => {
+    for (const p of ['supabase/migrations/2026_x.sql', '.github/workflows/ci.yml', 'tools/crew-daemon/crew-guard.mjs', 'supabase/functions/paystack-transfer/index.ts', 'supabase/functions/batch-worker/index.ts'])
+      expect(mergeDecision(7, () => pr({ files: [{ path: p }] })), p).toEqual(expect.any(String));
+    expect(mergeDecision(7, () => pr(), 'King-Iyene/KDPay')).toEqual(expect.any(String));
+    expect(mergeDecision(7, () => pr(), 'someone/else')).toEqual(expect.any(String));
+  });
+  it('works in any repository under the owner\'s account', () => {
+    expect(mergeDecision(3, () => pr({ baseRefName: 'master' }), 'King-Iyene/otherside-zoom-mcp')).toBeNull();
+  });
+  it('merge command shape: one number, safe flags only', () => {
+    for (const c of ['gh pr merge', 'gh pr merge 5 6', 'gh pr merge 5 --admin', 'gh pr merge 5 --auto', 'gh pr merge 5 --repo someone/else']) no(c);
+  });
+  it('deletes a branch only once its pull request is merged or closed', () => {
+    const repo = 'King-Iyene/kd-ops-hub';
+    expect(branchDeleteDecision('arthur/x', () => [{ state: 'MERGED' }], repo)).toBeNull();
+    expect(branchDeleteDecision('arthur/x', () => [{ state: 'CLOSED' }], repo)).toBeNull();
+    for (const r of [[{ state: 'OPEN' }], [], null]) expect(branchDeleteDecision('arthur/x', () => r, repo)).toEqual(expect.any(String));
+    expect(branchDeleteDecision('main', () => [{ state: 'MERGED' }], repo)).toEqual(expect.any(String));
+    expect(branchDeleteDecision('feature/old', () => [{ state: 'MERGED' }], repo)).toBeNull();
+    expect(branchDeleteDecision('feature/old', () => [{ state: 'CLOSED' }], repo)).toEqual(expect.any(String));
+    expect(branchDeleteDecision('feature/../x', () => [{ state: 'MERGED' }], repo)).toEqual(expect.any(String));
+    for (const c of ['git push origin --delete main', 'git push origin --delete arthur/x --force', 'git push --delete origin arthur/x arthur/y', 'git push origin --delete :main']) no(c);
+  });
+  it('may search and read the web (read only)', () => {
+    for (const x of ['WebSearch', 'WebFetch']) expect(engineerDecision(x, {}, env)).toBeNull();
+  });
+  it('lets him look: list pull requests and runs, list branches', () => {
+    for (const c of ['gh pr list', 'gh pr list --state open', 'gh run list --limit 5', 'gh run view 123', 'git ls-remote --heads origin', 'git for-each-ref refs/remotes', 'git branch -r']) ok(c);
+    no('git ls-remote https://evil.example/repo');
   });
 });
