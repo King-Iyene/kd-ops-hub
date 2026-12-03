@@ -184,7 +184,7 @@ function QueuePanel({ items, byId, selectedId, onSelect, onApproveMany, busy }: 
     { label: 'High risk', n: count('high'), tone: 'risk' }, { label: 'Medium', n: count('medium'), tone: 'warn' }, { label: 'Low risk', n: count('low'), tone: 'ok' }, { label: 'Questions', n: count('ask'), tone: 'signal' },
   ];
   return (
-    <aside aria-label="Everything waiting for you" className="space-y-3 xl:sticky xl:top-4">
+    <aside aria-label="Everything waiting for you" className="space-y-3 xl:sticky xl:top-[4.5rem]">
       <div className="grid grid-cols-4 gap-1.5 xl:grid-cols-2">
         {tiles.map((t) => (
           <div key={t.label} className="hq-strip-item rounded-xl border border-border bg-card px-3 py-2" data-tone={t.n ? t.tone : 'neutral'}>

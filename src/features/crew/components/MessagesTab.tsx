@@ -125,7 +125,7 @@ export function MessagesTab() {
         </ul>
       </section>
 
-      <aside id="messages-box" className="space-y-2 rounded-2xl border border-border bg-card p-3 lg:sticky lg:top-4" aria-label="Write to an agent">
+      <aside id="messages-box" className="space-y-2 rounded-2xl border border-border bg-card p-3 lg:sticky lg:top-[4.5rem]" aria-label="Write to an agent">
         <Eyebrow>Write to an agent</Eyebrow>
         <select value={to} onChange={(e) => setTo(e.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm" aria-label="Who to message">
           <option value="">Choose who to message…</option>
