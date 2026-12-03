@@ -37,6 +37,7 @@ import {
 import { InfoHint } from '@/components/ui-kit/InfoHint';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { supabase } from '@/lib/supabase';
+import { AgentReviewNote } from '@/features/crew/components/AgentReviewNote';
 import { confirm } from '@/hooks/use-confirm';
 import { compressImage } from '@/lib/image-compression';
 import { errorMessage, friendlyDbError } from '@/lib/db-errors';
@@ -2504,6 +2505,7 @@ const Expenses = () => {
                   <span>{detailExpense.admin_note}</span>
                 </div>
               )}
+              {isApprover && <AgentReviewNote expenseId={detailExpense.id} />}
               {detailExpense.mileage_km && (
                 <div>
                   <p className="text-xs text-muted-foreground">Mileage</p>
