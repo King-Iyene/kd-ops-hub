@@ -1,9 +1,11 @@
 // Crew HQ's own queries. They live here (not in useCrew.ts) so this screen adds nothing to the shared hooks; every key starts with 'crew', so the
 // existing mutations (which invalidate ['crew']) refresh them too. Nothing polls faster than the hooks it sits beside.
 import { useMemo } from 'react';
-import { useSupabaseQuery } from '@/queries/useSupabaseQuery';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSupabaseMutation, useSupabaseQuery } from '@/queries/useSupabaseQuery';
 import { cdb, restingStatus, type CrewAgent, type CrewNote, type CrewProposal, type CrewRun } from '../crewDb';
 import { useDaemonHealth } from '../useCrew';
+import type { AccessRequest, ScheduleRow, SheetRow } from './dataSheets';
 import type { WakeRow } from './logic';
 import { latestRunByAgent } from './logic';
 
@@ -74,4 +76,28 @@ export function useAutoApplied(enabled = true) {
     const since = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
     return cdb.from('crew_proposals').select('*').eq('status', 'executed').like('decision_note', 'Applied at once%').gte('executed_at', since).order('executed_at', { ascending: false }).limit(60) as never;
   }, { enabled, staleTime: 30_000, refetchInterval: 60_000 });
+}
+
+/** Data sheets the agents saved (the owner reads them; agents write through the gateway). */
+export function useSheets(enabled = true) {
+  return useSupabaseQuery<SheetRow[]>([...KEY, 'sheets'], () => cdb.from('crew_sheets').select('*').order('updated_at', { ascending: false }).limit(200) as never, { enabled, staleTime: 30_000 });
+}
+
+/** Access requests: every open one, plus the last 100 answered (so a repeated ask is noticed). */
+export function useAccessRequests(enabled = true) {
+  return useSupabaseQuery<AccessRequest[]>([...KEY, 'access-requests'], () => cdb.from('crew_access_requests').select('*').order('created_at', { ascending: false }).limit(150) as never, { enabled, staleTime: 15_000, refetchInterval: 30_000 });
+}
+
+/** The owner answers an access request. A button press, never a render. */
+export function useDecideAccess() {
+  const qc = useQueryClient();
+  return useSupabaseMutation<null, { id: string; status: 'granted' | 'declined'; note?: string }>(
+    (v) => cdb.rpc('crew_decide_access_request', { p_id: v.id, p_status: v.status, p_note: v.note?.trim() ? v.note.trim() : null }) as never,
+    { onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) },
+  );
+}
+
+/** Every scheduled job and when it last ran (read only). */
+export function useSchedules(enabled = true) {
+  return useSupabaseQuery<ScheduleRow[]>([...KEY, 'schedules'], () => cdb.rpc('crew_schedules') as never, { enabled, staleTime: 60_000, retry: 1 });
 }
