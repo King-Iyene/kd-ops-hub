@@ -2,7 +2,7 @@
 --   * crew_sheets: named tables of numbers an agent computes ONCE and saves, so everyone (and the owner) reads the same figures instead of each agent adding them up again.
 --   * crew_access_requests: an agent says what it could not reach and why; the owner answers Granted or Declined. Granting is still done by the owner through the access model (migration 20261536); this only records the ask.
 --   * crew_schedules(): the owner reads every scheduled job (pg_cron) and when it last ran. Read only: nothing here can change a schedule.
--- Additive and idempotent. Rollback: supabase/rollbacks/20261541_crew_sheets_access_schedules_down.sql
+-- Additive and idempotent. Rollback: supabase/rollbacks/20261544_crew_sheets_access_schedules_down.sql
 
 -- ── Data Sheets ──
 CREATE TABLE IF NOT EXISTS public.crew_sheets (
