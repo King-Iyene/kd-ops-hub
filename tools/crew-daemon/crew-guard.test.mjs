@@ -121,10 +121,14 @@ describe('engineer guard: merging and branches', () => {
     expect(mergeDecision(7, () => null)).toEqual(expect.any(String));
   });
   it('leaves money, migrations, workflows and the daemon to the owner', () => {
-    for (const p of ['supabase/migrations/2026_x.sql', '.github/workflows/ci.yml', 'tools/crew-daemon/crew-guard.mjs', 'supabase/functions/paystack-transfer/index.ts', 'supabase/functions/batch-worker/index.ts'])
+    for (const p of ['.github/workflows/ci.yml', 'tools/crew-daemon/crew-guard.mjs', 'supabase/functions/paystack-transfer/index.ts', 'supabase/functions/batch-worker/index.ts'])
       expect(mergeDecision(7, () => pr({ files: [{ path: p }] })), p).toEqual(expect.any(String));
     expect(mergeDecision(7, () => pr(), 'King-Iyene/KDPay')).toEqual(expect.any(String));
     expect(mergeDecision(7, () => pr(), 'someone/else')).toEqual(expect.any(String));
+  });
+  it('merges a migration only with its rollback file', () => {
+    expect(mergeDecision(7, () => pr({ files: [{ path: 'supabase/migrations/2026_x.sql' }] }))).toEqual(expect.any(String));
+    expect(mergeDecision(7, () => pr({ files: [{ path: 'supabase/migrations/2026_x.sql' }, { path: 'supabase/rollbacks/2026_x_down.sql' }] }))).toBeNull();
   });
   it('works in any repository under the owner\'s account', () => {
     expect(mergeDecision(3, () => pr({ baseRefName: 'master' }), 'King-Iyene/otherside-zoom-mcp')).toBeNull();
