@@ -97,6 +97,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/mailbox':              'Mailbox',
   '/crew':                 'Crew',
   '/task/my-tasks':        'My Tasks',
+  '/task/archived':        'Archived',
   '/task/dashboards':      'Task Dashboard',
 };
 

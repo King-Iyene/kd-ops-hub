@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  Home, ListTodo, LayoutDashboard, Plus, ChevronDown, ChevronRight,
+  Archive, Home, ListTodo, LayoutDashboard, Plus, ChevronDown, ChevronRight,
   ListChecks, Table2, Trash2, Loader2, Pencil,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -16,7 +16,7 @@ import {
   useTaskFolders, useTaskLists, useTaskTables,
   useCreateTaskFolder, useDeleteTaskFolder,
   useCreateTaskList, useDeleteTaskList,
-  useCreateTaskTable, useDeleteTaskTable, useRenameTaskItem,
+  useCreateTaskTable, useDeleteTaskTable, useRenameTaskItem, useArchiveTaskItem,
   type TaskFolder, type TaskListRow, type TaskTable,
 } from '@/queries/useTaskModule';
 
@@ -25,6 +25,8 @@ const NAV_LINKS = [
   { to: '/task/my-tasks', label: 'My Tasks', icon: ListTodo, end: false, adminOnly: false },
   // Company-wide dashboard: admins only (the route is guarded too).
   { to: '/task/dashboards', label: 'Dashboard', icon: LayoutDashboard, end: false, adminOnly: true },
+  // Everything finished and put away (spaces, lists, tables): readable, and restorable by an admin.
+  { to: '/task/archived', label: 'Archived', icon: Archive, end: false, adminOnly: false },
 ];
 
 // Two skins for the same tree: the dark desktop sidebar (AppSidebar's Task
@@ -80,6 +82,16 @@ export function TaskSidebarNav({
   const deleteTable = useDeleteTaskTable();
   const inputCls = cn('w-full h-7 rounded-md px-2 text-xs focus:outline-none focus:ring-1', t.input);
   const rename = useRenameTaskItem();
+  const archiveItem = useArchiveTaskItem();
+  const archive = (kind: 'folder' | 'list' | 'table', id: string, name: string) => archiveItem.mutate({ kind, id, archived: true }, {
+    onSuccess: () => toast({ title: 'Archived', description: `"${name}" is on the Archived page: restore it from there.` }),
+    onError: (err) => toast({ title: 'Could not archive', description: errorMessage(err), variant: 'destructive' }),
+  });
+  const archiveBtn = (kind: 'folder' | 'list' | 'table', id: string, name: string, what: string) => (
+    <button type="button" aria-label={`Archive ${what} ${name}`} title="Archive" className="shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100 kd-transition" onClick={() => archive(kind, id, name)}>
+      <Archive className="h-3 w-3" />
+    </button>
+  );
   const [renaming, setRenaming] = useState<{ kind: 'folder' | 'list' | 'table'; id: string; name: string } | null>(null);
   const saveRename = () => {
     if (!renaming) return;
@@ -257,6 +269,7 @@ export function TaskSidebarNav({
                   </button>
                 )}
                 {isAdmin && !renaming && renameBtn('folder', folder.id, folder.name, 'space')}
+                {isAdmin && !renaming && archiveBtn('folder', folder.id, folder.name, 'space')}
                 {isAdmin && (
                   <button
                     type="button"
@@ -286,6 +299,7 @@ export function TaskSidebarNav({
                       </NavLink>
                       )}
                       {isAdmin && !renaming && renameBtn('list', list.id, list.name, 'list')}
+                      {isAdmin && !renaming && archiveBtn('list', list.id, list.name, 'list')}
                       {isAdmin && (
                         <button type="button" aria-label={`Delete list ${list.name}`} className="shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100 hover:text-destructive kd-transition" onClick={() => setConfirmDeleteList(list)}>
                           <Trash2 className="h-3 w-3" />
@@ -309,6 +323,7 @@ export function TaskSidebarNav({
                       </NavLink>
                       )}
                       {isAdmin && !renaming && renameBtn('table', tbl.id, tbl.name, 'table')}
+                      {isAdmin && !renaming && archiveBtn('table', tbl.id, tbl.name, 'table')}
                       {isAdmin && (
                         <button type="button" aria-label={`Delete table ${tbl.name}`} className="shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100 hover:text-destructive kd-transition" onClick={() => setConfirmDeleteTable(tbl)}>
                           <Trash2 className="h-3 w-3" />

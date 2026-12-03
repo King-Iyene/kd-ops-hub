@@ -4,7 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/store/authStore';
 import { errorMessage } from '@/lib/db-errors';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -15,7 +15,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  useTask, useUpdateTask, useDeleteTask, useAssignablePeople, useTaskLists,
+  useTask, useUpdateTask, useDeleteTask, useAssignablePeople, useTaskLists, useTaskAncestors, MAX_TASK_LEVELS,
   useWatchers, useToggleWatch,
   type PersonOption, type TaskPatch, type TaskRow,
 } from '@/queries/useTaskModule';
@@ -27,16 +27,20 @@ import { recurrenceLabel } from './recurrence';
 import { taskLink, useOpenTask } from './useOpenTask';
 
 // Mounted once in the app layout: whenever the address has ?task=<id>,
-// that task opens over the current page.
+// that task slides out from the right edge, over the current page.
 export function TaskModalHost() {
   const { openTaskId, close } = useOpenTask();
   const { data: task, isLoading, isError } = useTask(openTaskId);
   const { data: people } = useAssignablePeople();
 
   return (
-    <Dialog open={!!openTaskId} onOpenChange={(o) => !o && close()}>
-      <DialogContent hideClose className="p-0 gap-0 md:max-w-5xl md:h-[85vh] max-md:h-[92vh] flex flex-col overflow-hidden">
-        <DialogTitle className="sr-only">{task?.title ?? 'Task'}</DialogTitle>
+    <Sheet open={!!openTaskId} onOpenChange={(o) => !o && close()}>
+      <SheetContent
+        side="right" hideClose overlayClassName="bg-foreground/20 backdrop-blur-[1px]"
+        className="p-0 gap-0 flex flex-col overflow-hidden w-full sm:max-w-[min(980px,94vw)] md:w-[min(980px,94vw)]"
+      >
+        <SheetTitle className="sr-only">{task?.title ?? 'Task'}</SheetTitle>
+        <SheetDescription className="sr-only">Task details. Press Escape to close.</SheetDescription>
         {task ? (
           <TaskView key={task.id} task={task} people={people ?? []} onClose={close} />
         ) : (
@@ -44,8 +48,8 @@ export function TaskModalHost() {
             {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : isError ? 'Could not load this task. Check your connection and try again.' : 'This task no longer exists.'}
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -53,8 +57,8 @@ function TaskView({ task, people, onClose }: { task: TaskRow; people: PersonOpti
   const { toast } = useToast();
   const { profile } = useAuthStore();
   const { open } = useOpenTask();
-  const { data: lists } = useTaskLists();
-  const { data: parent } = useTask(task.parent_id);
+  const { data: lists } = useTaskLists(true);
+  const { data: ancestors } = useTaskAncestors(task.id);
   const { data: watchers } = useWatchers(task.id);
   const toggleWatch = useToggleWatch(task.id);
   const updateTask = useUpdateTask();
@@ -93,12 +97,12 @@ function TaskView({ task, people, onClose }: { task: TaskRow; people: PersonOpti
       <header className="flex items-center gap-2 px-4 h-11 border-b border-border/70 shrink-0">
         <nav className="flex items-center gap-1 text-2xs text-muted-foreground min-w-0 flex-1">
           {list && <span className="truncate">{list.name}</span>}
-          {parent && (
-            <>
+          {[...(ancestors ?? [])].reverse().map((a) => (
+            <span key={a.id} className="flex items-center gap-1 min-w-0">
               <ChevronRight className="h-3 w-3 shrink-0" />
-              <button type="button" className="truncate hover:text-foreground" onClick={() => open(parent.id)}>{parent.title}</button>
-            </>
-          )}
+              <button type="button" className="truncate max-w-[10rem] hover:text-foreground" onClick={() => open(a.id)}>{a.title}</button>
+            </span>
+          ))}
         </nav>
         <button type="button" className={iconBtn} onClick={copyLink} aria-label="Copy link" title="Copy link">
           <Link2 className="h-4 w-4" />
@@ -173,12 +177,12 @@ function TaskView({ task, people, onClose }: { task: TaskRow; people: PersonOpti
           </section>
 
           <FieldsSection task={task} people={people} />
-          {!task.parent_id && <SubtasksSection task={task} people={people} />}
+          {(ancestors?.length ?? 0) + 1 < MAX_TASK_LEVELS && <SubtasksSection task={task} people={people} levelsLeft={MAX_TASK_LEVELS - 1 - (ancestors?.length ?? 0)} />}
           <ChecklistsSection task={task} />
           <AttachmentsSection task={task} />
         </div>
 
-        <aside className="md:w-[38%] md:border-l max-md:border-t border-border/70 flex flex-col min-h-0 max-md:h-[45%] bg-muted/10">
+        <aside className="md:w-[36%] md:border-l max-md:border-t border-border/70 flex flex-col min-h-0 max-md:h-[45%] bg-muted/10">
           <TaskTimeline taskId={task.id} people={people} />
         </aside>
       </div>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Circle, FileText, ListPlus, Loader2, Paperclip, Plus, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Circle, FileText, ListPlus, Loader2, Paperclip, Plus, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/store/authStore';
 import { errorMessage } from '@/lib/db-errors';
@@ -183,16 +183,73 @@ function FieldEditor({ field, value, people, onSave }: { field: ListField; value
 
 // ── Subtasks ───────────────────────────────────────────────────────────
 
-export function SubtasksSection({ task, people }: { task: TaskRow; people: PersonOption[] }) {
+/** One subtask row with its own subtasks beneath it (and a + to add one more level while levels are left). */
+function SubtaskRow({ task, people, levelsLeft, depth }: { task: TaskRow; people: PersonOption[]; levelsLeft: number; depth: number }) {
   const { profile } = useAuthStore();
   const fail = useFail();
   const { open } = useOpenTask();
-  const { data: subtasks } = useSubtasks(task.id);
-  const createTask = useCreateTask();
   const updateTask = useUpdateTask();
+  const createTask = useCreateTask();
+  const { data: children } = useSubtasks(task.id);
+  const [expanded, setExpanded] = useState(true);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
-  const peopleById = new Map(people.map((p) => [p.id, p]));
+  const done = task.status === 'done';
+  const person = people.find((p) => p.id === task.assignee_id);
+  const kids = children ?? [];
+  const doneKids = kids.filter((k) => k.status === 'done').length;
+  const canNest = levelsLeft > 1;
+
+  const submit = () => {
+    if (!title.trim() || !profile?.id) return;
+    createTask.mutate(
+      { listId: task.list_id, parentId: task.id, title: title.trim(), createdBy: profile.id },
+      { onSuccess: () => { setTitle(''); setExpanded(true); }, onError: fail('Could not add subtask') },
+    );
+  };
+
+  return (
+    <div>
+      <div className="group flex items-center gap-2 rounded px-1 py-1 hover:bg-muted/40" style={{ paddingLeft: depth * 18 + 4 }}>
+        {kids.length > 0 ? (
+          <button type="button" aria-label={expanded ? 'Hide its subtasks' : 'Show its subtasks'} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="text-muted-foreground hover:text-foreground">
+            {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </button>
+        ) : <span className="w-3.5" aria-hidden />}
+        <button type="button" aria-label={done ? 'Mark not done' : 'Mark done'} onClick={() => updateTask.mutate({ task, patch: { status: done ? 'to_do' : 'done' } }, { onError: fail('Could not update subtask') })} className={done ? 'text-emerald-500' : 'text-muted-foreground'}>
+          {done ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+        </button>
+        <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', STATUS_META[task.status].dot)} />
+        <button type="button" onClick={() => open(task.id)} className={cn('flex-1 min-w-0 text-left text-sm truncate', done && 'line-through text-muted-foreground')}>{task.title}</button>
+        {kids.length > 0 ? <span className="text-2xs text-muted-foreground tabular-nums shrink-0">{doneKids}/{kids.length}</span> : null}
+        {task.due_date && <span className={cn('text-2xs shrink-0', isOverdue(task) ? 'text-destructive' : 'text-muted-foreground')}>{dueLabel(task.due_date)}</span>}
+        {task.assignee_id && <PersonAvatar person={person} size={18} />}
+        {canNest ? (
+          <button type="button" aria-label={`Add a subtask under ${task.title}`} title="Add a subtask under this one" onClick={() => { setAdding(true); setExpanded(true); }} className="shrink-0 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100">
+            <ListPlus className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
+      {expanded ? kids.map((k) => <SubtaskRow key={k.id} task={k} people={people} levelsLeft={levelsLeft - 1} depth={depth + 1} />) : null}
+      {adding ? (
+        <div className="flex items-center gap-2 py-1" style={{ paddingLeft: (depth + 1) * 18 + 22 }}>
+          <Input autoFocus placeholder="Subtask name" value={title} onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); setTitle(''); } }} className="h-7 text-sm" />
+          <Button size="sm" className="h-7 text-xs" disabled={!title.trim() || createTask.isPending} onClick={submit}>Add</Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Subtasks of a task, as a tree: a subtask can have subtasks of its own. `levelsLeft` counts how many more levels may hang below this task. */
+export function SubtasksSection({ task, people, levelsLeft = 4 }: { task: TaskRow; people: PersonOption[]; levelsLeft?: number }) {
+  const { profile } = useAuthStore();
+  const fail = useFail();
+  const { data: subtasks } = useSubtasks(task.id);
+  const createTask = useCreateTask();
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState('');
   const doneCount = (subtasks ?? []).filter((s) => s.status === 'done').length;
 
   const submit = () => {
@@ -207,40 +264,12 @@ export function SubtasksSection({ task, people }: { task: TaskRow; people: Perso
     <section>
       <SectionHeader title={`Subtasks${subtasks?.length ? ` ${doneCount}/${subtasks.length}` : ''}`} />
       <div className="space-y-0.5">
-        {(subtasks ?? []).map((s) => {
-          const done = s.status === 'done';
-          return (
-            <div key={s.id} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-muted/40">
-              <button
-                type="button"
-                aria-label={done ? 'Mark not done' : 'Mark done'}
-                onClick={() => updateTask.mutate({ task: s, patch: { status: done ? 'to_do' : 'done' } }, { onError: fail('Could not update subtask') })}
-                className={done ? 'text-emerald-500' : 'text-muted-foreground'}
-              >
-                {done ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
-              </button>
-              <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', STATUS_META[s.status].dot)} />
-              <button type="button" onClick={() => open(s.id)} className={cn('flex-1 min-w-0 text-left text-sm truncate', done && 'line-through text-muted-foreground')}>
-                {s.title}
-              </button>
-              {s.due_date && (
-                <span className={cn('text-2xs shrink-0', isOverdue(s) ? 'text-destructive' : 'text-muted-foreground')}>{dueLabel(s.due_date)}</span>
-              )}
-              {s.assignee_id && <PersonAvatar person={peopleById.get(s.assignee_id)} size={18} />}
-            </div>
-          );
-        })}
+        {(subtasks ?? []).map((s) => <SubtaskRow key={s.id} task={s} people={people} levelsLeft={levelsLeft} depth={0} />)}
       </div>
       {adding ? (
         <div className="flex items-center gap-2 mt-1">
-          <Input
-            autoFocus
-            placeholder="Subtask name"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); } }}
-            className="h-8 text-sm"
-          />
+          <Input autoFocus placeholder="Subtask name" value={title} onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); } }} className="h-8 text-sm" />
           <Button size="sm" className="h-8 text-xs" disabled={!title.trim() || createTask.isPending} onClick={submit}>Add</Button>
         </div>
       ) : (

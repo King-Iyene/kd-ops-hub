@@ -10,6 +10,7 @@ import {
   ArrowDownAZ, ArrowUpAZ, ChevronDown, Download, EyeOff, FileText, GripVertical, Inbox, ListPlus, Loader2,
   Pencil, Plus, Search, Table2, Trash2, Upload,
 } from 'lucide-react';
+import { ArchivedBanner } from '@/features/task-module/ArchivedBanner';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/store/authStore';
@@ -79,7 +80,7 @@ function TableScreen({ tableId }: { tableId: string }) {
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
   const { open: openTask } = useOpenTask();
 
-  const { data: tables } = useTaskTables();
+  const { data: tables } = useTaskTables(true);
   const table = (tables ?? []).find((t) => t.id === tableId);
   usePageTitle(table ? `${table.name} · Task` : 'Task');
 
@@ -88,7 +89,7 @@ function TableScreen({ tableId }: { tableId: string }) {
   const { data: peopleData } = useAssignablePeople();
   const { people: reportingPeople } = useReportingPeople();
   const { data: openTasksData } = useOpenTasksForPicker();
-  const { data: lists } = useTaskLists();
+  const { data: lists } = useTaskLists(true);
   const fields = useMemo(() => fieldsData ?? [], [fieldsData]);
   const records = useMemo(() => recordsData ?? [], [recordsData]);
   const people = useMemo(() => peopleData ?? [], [peopleData]);
@@ -258,6 +259,7 @@ function TableScreen({ tableId }: { tableId: string }) {
           {prefs.view === 'grid' && range.kind !== 'all' ? `${inRangeRecords.length} of ${records.length}` : records.length} row{records.length === 1 ? '' : 's'}
         </span>
       </div>
+      {table && (table as { archived_at?: string | null }).archived_at ? <ArchivedBanner kind="table" id={table.id} name={table.name} /> : null}
 
       <div className="flex items-center gap-1.5 flex-wrap">
         <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="View">
