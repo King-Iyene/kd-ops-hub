@@ -2,7 +2,7 @@
 // existing mutations (which invalidate ['crew']) refresh them too. Nothing polls faster than the hooks it sits beside.
 import { useMemo } from 'react';
 import { useSupabaseQuery } from '@/queries/useSupabaseQuery';
-import { cdb, restingStatus, type CrewAgent, type CrewNote, type CrewRun } from '../crewDb';
+import { cdb, restingStatus, type CrewAgent, type CrewNote, type CrewProposal, type CrewRun } from '../crewDb';
 import { useDaemonHealth } from '../useCrew';
 import type { WakeRow } from './logic';
 import { latestRunByAgent } from './logic';
@@ -66,4 +66,12 @@ export function useRunsOnDay(from: number, to: number, enabled = true) {
 /** Every active note of every agent (for the Notes check). Read only while that screen is open. */
 export function useAllActiveNotes(enabled = true) {
   return useSupabaseQuery<CrewNote[]>([...KEY, 'notes-all-active'], () => cdb.from('crew_notes').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(2000) as never, { enabled, staleTime: 60_000, retry: 1 });
+}
+
+/** Agent writes that went in by themselves in the last 7 days (the "what changed on its own" log). */
+export function useAutoApplied(enabled = true) {
+  return useSupabaseQuery<CrewProposal[]>([...KEY, 'auto-applied'], () => {
+    const since = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+    return cdb.from('crew_proposals').select('*').eq('status', 'executed').like('decision_note', 'Applied at once%').gte('executed_at', since).order('executed_at', { ascending: false }).limit(60) as never;
+  }, { enabled, staleTime: 30_000, refetchInterval: 60_000 });
 }

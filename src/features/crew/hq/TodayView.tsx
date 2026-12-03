@@ -6,6 +6,7 @@ import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ago } from '../helpers';
 import { useCrewChannel } from '../useCrew';
 import { useHqActions } from './actions';
+import { AutoLogCard } from './AutoLogCard';
 import { DecisionCard } from './DecisionCard';
 import { useLatestRuns } from './hooks';
 import { computeHandoffs, isBusy, type Navigate } from './logic';
@@ -192,6 +193,8 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
       </Section>
 
       <Brief data={data} onSend={actions} />
+
+      <AutoLogCard byId={data.byId} />
 
       <Section title="The team" hint="Who needs you first, then who is working. Open one for their profile.">
         {data.agents.length === 0 ? <EmptyState title="No agents yet" /> : <Roster agents={data.agents} onOpen={onOpenAgent} />}
