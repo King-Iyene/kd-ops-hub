@@ -45,7 +45,7 @@ export function pickLessons(rows: { kind?: string | null; body?: string | null }
 
 export const OPS = [
   'whoami', 'team', 'owner_open', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings', 'sheet_save', 'sheets', 'sheet_get', 'request_access',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'mistake_flags', 'rule_on_flag', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings' 'sheet_save', 'sheets', 'sheet_get', 'request_access',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -415,6 +415,8 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
     case 'sheet_get': return { fn: 'crew_get_sheet', args: { p_agent: agentId, p_slug: text(a, 'slug', 60) } };
     case 'request_access': return { fn: 'crew_request_access', args: { p_agent: agentId, p_what: text(a, 'what', 300), p_why: text(a, 'why', 1000, false) ?? '' } };
     case 'mistakes': return { fn: 'crew_team_mistakes', args: { p_agent: agentId } };
+    case 'mistake_flags': return { fn: 'crew_my_mistake_flags', args: { p_agent: agentId } };
+    case 'rule_on_flag': return { fn: 'crew_decide_mistake_flag', args: { p_agent: agentId, p_flag: uuid(a, 'flag_id'), p_decision: oneOf(a, 'decision', ['confirm', 'dismiss'] as const), p_note: text(a, 'note', 500, false) } };
     case 'my_approved': return { fn: 'crew_my_approved', args: { p_agent: agentId } };
     case 'report_done': return { fn: 'crew_report_done', args: { p_agent: agentId, p_proposal: uuid(a, 'proposal_id'), p_result: obj(a, 'result', 8000) } };
     default: throw new GatewayError(`unknown operation (use one of: ${OPS.join(', ')})`, 404);

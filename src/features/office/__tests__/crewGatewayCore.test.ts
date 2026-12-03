@@ -19,6 +19,11 @@ describe('crew gateway: what an agent can ask for', () => {
     await expect(run('mistake', { agent: 'cfo; drop', note: 'x' })).rejects.toThrow('slug');
     await expect(run('mistake', { agent: 'cfo' })).rejects.toThrow('note is required');
     expect(await run('mistakes')).toMatchObject({ fn: 'crew_team_mistakes', args: { p_agent: AGENT } });
+    expect(await run('mistake_flags')).toMatchObject({ fn: 'crew_my_mistake_flags', args: { p_agent: AGENT } });
+    const flag = '11111111-1111-4111-8111-111111111111';
+    expect(await run('rule_on_flag', { flag_id: flag, decision: 'dismiss', note: 'The owner changed his mind' })).toMatchObject({ fn: 'crew_decide_mistake_flag', args: { p_agent: AGENT, p_flag: flag, p_decision: 'dismiss' } });
+    await expect(run('rule_on_flag', { flag_id: flag, decision: 'maybe' })).rejects.toThrow('decision must be one of');
+    await expect(run('rule_on_flag', { decision: 'confirm' })).rejects.toThrow();
     expect(await run('propose', { action: 'agent.retire', summary: 'Let the controller go', payload: { agent: 'controller', reason: 'x' } })).toMatchObject({ args: { p_action: 'agent.retire' } });
     expect(await run('propose', { action: 'agent.hire', summary: 'Hire a controller', payload: { name: 'Roland Ashby', replaces: 'controller' } })).toMatchObject({ args: { p_action: 'agent.hire' } });
     await expect(run('propose', { action: 'agent.promote', summary: 'x' })).rejects.toThrow('unknown action');
