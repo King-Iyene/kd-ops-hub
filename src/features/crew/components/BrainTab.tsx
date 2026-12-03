@@ -6,6 +6,7 @@ import { useCrewKnowledge, useSetKnowledge } from '../useCrew';
 import { Btn, Chip } from '../hq/ui';
 import { Empty } from './shared';
 import { ago } from '../helpers';
+import { BRAIN_TEMPLATES } from '../brainTemplates';
 import { buildLinkTopic, linkProblem, type LinkAudience } from '../knowledgeLink';
 
 const FIELD = 'h-10 w-full rounded-lg border border-input bg-background px-3 text-sm placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -76,6 +77,15 @@ export function BrainTab() {
           </fieldset>
           {problem && (linkUrl || linkName || linkNote) ? <p className="text-xs text-muted-foreground">{problem}</p> : null}
           <div className="flex gap-2"><Btn tone="go" disabled={!!problem || save.isPending} onClick={saveLink}>Save link</Btn><Btn onClick={closeLink}>Cancel</Btn></div>
+        </div>
+      ) : null}
+      {editing === null && !adding ? (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Starter topics">
+          <span className="text-xs text-muted-foreground">Start a topic:</span>
+          {BRAIN_TEMPLATES.map((t) => {
+            const have = (brain.data ?? []).find((k) => k.topic === t.topic);
+            return <Btn key={t.topic} tone="ghost" className="min-h-8 px-3 py-1 text-xs" title={t.why} onClick={() => open(t.topic, have?.body ?? t.body, have ? t.topic : '')}>{have ? `Edit ${t.label}` : t.label}</Btn>;
+          })}
         </div>
       ) : null}
       {editing === '' ? <div className="rounded-2xl border border-[hsl(var(--hq-signal)/0.4)] bg-card p-3">{editor(true)}</div> : null}

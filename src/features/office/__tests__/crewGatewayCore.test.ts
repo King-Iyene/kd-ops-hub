@@ -29,6 +29,17 @@ describe('crew gateway: what an agent can ask for', () => {
     await expect(run('propose', { action: 'agent.promote', summary: 'x' })).rejects.toThrow('unknown action');
   });
 
+  it('saves and reads data sheets and asks for access, and refuses bad input', async () => {
+    expect(await run('sheet_save', { slug: 'payroll-by-month', title: 'Payroll', columns: ['Month', 'Gross'], rows: [['2026-11', 1000]], note: 'src' })).toMatchObject({ fn: 'crew_save_sheet', args: { p_agent: AGENT, p_slug: 'payroll-by-month', p_note: 'src' } });
+    await expect(run('sheet_save', { slug: 'Bad Slug', title: 'x', columns: [], rows: [] })).rejects.toThrow('slug must be');
+    await expect(run('sheet_save', { slug: 'ok-slug', title: 'x', columns: 'a', rows: [] })).rejects.toThrow('must be lists');
+    await expect(run('sheet_save', { slug: 'ok-slug', title: 'x', columns: [], rows: new Array(501).fill([1]) })).rejects.toThrow('at most 500 rows');
+    expect(await run('sheets')).toMatchObject({ fn: 'crew_list_sheets', args: { p_agent: AGENT } });
+    expect(await run('sheet_get', { slug: 'payroll-by-month' })).toMatchObject({ fn: 'crew_get_sheet', args: { p_slug: 'payroll-by-month' } });
+    expect(await run('request_access', { what: 'the payroll table', why: 'to total November' })).toMatchObject({ fn: 'crew_request_access', args: { p_agent: AGENT, p_what: 'the payroll table' } });
+    await expect(run('request_access', { why: 'x' })).rejects.toThrow('what is required');
+  });
+
   it('refuses an unknown operation with 404', async () => {
     await expect(run('execute_sql')).rejects.toMatchObject({ status: 404 });
     await expect(run(undefined)).rejects.toBeInstanceOf(GatewayError);

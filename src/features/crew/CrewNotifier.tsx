@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isQuiet } from './quiet';
 import { openMailbox } from './CrewMailbox';
 import { useCrewOwner } from './useCrewOwner';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
@@ -11,6 +12,7 @@ import { useCrewAgents, useCrewAttention } from './useCrew';
 
 /** A soft two-note chime (no sound file, no service). Silent if the browser has not allowed sound yet. */
 function chime() {
+  if (isQuiet()) return;
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;

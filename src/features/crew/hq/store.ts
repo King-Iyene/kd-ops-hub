@@ -87,3 +87,6 @@ export function useIdeaSeen() {
   const markSeen = useCallback((id: string) => ideaSeenStore.set(new Set([...ideaSeenStore.get(), id])), []);
   return { seen, markSeen };
 }
+
+/** The time the moments bell was last opened on this browser (so "unread" means newer than that). Only written when the bell is pressed. */
+export const momentsSeenStore = makeStore<number>('crew-moments-seen', (raw) => (typeof raw === 'number' && Number.isFinite(raw) ? raw : 0), 0, (n) => n);

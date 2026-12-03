@@ -3,6 +3,8 @@
 //   listen(): you talk to an agent; the browser turns your speech into text. Nothing is sent anywhere by us.
 // Both are optional: when a browser lacks them the buttons are hidden and everything else works.
 
+import { isQuiet } from './quiet';
+
 export interface VoiceProfile { pitch: number; rate: number; voiceIndex: number }
 
 /** A small stable number from a name, so the same agent always sounds the same. */
@@ -32,7 +34,7 @@ export function speakable(text: string): string {
 export const canSpeak = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 
 export function speak(text: string, slug: string): void {
-  if (!canSpeak()) return;
+  if (!canSpeak() || isQuiet()) return;
   const say = speakable(text);
   if (!say) return;
   const p = voiceFor(slug);

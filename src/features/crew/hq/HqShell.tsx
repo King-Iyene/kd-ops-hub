@@ -14,6 +14,7 @@ import { DecisionsView } from './DecisionsView';
 import { isView, VIEWS, type HqView, type Navigate } from './logic';
 import { LimitBanner } from './LimitsCard';
 import { DaemonBanner } from './DaemonBanner';
+import { MomentsBell } from './MomentsBell';
 import { MeetingsView, type MeetingsSub } from './MeetingsView';
 import { MemoryView, type MemorySub } from './MemoryView';
 import { SettingsView, SETTINGS_SUBS } from './SettingsView';
@@ -33,10 +34,10 @@ const NAV: Record<HqView, { label: string; short: string; icon: typeof Sun; blur
   settings: { label: 'Settings', short: 'Settings', icon: Settings2, blurb: 'Cliq, who can see the office, permissions and keys' },
 };
 
-const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow'];
+const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow', 'replay', 'claudecode', 'schedules'];
 const AGENT_SUBS: AgentsSub[] = ['team', 'usage'];
 const MEET_SUBS: MeetingsSub[] = ['meetings', 'channel', 'messages'];
-const MEMORY_SUBS: MemorySub[] = ['week', 'brain'];
+const MEMORY_SUBS: MemorySub[] = ['week', 'brain', 'check', 'sheets', 'review'];
 const RAIL_KEY = 'crew-hq-rail';
 const readRail = () => { try { return localStorage.getItem(RAIL_KEY) !== 'collapsed'; } catch { return true; } };
 const pick = <T extends string>(v: string | null, all: readonly T[], fallback: T): T => (all as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
@@ -134,6 +135,7 @@ export function HqShell() {
               <p className="hq-meta mt-0.5 text-sm">{NAV[view].blurb}</p>
             </div>
             <CommandBar ref={bar} agents={data.agents} decisions={data.items} messages={data.messages} actions={actions} onNavigate={navigate} onOpenAgent={openAgent} />
+            <MomentsBell data={data} onNavigate={navigate} />
           </header>
           {view !== 'settings' ? <DaemonBanner className="mb-3" onOpen={() => navigate('settings')} /> : null}
           <LimitBanner slim={view === 'decisions'} className={view === 'decisions' ? 'mb-3' : 'mb-4'} onOpen={() => navigate('agents', { sub: 'usage' })} />

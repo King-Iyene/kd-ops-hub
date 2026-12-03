@@ -6,11 +6,17 @@ import type { CrewAgent, CrewMessage } from '../crewDb';
 import { ago } from '../helpers';
 import { useCrewChannel } from '../useCrew';
 import { useHqActions } from './actions';
+import { AccessCards } from './AccessCards';
+import { HandoffIn } from './HandoffIn';
+import { AutoLogCard } from './AutoLogCard';
 import { DecisionCard } from './DecisionCard';
 import { useLatestRuns } from './hooks';
 import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
+import { StatusLights } from './StatusLights';
 import { PickupChip } from './Receipts';
+import { PdfButton } from './PdfButton';
+import { briefReport } from './report';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
 import { Composer, AttachmentThumbs } from './Composer';
 import { useDismissed, useShortcutHint } from './store';
@@ -68,6 +74,7 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
               {brief ? <p className="text-xs text-muted-foreground">{author?.title} · written {ago(brief.created_at)}</p> : null}
             </div>
             {brief && !brief.read_at ? <Btn tone="soft" onClick={() => onSend.markUpdateRead([brief.id])}><Check className="h-4 w-4" />Got it</Btn> : brief ? <Chip tone="ok">Read</Chip> : null}
+            {brief ? <PdfButton tone="ghost" build={() => briefReport(author, brief.body, brief.created_at)} /> : null}
             {brief && answered ? <Btn tone="soft" onClick={() => dismiss(brief.id)}><Check className="h-4 w-4" />Done with this brief</Btn> : null}
           </div>
           {brief && stale && !showOld ? (
@@ -170,6 +177,8 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
   return (
     <div className="space-y-6">
       {data.error ? <ErrorState message={data.error} /> : null}
+      <StatusLights onNavigate={onNavigate} />
+
       <div className="hq-strip" aria-live="polite">
         <StripItem tone={decisions ? 'risk' : 'ok'} value={decisions} label={decisions === 1 ? 'decision waiting' : 'decisions waiting'} onClick={() => onNavigate('decisions')} />
         <StripItem tone={data.questionsOpen ? 'warn' : 'ok'} value={data.questionsOpen} label={data.questionsOpen === 1 ? 'question for you' : 'questions for you'} onClick={() => onNavigate('decisions')} />
@@ -189,6 +198,12 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
       </Section>
 
       <Brief data={data} onSend={actions} />
+
+      <AccessCards byId={data.byId} />
+
+      <HandoffIn data={data} />
+
+      <AutoLogCard byId={data.byId} />
 
       <Section title="The team" hint="Who needs you first, then who is working. Open one for their profile.">
         {data.agents.length === 0 ? <EmptyState title="No agents yet" /> : <Roster agents={data.agents} onOpen={onOpenAgent} />}

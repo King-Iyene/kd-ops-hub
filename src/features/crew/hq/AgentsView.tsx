@@ -4,8 +4,10 @@ import { MessageSquare, Search } from 'lucide-react';
 import type { CrewAgent } from '../crewDb';
 import { ago } from '../helpers';
 import { buildOrgTree, type OrgNode } from '../orgChart';
-import { useLatestRuns } from './hooks';
+import { useLatestRuns, useWakeQueue } from './hooks';
+import { agentLoads } from './agentLoad';
 import { usePausedIds } from './pause';
+import { HiringGaps } from './HiringGaps';
 import { AgentRunsLine } from './AgentLimits';
 import { UsageChip, UsageStrip, UsageView } from './UsageView';
 import { cn } from '@/lib/utils';
@@ -57,6 +59,9 @@ const SUBS: { key: AgentsSub; label: string }[] = [{ key: 'team', label: 'Team' 
 export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen: (a: CrewAgent, tab?: 'messages') => void; sub: AgentsSub; onSub: (s: AgentsSub) => void }) {
   const paused = usePausedIds();
   const runs = useLatestRuns();
+  const wakes = useWakeQueue();
+  const lastSaid = useMemo(() => { const m = new Map<string, string>(); for (const r of runs.data ?? []) if (!m.has(r.agent_id) && r.summary?.trim()) m.set(r.agent_id, r.summary.trim()); return m; }, [runs.data]);
+  const loads = useMemo(() => agentLoads(wakes.data, Date.now()), [wakes.data]);
   const [q, setQ] = useState('');
   const { density, setDensity } = useDensity();
   const compact = density === 'compact';
@@ -75,6 +80,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
       <div className="space-y-5">
+        <HiringGaps data={data} />
         <HqCard flat className="hq-pad"><Eyebrow>Who reports to whom</Eyebrow><div className="mt-3"><OrgChart tree={tree} onOpen={onOpen} paused={paused} /></div></HqCard>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -91,6 +97,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                 const boss = data.byId.get(a.reports_to ?? '');
                 const leads = data.agents.filter((x) => x.reports_to === a.id);
                 const last = runs.byAgent.get(a.id) ?? a.last_seen_at;
+                const load = loads.get(a.id);
                 return (
                   <li key={a.id} className="min-w-0">
                     <HqCard interactive risk="none" data-status={isPaused ? 'paused' : a.status} className={`hq-presence flex h-full flex-col gap-3 hq-pad ${isPaused ? 'opacity-80' : ''}`}>
@@ -103,6 +110,8 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                         <span>Reports to</span>{boss ? <Chip>{boss.name.split(' ')[0]}</Chip> : <Chip tone="signal">You</Chip>}
                         {leads.length ? <><span>· Leads</span>{leads.slice(0, 3).map((l) => <Chip key={l.id}>{l.name.split(' ')[0]}</Chip>)}{leads.length > 3 ? <span>+{leads.length - 3}</span> : null}</> : null}
                       </p> : null}
+                      {lastSaid.get(a.id) ? <p className="line-clamp-2 text-xs text-muted-foreground" title={lastSaid.get(a.id)}>Last report: {lastSaid.get(a.id)}</p> : null}
+                      {load ? <p className="flex flex-wrap items-center gap-1.5"><Chip tone={load.stuck ? 'risk' : 'neutral'}>{load.queued} waiting</Chip>{load.stuck ? <Chip tone="risk">Waiting {load.oldestMinutes} min: looks stuck</Chip> : null}</p> : null}
                       {!compact ? <p><UsageChip agentId={a.id} /></p> : null}
                       {!compact ? <AgentRunsLine agentId={a.id} /> : null}
                       <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
