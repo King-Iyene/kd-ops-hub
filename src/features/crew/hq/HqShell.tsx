@@ -33,7 +33,7 @@ const NAV: Record<HqView, { label: string; short: string; icon: typeof Sun; blur
   settings: { label: 'Settings', short: 'Settings', icon: Settings2, blurb: 'Cliq, who can see the office, permissions and keys' },
 };
 
-const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow', 'replay'];
+const WORK_SUBS: WorkSub[] = ['board', 'orders', 'ideas', 'handoffs', 'flow', 'replay', 'claudecode'];
 const AGENT_SUBS: AgentsSub[] = ['team', 'usage'];
 const MEET_SUBS: MeetingsSub[] = ['meetings', 'channel', 'messages'];
 const MEMORY_SUBS: MemorySub[] = ['week', 'brain', 'check'];

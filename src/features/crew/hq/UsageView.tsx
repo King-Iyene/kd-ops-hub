@@ -8,6 +8,7 @@ import { useUsage } from './queries';
 import { agentChip, addDays, dailySeries, dayKey, fmtChange, fmtCost, fmtTokens, hasCost, LONG_DAY, perAgent, periodTotals, SHORT_DAY, weekStart, weeklySeries, type Totals, type UsageRow } from './usage';
 import { Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, LoadingRows } from './ui';
 import { LimitsCard } from './LimitsCard';
+import { wasteCheck } from './waste';
 import { ClaudeAccountsCard } from './ClaudeAccounts';
 import type { HqData } from './useHq';
 
@@ -163,6 +164,30 @@ function Weeks({ rows }: { rows: UsageRow[] }) {
   );
 }
 
+function WasteCard({ rows, data, day }: { rows: UsageRow[]; data: HqData; day: string }) {
+  const found = useMemo(() => wasteCheck(rows, day, data.agents.map((a) => a.id)), [rows, day, data.agents]);
+  return (
+    <HqCard flat className="hq-pad">
+      <Eyebrow>Waste check</Eyebrow>
+      <p className="mt-0.5 text-sm text-muted-foreground">Reads the last 7 days of usage and points at where tokens may be going to waste. It only suggests; nothing is changed.</p>
+      {found.length === 0 ? <p className="mt-3 text-sm font-semibold text-[hsl(var(--hq-ok))]">Nothing stands out this week.</p> : (
+        <ul className="mt-3 space-y-2">
+          {found.map((f) => {
+            const a = data.byId.get(f.agentId);
+            return (
+              <li key={f.kind + f.agentId} className="flex items-start gap-3 rounded-xl bg-muted/50 p-3">
+                {a ? <Face agent={a} size={28} /> : null}
+                <p className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]"><span className="font-bold">{a?.name.split(' ')[0] ?? 'Someone'}.</span> {f.text}</p>
+                <Chip tone={f.severity === 'high' ? 'risk' : f.severity === 'medium' ? 'warn' : 'neutral'}>{f.severity}</Chip>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </HqCard>
+  );
+}
+
 function UsageBody({ data }: { data: HqData }) {
   const { rows, isLoading, error, refetch } = useUsage();
   const t = today();
@@ -178,6 +203,7 @@ function UsageBody({ data }: { data: HqData }) {
         <Stat label="This week" t={p.week} hint={`since ${LONG_DAY(weekStart(t))}`} />
         <Stat label="This month" t={p.month} />
       </div>
+      <WasteCard rows={rows} data={data} day={t} />
       <p className="rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         Tokens are what each run read fresh (in) and wrote (out); cached tokens are counted apart because they are large and cheap.{' '}
         {known ? 'Cost shown is the API-equivalent estimate: you pay through your Claude plan, not per token.' : 'No cost was reported for these runs, so none is shown. On a Claude plan login you pay through the plan, not per token.'}
