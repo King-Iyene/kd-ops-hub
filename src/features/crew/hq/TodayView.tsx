@@ -7,6 +7,7 @@ import { ago } from '../helpers';
 import { useCrewChannel } from '../useCrew';
 import { useHqActions } from './actions';
 import { AccessCards } from './AccessCards';
+import { HandoffIn } from './HandoffIn';
 import { AutoLogCard } from './AutoLogCard';
 import { DecisionCard } from './DecisionCard';
 import { useLatestRuns } from './hooks';
@@ -199,6 +200,8 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
       <Brief data={data} onSend={actions} />
 
       <AccessCards byId={data.byId} />
+
+      <HandoffIn data={data} />
 
       <AutoLogCard byId={data.byId} />
 
