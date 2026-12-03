@@ -653,7 +653,7 @@ describe('plan login only (no pay-per-token key)', () => {
 
 describe('house rules in every prompt', () => {
   it('carry the link, test-data, promise, correction and deep-work rules', () => {
-    for (const s of ['LINK IT', 'TEST DATA', 'NEVER save a made-up', 'PROMISES', 'OPEN ITEM:', 'CORRECTIONS', 'root fix', 'DEEP:']) expect(HOUSE_RULES).toContain(s);
+    for (const s of ['LINK IT', 'TEST DATA', 'NEVER save a made-up', 'PROMISES', 'OPEN ITEM:', 'CORRECTIONS', 'root fix', 'DEEP:', 'THE BRAIN TOPICS', 'voice', 'stances', 'job-map', 'rolodex']) expect(HOUSE_RULES).toContain(s);
   });
   it('are given to every executive', () => {
     for (const slug of ['cfo', 'finance_head', 'engineering_head', 'people_head']) expect(promptFor({ slug, name: 'X', reason: 'hello', source: 'owner', depth: 0 })).toContain('HOUSE RULES.');
