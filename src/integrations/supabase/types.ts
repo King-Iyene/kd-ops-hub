@@ -6911,6 +6911,62 @@ export type Database = {
         }
         Relationships: []
       }
+      crew_expense_reviews: {
+        Row: {
+          agent_id: string
+          checks: NonNullable<Json>
+          created_at: string
+          expense_id: string
+          id: string
+          proposal_id: string | null
+          reason: string
+          recommendation: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          checks?: NonNullable<Json>
+          created_at?: string
+          expense_id: string
+          id?: string
+          proposal_id?: string | null
+          reason: string
+          recommendation: string
+        }
+        Update: {
+          agent_id?: string
+          checks?: NonNullable<Json>
+          created_at?: string
+          expense_id?: string
+          id?: string
+          proposal_id?: string | null
+          reason?: string
+          recommendation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_expense_reviews_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_expense_reviews_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_expense_reviews_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "crew_proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crew_ideas: {
         Row: {
           created_at: string
@@ -32896,6 +32952,7 @@ export type Database = {
         Args: { p_reason: string; p_slug: string }
         Returns: boolean
       }
+      crew_exec_draft: { Args: { p_proposal: string }; Returns: Json }
       crew_execute: {
         Args: { p_by: string; p_proposal: string }
         Returns: Json
