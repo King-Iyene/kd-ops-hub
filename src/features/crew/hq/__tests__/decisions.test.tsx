@@ -28,6 +28,7 @@ vi.mock('../hooks', () => ({ useWakeQueue: () => ({ data: undefined }), useCrewA
 vi.mock('@/features/office/AvatarFace', () => ({ AvatarFace: () => null }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('../../components/ApprovalsTab', () => ({ ApprovalsTab: () => null }));
+vi.mock('../../components/MistakeFlagsPanel', () => ({ MistakeFlagsPanel: () => null }));
 
 import { DecisionsView } from '../DecisionsView';
 import { dismissedStore, snoozeStore } from '../store';

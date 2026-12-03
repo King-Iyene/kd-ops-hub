@@ -45,7 +45,7 @@ export function pickLessons(rows: { kind?: string | null; body?: string | null }
 
 export const OPS = [
   'whoami', 'team', 'owner_open', 'tables', 'read', 'propose', 'withdraw', 'proposals', 'inbox', 'message', 'note', 'retire_note', 'save_summary',
-  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
+  'signals', 'heartbeat', 'begin_run', 'log_run', 'respond_order', 'endorse', 'my_approved', 'report_done', 'knowledge', 'ideas', 'idea', 'idea_support', 'idea_triage', 'sources', 'app', 'app_schema', 'mistake', 'mistakes', 'mistake_flags', 'rule_on_flag', 'wake', 'wakes', 'claude_accounts', 'daemon_health', 'meeting', 'meeting_post', 'call_meeting', 'visitor_questions', 'cliq_post', 'cliq_read', 'log_usage', 'sheet_read', 'doc_read', 'doc_create_approved', 'zoho_meetings',
 ] as const;
 export type Op = (typeof OPS)[number];
 
@@ -402,6 +402,8 @@ export async function plan(op: unknown, a: Json, agentId: string, lookup: (slug:
       };
     }
     case 'mistakes': return { fn: 'crew_team_mistakes', args: { p_agent: agentId } };
+    case 'mistake_flags': return { fn: 'crew_my_mistake_flags', args: { p_agent: agentId } };
+    case 'rule_on_flag': return { fn: 'crew_decide_mistake_flag', args: { p_agent: agentId, p_flag: uuid(a, 'flag_id'), p_decision: oneOf(a, 'decision', ['confirm', 'dismiss'] as const), p_note: text(a, 'note', 500, false) } };
     case 'my_approved': return { fn: 'crew_my_approved', args: { p_agent: agentId } };
     case 'report_done': return { fn: 'crew_report_done', args: { p_agent: agentId, p_proposal: uuid(a, 'proposal_id'), p_result: obj(a, 'result', 8000) } };
     default: throw new GatewayError(`unknown operation (use one of: ${OPS.join(', ')})`, 404);

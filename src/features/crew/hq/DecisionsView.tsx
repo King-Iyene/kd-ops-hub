@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, History, Keyboard, List, Layers } from 'luci
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { ApprovalsTab } from '../components/ApprovalsTab';
+import { MistakeFlagsPanel } from '../components/MistakeFlagsPanel';
 import { ago } from '../helpers';
 import type { CrewAgent, CrewProposal } from '../crewDb';
 import { useHqActions } from './actions';
@@ -77,6 +78,7 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
 
   return (
     <div className="space-y-5">
+      {sub === 'now' ? <MistakeFlagsPanel /> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="Decisions">
           {([['now', 'Waiting for you'], ['history', 'History']] as const).map(([k, label]) => (

@@ -32,6 +32,29 @@ function chime() {
   } catch { /* no sound is fine */ }
 }
 
+/** A different, harsher sound for a mistake review (three low descending buzzes), so it is never mistaken for an ordinary message. */
+function alarm() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    [330, 262, 196].forEach((hz, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, now + i * 0.28);
+      g.gain.exponentialRampToValueAtTime(0.14, now + i * 0.28 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.28 + 0.24);
+      o.connect(g).connect(ctx.destination);
+      o.start(now + i * 0.28);
+      o.stop(now + i * 0.28 + 0.26);
+    });
+    window.setTimeout(() => void ctx.close().catch(() => undefined), 1300);
+  } catch { /* no sound is fine */ }
+}
+
 interface Banner { id: string; agent?: CrewAgent; who: string; title: string; body: string; kind: string; more: number }
 
 /** One banner: compact until the owner asks for the rest, then it grows in place (the stack scrolls if the window is tiny). Nothing is hover-only. */
@@ -40,7 +63,7 @@ function BannerCard({ b, onDismiss }: { b: Banner; onDismiss: () => void }) {
   const { headline, rest } = splitBanner(b.body);
   const overflowing = open || headline.length > 110 || rest.length > 0;
   return (
-    <div className="pointer-events-auto crew-hq kd-toolbar-glass overflow-hidden rounded-2xl border border-border/60 bg-card/70 text-card-foreground shadow-xl backdrop-blur-xl backdrop-saturate-150">
+    <div className={b.body.startsWith('MISTAKE REVIEW') ? 'pointer-events-auto crew-hq overflow-hidden rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 shadow-xl dark:bg-rose-950 dark:text-rose-50' : 'pointer-events-auto crew-hq kd-toolbar-glass overflow-hidden rounded-2xl border border-border/60 bg-card/70 text-card-foreground shadow-xl backdrop-blur-xl backdrop-saturate-150'}>
       <div className="flex gap-4 p-4">
         {b.agent ? <AvatarFace avatar={agentAvatar(b.agent)} size={56} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
@@ -86,8 +109,9 @@ export function CrewNotifier() {
     const who = agent?.name.split(' ')[0] ?? 'An executive';
     const banner: Banner = { id: m.id, agent, who, title: agent?.title ?? '', body: m.body, kind: m.kind, more: fresh.length - 1 };
     setBanners((b) => [banner, ...b.filter((x) => x.id !== m.id)].slice(0, 3));
-    window.setTimeout(() => dismiss(m.id), 25_000);
-    chime();
+    const isMistake = m.body.startsWith('MISTAKE REVIEW');
+    if (!isMistake) window.setTimeout(() => dismiss(m.id), 25_000);   // a mistake review stays until the owner dismisses it
+    if (isMistake) alarm(); else chime();
     try {
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
         const n = new Notification(who + (agent ? ', ' + agent.title : ''), { body: m.body.slice(0, 240), tag: 'crew-' + m.id });
