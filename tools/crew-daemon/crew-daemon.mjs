@@ -774,7 +774,7 @@ export function executorPrompt(slug, p) {
 // ---------- engineer tasks: the owner approved Arthur's plan, one session writes the code and opens a PR ----------
 const ENGINEER_HOOKS_FILE = join(HERE, 'crew-hooks-engineer.json');
 writeFileSync(ENGINEER_HOOKS_FILE, JSON.stringify({ hooks: { PreToolUse: [{ matcher: '.*', hooks: [{ type: 'command', command: `node "${GUARD}"` }] }] } }));
-const ENGINEER_TOOLS = [...callRules(), 'Bash(git:*)', 'Bash(gh pr create:*)', 'Bash(gh pr view:*)', 'Bash(gh pr checks:*)', 'Bash(npm test:*)', 'Bash(npm run lint:*)', 'Bash(npm run test:*)', 'Bash(npx vitest:*)', 'Bash(npx eslint:*)', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
+const ENGINEER_TOOLS = [...callRules(), 'Bash(git:*)', 'Bash(gh pr create:*)', 'Bash(gh pr view:*)', 'Bash(gh pr checks:*)', 'Bash(gh pr list:*)', 'Bash(gh pr merge:*)', 'Bash(gh run list:*)', 'Bash(gh run view:*)', 'Bash(npm test:*)', 'Bash(npm run lint:*)', 'Bash(npm run test:*)', 'Bash(npx vitest:*)', 'Bash(npx eslint:*)', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
 let engineerBusy = false;   // one engineer session at a time
 
 /** The branch name for an approved task: arthur/<words of the task>-<first 6 characters of the proposal id>. */
@@ -807,7 +807,8 @@ export function engineerExecutorPrompt(slug, p, branch, retry = false) {
     '4) Commit with a clear message (git add the files you changed, then git commit -m "<short title>" -m "<why>" ; one plain command per call, no heredocs, pipes or chaining), ending the message with: Co-Authored-By: Claude <noreply@anthropic.com>',
     `5) Push: git push -u origin ${branch}   (only arthur/ branches can be pushed; never main, never forced).`,
     `6) Open the pull request: gh pr create --base main --head ${branch} --title "<short title>" --body "<plain-language description of what changed and why, what you tested, what you could not verify. Do not use backticks, dollar signs or backslashes. End with: Generated with Claude Code>"`,
-    `7) Report: ${callCommand()} '{"op":"report_done","proposal_id":"${p.id}","result":{"ok":true,"pr_url":"<the PR url>","branch":"${branch}","note":"<one line: what changed, tests run>"}}'. If the task cannot be done safely, do not open a PR: report ok false with the reason in note. You never merge, close or approve anything.`,
+    `7) Watch the checks: gh pr checks <number> (repeat a few times; they take a few minutes). When EVERY check is green, merge: gh pr merge <number> --squash --delete-branch. The safety gate itself refuses the merge unless the checks are green and refuses anything touching migrations, payment code, workflows or the crew daemon: for those, leave the PR open and say the owner must merge it. If a check fails, read it (gh run view), fix on your branch, push again and repeat. Never merge anyone else's PR. Old merged arthur/ branches may be removed with: git push origin --delete arthur/<slug> (the gate allows it only once the PR is merged or closed). gh pr list and gh run list show what is open or failing.`,
+    `8) Report: ${callCommand()} '{"op":"report_done","proposal_id":"${p.id}","result":{"ok":true,"pr_url":"<the PR url>","branch":"${branch}","merged":true|false,"note":"<one line: what changed, tests run, merged or waiting for the owner and why>"}}'. If the task cannot be done safely, do not open a PR: report ok false with the reason in note. You never close or approve anything.`,
     'Finish with one line that contains the PR URL (or the reason).',
   ].filter((x) => x !== '').join('\n');
 }
