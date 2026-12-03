@@ -6376,6 +6376,48 @@ export type Database = {
         }
         Relationships: []
       }
+      crew_access_requests: {
+        Row: {
+          agent_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          id: string
+          status: string
+          what: string
+          why: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          id?: string
+          status?: string
+          what: string
+          why?: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          id?: string
+          status?: string
+          what?: string
+          why?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_access_requests_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crew_access_snapshot_20261536: {
         Row: {
           agent_id: string
@@ -8537,6 +8579,48 @@ export type Database = {
             columns: ["owner_profile_id"]
             isOneToOne: false
             referencedRelation: "profiles_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_sheets: {
+        Row: {
+          columns: NonNullable<Json>
+          created_at: string
+          note: string
+          rows: NonNullable<Json>
+          slug: string
+          title: string
+          updated_at: string
+          updated_by_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          columns?: NonNullable<Json>
+          created_at?: string
+          note?: string
+          rows?: NonNullable<Json>
+          slug: string
+          title: string
+          updated_at?: string
+          updated_by_agent?: string | null
+        }
+        Update: {
+          columns?: NonNullable<Json>
+          created_at?: string
+          note?: string
+          rows?: NonNullable<Json>
+          slug?: string
+          title?: string
+          updated_at?: string
+          updated_by_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_sheets_updated_by_agent_fkey"
+            columns: ["updated_by_agent"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
             referencedColumns: ["id"]
           },
         ]
@@ -33003,6 +33087,10 @@ export type Database = {
         Args: { p_decision: string; p_note?: string; p_proposal: string }
         Returns: Json
       }
+      crew_decide_access_request: {
+        Args: { p_id: string; p_note?: string; p_status: string }
+        Returns: undefined
+      }
       crew_decide_mistake_flag: {
         Args: {
           p_agent: string
@@ -33058,6 +33146,17 @@ export type Database = {
       crew_get_knowledge: {
         Args: { p_agent: string; p_topic?: string }
         Returns: Json
+      }
+      crew_get_sheet: {
+        Args: { p_agent: string; p_slug: string }
+        Returns: {
+          columns: Json
+          note: string
+          rows: Json
+          slug: string
+          title: string
+          updated_at: string
+        }[]
       }
       crew_give_order: {
         Args: { p_agent: string; p_text: string }
@@ -33177,6 +33276,16 @@ export type Database = {
       crew_limits_day_start: { Args: { p_tz: string }; Returns: string }
       crew_limits_status: { Args: Record<PropertyKey, never>; Returns: Json }
       crew_limits_tokens_since: { Args: { p_since: string }; Returns: number }
+      crew_list_sheets: {
+        Args: { p_agent: string }
+        Returns: {
+          note: string
+          row_count: number
+          slug: string
+          title: string
+          updated_at: string
+        }[]
+      }
       crew_list_sources: { Args: { p_agent: string }; Returns: Json }
       crew_list_tables: {
         Args: { p_agent: string; p_search?: string; p_table?: string }
@@ -33405,6 +33514,10 @@ export type Database = {
         }
         Returns: string
       }
+      crew_request_access: {
+        Args: { p_agent: string; p_what: string; p_why?: string }
+        Returns: string
+      }
       crew_request_claude_login: { Args: { p_id: string }; Returns: undefined }
       crew_resolve_order: {
         Args: { p_note?: string; p_order: string; p_resolution: string }
@@ -33458,6 +33571,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      crew_save_sheet: {
+        Args: {
+          p_agent: string
+          p_columns: Json
+          p_note?: string
+          p_rows: Json
+          p_slug: string
+          p_title: string
+        }
+        Returns: string
+      }
       crew_save_summary: {
         Args: { p_agent: string; p_notes: string }
         Returns: undefined
@@ -33465,6 +33589,17 @@ export type Database = {
       crew_say: {
         Args: { p_agent: string; p_attachments?: Json; p_body: string }
         Returns: string
+      }
+      crew_schedules: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          jobname: string
+          last_message: string
+          last_run: string
+          last_status: string
+          schedule: string
+        }[]
       }
       crew_set_agent_claude_account: {
         Args: { p_agent: string; p_id: string }
