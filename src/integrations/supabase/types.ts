@@ -7543,6 +7543,87 @@ export type Database = {
           },
         ]
       }
+      crew_mistake_flags: {
+        Row: {
+          agent_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          kind: string
+          mistake_id: string | null
+          note: string
+          owner_note: string | null
+          owner_seen_at: string | null
+          proposal_id: string | null
+          status: string
+          vetoed: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          kind: string
+          mistake_id?: string | null
+          note: string
+          owner_note?: string | null
+          owner_seen_at?: string | null
+          proposal_id?: string | null
+          status?: string
+          vetoed?: boolean
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          kind?: string
+          mistake_id?: string | null
+          note?: string
+          owner_note?: string | null
+          owner_seen_at?: string | null
+          proposal_id?: string | null
+          status?: string
+          vetoed?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_mistake_flags_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_mistake_flags_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "crew_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_mistake_flags_mistake_id_fkey"
+            columns: ["mistake_id"]
+            isOneToOne: false
+            referencedRelation: "crew_mistakes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_mistake_flags_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "crew_proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crew_mistakes: {
         Row: {
           agent_id: string
@@ -32922,6 +33003,15 @@ export type Database = {
         Args: { p_decision: string; p_note?: string; p_proposal: string }
         Returns: Json
       }
+      crew_decide_mistake_flag: {
+        Args: {
+          p_agent: string
+          p_decision: string
+          p_flag: string
+          p_note?: string
+        }
+        Returns: Json
+      }
       crew_dismiss_items: { Args: { p_ids: string[] }; Returns: undefined }
       crew_doc_create_reserve: {
         Args: { p_agent: string; p_proposal: string }
@@ -33222,6 +33312,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      crew_my_mistake_flags: { Args: { p_agent: string }; Returns: Json }
       crew_office_agent_allowed: { Args: { p_agent: string }; Returns: boolean }
       crew_office_connection: {
         Args: Record<PropertyKey, never>
@@ -33243,6 +33334,10 @@ export type Database = {
       }
       crew_ops_followup_tick: { Args: { p_now?: string }; Returns: string }
       crew_owner_ping: { Args: Record<PropertyKey, never>; Returns: undefined }
+      crew_owner_rule_flag: {
+        Args: { p_action: string; p_flag: string; p_note?: string }
+        Returns: Json
+      }
       crew_periodic_scan: { Args: Record<PropertyKey, never>; Returns: Json }
       crew_post_message: {
         Args: {
