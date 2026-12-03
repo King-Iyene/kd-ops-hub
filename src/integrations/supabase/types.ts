@@ -28062,6 +28062,7 @@ export type Database = {
       }
       tm_folders: {
         Row: {
+          archived_at: string | null
           created_at: string
           created_by: string | null
           id: string
@@ -28071,6 +28072,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -28079,6 +28081,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -28363,6 +28366,7 @@ export type Database = {
       }
       tm_lists: {
         Row: {
+          archived_at: string | null
           created_at: string
           created_by: string | null
           folder_id: string
@@ -28373,6 +28377,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           folder_id: string
@@ -28382,6 +28387,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           folder_id?: string
@@ -28694,6 +28700,7 @@ export type Database = {
       }
       tm_tables: {
         Row: {
+          archived_at: string | null
           created_at: string
           created_by: string | null
           folder_id: string
@@ -28705,6 +28712,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           folder_id: string
@@ -28715,6 +28723,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           folder_id?: string
