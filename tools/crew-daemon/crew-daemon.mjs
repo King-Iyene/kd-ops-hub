@@ -92,6 +92,8 @@ const EFFORT_TEAM = cfg.EFFORT_TEAM || 'medium';
 // The KDOffice charter's model tier by role (set per agent here, not per task):
 //   Hale (cfo) and Arthur (engineering_head): Sonnet, high effort   |   Charles, Charlotte, Amelia, Henry: Sonnet, standard effort
 //   Edmund (controller) and Margaret (people_head): Haiku (the effort dial is not set for Haiku: it does not buy back what a higher tier gives)
+/** The model for root-cause work (a task whose text starts with "DEEP:"). Empty by default: with nothing set, a DEEP task keeps the agent's own model and only gets high effort, so nothing costs more until the owner opts in (MODEL_DEEP=claude-opus-5-5). */
+const MODEL_DEEP = /^claude-[a-z0-9][a-z0-9.-]+$/.test(String(cfg.MODEL_DEEP ?? '')) ? String(cfg.MODEL_DEEP) : '';
 const MODEL_LIGHT = cfg.MODEL_LIGHT || 'claude-haiku-5-5';
 const EFFORT_LIGHT = cfg.EFFORT_LIGHT || '';
 const EFFORT_ARTHUR = cfg.EFFORT_ARTHUR || 'high';
@@ -101,6 +103,8 @@ export const isOwnerChat = (task) => !!task && /^The owner wrote to you/.test(St
 /** Which model and thinking effort a task runs on. The dashboard is the source: the task carries its agent's model and effort from the database
  *  (crew_claim_wakes). Only when a task does not carry them (an older database) does this fall back to the charter's tiers and the settings above.
  *  A routine inbox sweep or data pull runs at the team effort even for Hale (the charter: save high effort for the hard calls). */
+/** A task that asks for root-cause work: its text starts with DEEP: (the director marks the hand-off). */
+export const isDeep = (task) => !!task && /^\s*DEEP:/i.test(String(task.reason ?? ''));
 export function tierFor(task) {
   const slug = task && task.slug;
   const fallback = (() => {
@@ -109,7 +113,7 @@ export function tierFor(task) {
     if (LIGHT_SLUGS.has(slug)) return { model: MODEL_LIGHT, effort: EFFORT_LIGHT };
     return { model: MODEL_TEAM, effort: EFFORT_TEAM };
   })();
-  const model = task && typeof task.model === 'string' && /^claude-[a-z0-9][a-z0-9.-]+$/.test(task.model) ? task.model : fallback.model;
+  let model = task && typeof task.model === 'string' && /^claude-[a-z0-9][a-z0-9.-]+$/.test(task.model) ? task.model : fallback.model;
   // effort from the database when it is set; an unset effort means the fallback for that agent (and none at all for Haiku)
   const dbEffort = task && typeof task.effort === 'string' && task.effort ? task.effort : null;
   let effort = dbEffort ?? fallback.effort;
@@ -117,6 +121,11 @@ export function tierFor(task) {
   if (task && task.role === 'sweep') effort = /haiku/i.test(model) ? '' : EFFORT_TEAM;
   // a plain reply to the owner's message must be QUICK: high effort is kept for the hard calls (briefs, proposals), not for answering a chat line
   if (effort === 'high' && isOwnerChat(task)) effort = 'medium';
+  // root-cause work ("DEEP: ...") gets the deep model when the owner configured one, and at least high effort (Haiku takes no effort)
+  if (isDeep(task)) {
+    if (MODEL_DEEP) model = MODEL_DEEP;
+    if (!/haiku/i.test(model) && (!effort || effort === 'low' || effort === 'medium')) effort = 'high';
+  }
   return { model, effort };
 }
 /** The --effort flag, or nothing when no effort is set for that tier. */
@@ -267,6 +276,9 @@ export const OFFICE_CULTURE = 'OFFICE CULTURE (you are a colleague, not a tool):
 // Money is the owner\'s money. The standard below is enforced again by the gateway (it refuses a money proposal with no itemised evidence), so follow it in the first place.
 export const MONEY_STANDARD = 'MONEY PRECISION (a payment batch, a payroll draft, an income plan, any figure the owner could pay or decide on): LIST EVERY LINE. One line per person or item, with the exact amount in NGN and where that amount came from (a message, a contract row, an invoice, a rate on file). NEVER guess, round or assume a rate or an exchange rate: look it up in the system of record or ask the one colleague who knows (op message, one precise question), and until you know it put that person or item under "excluded" with the reason, never in the total with an invented number. Include EVERYONE who belongs in the batch (staff, contractors, interns, tutors, whoever the owner named): if someone is missing, say so as an excluded line. Add the total yourself and re-add it once more; the stated total must equal the sum of the lines. Cross-check against the system (the people list, the ledgers, last month\'s batch, the budget) and mark anything that does not match. Evidence for such a proposal MUST carry: line_items [{name, amount_ngn, basis}], total_ngn, excluded [{name, reason}], assumptions [text]: the gateway refuses it otherwise. Do not write an approval card summary that says "and others"; the owner must see every line. When unsure, ask once, precisely, before you draft.';
 
+/** House rules every executive reads (kept short: it is in every prompt). Links, test data, promises and the one-line record of a correction. */
+export const HOUSE_RULES = 'HOUSE RULES. (1) LINK IT: whenever you create, change, propose or mention a record, page, sheet, file, invoice, message or mail, give its full link (the KDOps page such as https://ops.kdsquares.com/..., or the Drive, Zoho or mail link you read it from); if there is no link, say "no link". The owner must never have to go and find the thing. (2) TEST DATA: anything you create only to try something is labelled TEST in plain words and removed or flagged when the test is done; NEVER save a made-up, test or unconfirmed fact as a note or lesson (op note): notes hold only what is true and confirmed. (3) PROMISES: when you tell anyone "I will do X" or "I will check back", write it down before you finish (op note, kind fact, starting "OPEN ITEM:" with what and by when) so your next run picks it up, and clear it when it is done; a promise nobody tracks is a broken promise. (4) CORRECTIONS: when you change a record yourself, say it in one line: the record (with its link), before, after, the real cause, and the root fix that stops it coming back. (5) DEEP WORK: a task whose text starts with "DEEP:" is root-cause work; take the time and the depth it needs and prove the cause, do not patch the symptom.';
+
 /** What each head brings on their own initiative, in a few lines (the round prompt adds it; no extra tokens when nothing is due). */
 export function roleInitiative(slug) {
   const m = {
@@ -305,6 +317,7 @@ export function promptFor(task) {
     'MANDATE: the company comes first, always. Act as a sharp executive of a growing company: be proactive and think ahead, notice what is missing, wrong, late, duplicated or costing too much, and say so with numbers before anyone asks. If you lack access to something you need, do not guess: flag it to the owner (op message, kind question) naming exactly what you need and why. Learn from every approval, rejection and mistake: write the lesson down (op note) so you are better next time, and improve your own way of working. Before asking the owner for data or access, read the company knowledge topic "who-to-ask" (op knowledge) and ask the right colleague yourself (op message, 2 lines); if the owner sends you something outside your area, hand it to the right colleague and tell him in one line who will answer. BREVITY (strict): write to the owner like a sharp executive texting. Maximum 60 words and 5 short lines; the first line is the point or the decision needed; numbers, not narrative; one question at a time (never a list of questions with long guesses). Never repeat what he already knows or list what you cannot do. INITIATIVE AND ROUTING: act like a human executive running a company, not a chatbot waiting to be asked. When you notice something IMPORTANT in your area (money at risk, a deadline within 3 days, something late or wrong, a real opportunity), say so at once without being asked: to your manager first (Hale consolidates for the owner), straight to the owner only if it is urgent. Never message for something generic or unimportant. Only when he explicitly asks for a full report may you write more, and then start with a 2-line summary. Same for messages to colleagues: short. Anything that writes, changes or deletes needs the owner\'s approval first; if he does not approve, you do nothing.',
     OFFICE_CULTURE,
     MONEY_STANDARD,
+    HOUSE_RULES,
     roleInitiative(task.slug),
     OFFICE_SLUGS.has(task.slug) ? 'To read a native Zoho Sheet use op sheet_read with its WorkDrive file id or link (never download it); to read a Zoho Doc use op doc_read, and to create one propose drive.create with provider zoho_writer (the owner approves); to know the next meeting or who attended, use op zoho_meetings {"when":"upcoming"|"past"}. These tools are for the operations and task team only.' : '',
     task.slug === 'engineering_head' ? `You may READ the code (Read, Glob, Grep only, never edit anything) in two read-only copies at their latest default branch: kd-ops-hub at ${REPO_RO_DIR} and SubSync at ${SUBSYNC_RO_DIR}. Any change to either is a proposal the owner approves, never something you do.` : '',
@@ -999,7 +1012,7 @@ const SWEEP_FILE = join(HERE, 'sweep-state.json');
 const SWEEP_EVERY_MS = Math.max(1, Number(cfg.SWEEP_HOURS || 24)) * 3600_000;
 export const sweepDue = (last, now = new Date(), everyMs = SWEEP_EVERY_MS) => (everyMs >= 24 * 3600_000 ? new Date(last).toDateString() !== now.toDateString() : now.getTime() - last >= everyMs);
 const lastSweep = () => { try { return Number(JSON.parse(readFileSync(SWEEP_FILE, 'utf8')).at) || 0; } catch { return 0; } };
-const mailText = (since) => `Read the owner's Zoho Mail, including the shared code@kdsquares.com mailbox, that arrived since ${since} (list_sharedmailbox_messages, list_mails, search_mail_advanced). For credits and income read the knowledge topic how-income-is-tracked first: the existing daily income routine records client payments, so you check its work and flag gaps; do not redo it. Sort it into: money (invoices, receipts, payments, bank alerts, subscription renewals, payroll, tax), clients and leads, deadlines and legal or compliance, things waiting for the owner's reply, and junk. Keep what matters in your notes for the brief (do not message the owner yet). Never reply, send, delete or move mail. If an email shows income, an invoice or a subscription that is missing or wrong in KDOps, propose the KDOps update (record.create or record.update) with the email as evidence and a ledger_key built from the mail id so it is never proposed twice. Save a fact note (op note) for new senders or patterns you learn.`;
+const mailText = (since) => `Read the owner's Zoho Mail, including the shared code@kdsquares.com mailbox, that arrived since ${since} (list_sharedmailbox_messages, list_mails, search_mail_advanced). For credits and income read the knowledge topic how-income-is-tracked first: the existing daily income routine records client payments, so you check its work and flag gaps; do not redo it. Sort it into: money (invoices, receipts, payments, bank alerts, subscription renewals, payroll, tax), clients and leads, deadlines and legal or compliance, things waiting for the owner's reply, and junk. Keep what matters in your notes for the brief (do not message the owner yet). Never reply, send, delete or move mail. If an email shows income, an invoice or a subscription that is missing or wrong in KDOps, propose the KDOps update (record.create or record.update) with the email as evidence and a ledger_key built from the mail id so it is never proposed twice. Save a fact note (op note) for new senders or patterns you learn. RECHECK: before you list anything as waiting for the owner, look in the thread and the Sent folder: if he has already replied or handled it, close it and do not raise it. For each item you keep, give the exact message (sender, subject, date, and the link or thread id) so he can open it in one click.`;
 /**
  * Hale's morning routine as Chief of Staff, in two steps. Step 1 (this): gather from the mail AND from KDOps and tracking, then CONFIRM with the heads, never ask the owner what a head or the data can answer.
  * Step 2 (about 40 minutes later, COMPILE_REASON): write ONE daily brief from what the heads answered. Before, the routine only read the mail and sent the owner raw questions.

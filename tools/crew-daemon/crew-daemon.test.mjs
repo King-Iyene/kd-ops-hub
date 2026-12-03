@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { webFireText, webFireRequest, webRoutineReady, onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth, planEnv, billingEnvFound, BILLING_ENV } from './crew-daemon.mjs';
+import { webFireText, webFireRequest, webRoutineReady, onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth, planEnv, billingEnvFound, BILLING_ENV, HOUSE_RULES, isDeep } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -648,5 +648,43 @@ describe('plan login only (no pay-per-token key)', () => {
     expect(billingEnvFound(env)).toEqual(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX']);
     expect(billingEnvFound({ ANTHROPIC_API_KEY: '' })).toEqual([]);
     expect(billingEnvFound({})).toEqual([]);
+  });
+});
+
+describe('house rules in every prompt', () => {
+  it('carry the link, test-data, promise, correction and deep-work rules', () => {
+    for (const s of ['LINK IT', 'TEST DATA', 'NEVER save a made-up', 'PROMISES', 'OPEN ITEM:', 'CORRECTIONS', 'root fix', 'DEEP:']) expect(HOUSE_RULES).toContain(s);
+  });
+  it('are given to every executive', () => {
+    for (const slug of ['cfo', 'finance_head', 'engineering_head', 'people_head']) expect(promptFor({ slug, name: 'X', reason: 'hello', source: 'owner', depth: 0 })).toContain('HOUSE RULES.');
+  });
+});
+
+describe('DEEP work', () => {
+  it('is recognised only at the start of the task text', () => {
+    expect(isDeep({ reason: 'DEEP: find why the batch total is off' })).toBe(true);
+    expect(isDeep({ reason: '  deep: lower case counts' })).toBe(true);
+    expect(isDeep({ reason: 'Please do a deep dive' })).toBe(false);
+    expect(isDeep({ reason: 'note: DEEP: later' })).toBe(false);
+    expect(isDeep(null)).toBe(false);
+  });
+  it('raises effort to high on a Sonnet agent and never changes the model unless MODEL_DEEP is set', () => {
+    const t = tierFor({ slug: 'finance_head', role: 'finance_head', model: 'claude-sonnet-5-5', effort: 'medium', reason: 'DEEP: why?' });
+    expect(t).toEqual({ model: 'claude-sonnet-5-5', effort: 'high' });
+  });
+  it('leaves a Haiku agent without effort', () => {
+    expect(tierFor({ slug: 'controller', role: 'controller', model: 'claude-haiku-5-5', reason: 'DEEP: why?' }).effort).toBe('');
+  });
+  it('does not touch an ordinary task', () => {
+    expect(tierFor({ slug: 'finance_head', role: 'finance_head', model: 'claude-sonnet-5-5', effort: 'medium', reason: 'hello' }).effort).toBe('medium');
+  });
+});
+
+describe('mail sweep recheck', () => {
+  it('closes what the owner already handled and names each message exactly', () => {
+    const r = morningReason('yesterday');
+    expect(r).toContain('RECHECK');
+    expect(r).toContain('Sent folder');
+    expect(r).toContain('sender, subject, date');
   });
 });
