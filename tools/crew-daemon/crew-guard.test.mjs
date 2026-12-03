@@ -77,7 +77,7 @@ describe('engineer guard: shell tricks, secrets, network, files', () => {
     expect(engineerDecision('Glob', { pattern: 'src/**/*.ts' }, env)).toBeNull();
   });
   it('refuses every other tool and fails closed without a worktree', () => {
-    for (const t of ['WebFetch', 'WebSearch', 'mcp__claude_ai_Google_Drive__search_files', 'Task']) expect(engineerDecision(t, {}, env)).toEqual(expect.any(String));
+    for (const t of ['mcp__claude_ai_Google_Drive__search_files', 'Task', 'Agent']) expect(engineerDecision(t, {}, env)).toEqual(expect.any(String));
     expect(engineerDecision('Read', { file_path: 'a' }, {})).toEqual(expect.any(String));
     expect(engineerDecision('Bash', {}, env)).toEqual(expect.any(String));
   });
@@ -138,7 +138,13 @@ describe('engineer guard: merging and branches', () => {
     expect(branchDeleteDecision('arthur/x', () => [{ state: 'CLOSED' }], repo)).toBeNull();
     for (const r of [[{ state: 'OPEN' }], [], null]) expect(branchDeleteDecision('arthur/x', () => r, repo)).toEqual(expect.any(String));
     expect(branchDeleteDecision('main', () => [{ state: 'MERGED' }], repo)).toEqual(expect.any(String));
+    expect(branchDeleteDecision('feature/old', () => [{ state: 'MERGED' }], repo)).toBeNull();
+    expect(branchDeleteDecision('feature/old', () => [{ state: 'CLOSED' }], repo)).toEqual(expect.any(String));
+    expect(branchDeleteDecision('feature/../x', () => [{ state: 'MERGED' }], repo)).toEqual(expect.any(String));
     for (const c of ['git push origin --delete main', 'git push origin --delete arthur/x --force', 'git push --delete origin arthur/x arthur/y', 'git push origin --delete :main']) no(c);
+  });
+  it('may search and read the web (read only)', () => {
+    for (const x of ['WebSearch', 'WebFetch']) expect(engineerDecision(x, {}, env)).toBeNull();
   });
   it('lets him look: list pull requests and runs, list branches', () => {
     for (const c of ['gh pr list', 'gh pr list --state open', 'gh run list --limit 5', 'gh run view 123', 'git ls-remote --heads origin', 'git for-each-ref refs/remotes', 'git branch -r']) ok(c);

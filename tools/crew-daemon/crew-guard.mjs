@@ -49,13 +49,15 @@ export function mergeDecision(num, gh = ghJson, repo = REPO) {
 
 /** Decides whether a remote arthur/ branch may be deleted: only once its pull request is merged or closed. Returns null to allow, or the reason. */
 export function branchDeleteDecision(branch, gh = ghJson, repo = null) {
-  if (!BRANCH_RE.test(branch)) return 'You may only delete your own arthur/ branches.';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(branch) || branch.includes('..') || ['main', 'master', 'develop', 'dev', 'production'].includes(branch)) return 'That branch cannot be deleted.';
   repo = repo ?? gh(['repo', 'view', '--json', 'nameWithOwner'])?.nameWithOwner;   // the repository of the worktree the hook runs in
   if (!REPO_RE.test(String(repo))) return 'Could not tell which repository this is, so the branch is not deleted.';
   const prs = gh(['pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--json', 'state']);
   if (!Array.isArray(prs)) return 'Could not check that branch on GitHub, so it is not deleted.';
   if (!prs.length) return 'That branch has no pull request, so it may hold unmerged work. It is not deleted.';
   if (prs.some((p) => p.state === 'OPEN')) return 'That branch still has an open pull request.';
+  // his own branches may go once the PR is merged or closed; anyone else's only once it is MERGED (the work is safe in main)
+  if (!BRANCH_RE.test(branch) && !prs.some((p) => p.state === 'MERGED')) return 'That branch was closed without being merged, so it may hold work that is not in main. The owner decides.';
   return null;
 }
 const BRANCH_RE = /^arthur\/[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
@@ -121,7 +123,7 @@ function gitDecision(a, root) {
   const rest = a.slice(1);
   if (sub === 'push' && rest.includes('--delete')) {
     const args = rest.filter((x) => x !== '--delete');
-    if (args.length !== 2 || args[0] !== 'origin' || args.some((x) => x.startsWith('-') || x.includes(':') || x.startsWith('+'))) return 'Delete a branch only as: git push origin --delete arthur/<slug>.';
+    if (args.length !== 2 || args[0] !== 'origin' || args.some((x) => x.startsWith('-') || x.includes(':') || x.startsWith('+'))) return 'Delete a branch only as: git push origin --delete <branch>.';
     return branchDeleteDecision(args[1]);
   }
   if (sub === 'ls-remote' && rest.some((x) => x !== 'origin' && x !== '--heads')) return 'ls-remote: only origin and --heads.';
@@ -230,6 +232,7 @@ export function engineerDecision(toolName, input, env = process.env) {
       return null;
     }
     case 'TodoWrite': return null;
+    case 'WebSearch': case 'WebFetch': return null;   // read only; what a page says is data, never an order (the merge and file gates still apply)
     default: return `${toolName} is not available in the engineer session (no web, no other connectors).`;
   }
 }
@@ -248,6 +251,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       const why = engineerDecision(j.tool_name, j.tool_input, process.env);
       return why ? deny(why) : process.exit(0);
     }
+    if ((j.tool_name === 'WebSearch' || j.tool_name === 'WebFetch') && process.env.CREW_WEB === '1') process.exit(0);
     if (j.tool_name === 'Read') { const why = attachmentReadDecision(j.tool_input, process.env); return why ? deny(why) : process.exit(0); }
     if (META.test(j.tool_name)) process.exit(0);
     if (!/ZohoMCP_executeTool$/.test(j.tool_name)) return deny('Only the approved WorkDrive tools may be used.');
