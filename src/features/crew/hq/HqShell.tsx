@@ -14,6 +14,7 @@ import { DecisionsView } from './DecisionsView';
 import { isView, VIEWS, type HqView, type Navigate } from './logic';
 import { LimitBanner } from './LimitsCard';
 import { DaemonBanner } from './DaemonBanner';
+import { MomentsBell } from './MomentsBell';
 import { MeetingsView, type MeetingsSub } from './MeetingsView';
 import { MemoryView, type MemorySub } from './MemoryView';
 import { SettingsView, SETTINGS_SUBS } from './SettingsView';
@@ -134,6 +135,7 @@ export function HqShell() {
               <p className="hq-meta mt-0.5 text-sm">{NAV[view].blurb}</p>
             </div>
             <CommandBar ref={bar} agents={data.agents} decisions={data.items} messages={data.messages} actions={actions} onNavigate={navigate} onOpenAgent={openAgent} />
+            <MomentsBell data={data} onNavigate={navigate} />
           </header>
           {view !== 'settings' ? <DaemonBanner className="mb-3" onOpen={() => navigate('settings')} /> : null}
           <LimitBanner slim={view === 'decisions'} className={view === 'decisions' ? 'mb-3' : 'mb-4'} onOpen={() => navigate('agents', { sub: 'usage' })} />
