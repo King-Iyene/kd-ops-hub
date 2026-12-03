@@ -1,6 +1,7 @@
 // The bell in the header: what happened that is worth a look, with a count of what is new since you last opened it.
-import { useMemo, useSyncExternalStore } from 'react';
-import { Bell } from 'lucide-react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Bell, BellOff } from 'lucide-react';
+import { quietMinutesLeft, setQuiet } from '../quiet';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ago } from '../helpers';
 import { autoChanges } from './autoLog';
@@ -18,6 +19,8 @@ export function MomentsBell({ data, onNavigate }: { data: HqData; onNavigate: Na
   const seen = useSyncExternalStore(momentsSeenStore.subscribe, momentsSeenStore.get, momentsSeenStore.get);
   const list = useMemo(() => buildMoments({ items: data.items, updates: data.updates, auto: autoChanges(auto.data), access: access.data ?? [], runs: runs.data ?? [] }), [data.items, data.updates, auto.data, access.data, runs.data]);
   const unread = unreadCount(list, seen);
+  const [quiet, setQuietLeft] = useState(() => quietMinutesLeft());
+  useEffect(() => { const f = () => setQuietLeft(quietMinutesLeft()); window.addEventListener('crew-quiet-changed', f); const t = window.setInterval(f, 30_000); return () => { window.removeEventListener('crew-quiet-changed', f); window.clearInterval(t); }; }, []);
   const markSeen = () => momentsSeenStore.set(Date.now());
   return (
     <Popover onOpenChange={(o) => { if (!o && unread > 0) markSeen(); }}>
@@ -41,6 +44,11 @@ export function MomentsBell({ data, onNavigate }: { data: HqData; onNavigate: Na
             ))}
           </ul>
         )}
+        <div className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs">
+          <BellOff className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+          {quiet ? <><span className="flex-1 text-muted-foreground">Quiet for {quiet} more min: no sounds or voices.</span><button type="button" onClick={() => setQuiet(null)} className="hq-focus rounded-md px-2 py-1 font-bold hover:bg-muted">Sound back on</button></>
+            : <><span className="flex-1 text-muted-foreground">On a call? Silence sounds and voices.</span><button type="button" onClick={() => setQuiet(60)} className="hq-focus rounded-md px-2 py-1 font-bold hover:bg-muted">Quiet 1 hour</button></>}
+        </div>
       </PopoverContent>
     </Popover>
   );
