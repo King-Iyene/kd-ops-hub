@@ -15,6 +15,7 @@ import { IdeaReply } from './IdeaReply';
 import { FlowView } from './FlowTrail';
 import { PdfButton } from './PdfButton';
 import { ReplayView } from './ReplayView';
+import { SchedulesView } from './SchedulesView';
 import { ClaudeCodeQueue } from './ClaudeCodeQueue';
 import { meetingReport, orderReport, proposalReport } from './report';
 import { buildLanes, computeHandoffs, LANES, type LaneKey, type Navigate, type WorkCard } from './logic';
@@ -22,8 +23,8 @@ import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Face, Eyebrow, LoadingRows, Prose } from './ui';
 import type { HqData } from './useHq';
 
-export type WorkSub = 'board' | 'orders' | 'ideas' | 'handoffs' | 'flow' | 'replay' | 'claudecode';
-const SUBS: { key: WorkSub; label: string }[] = [{ key: 'board', label: 'Board' }, { key: 'orders', label: 'Orders' }, { key: 'ideas', label: 'Ideas' }, { key: 'handoffs', label: 'Hand-offs' }, { key: 'flow', label: 'Flow' }, { key: 'replay', label: 'Replay' }, { key: 'claudecode', label: 'Claude Code' }];
+export type WorkSub = 'board' | 'orders' | 'ideas' | 'handoffs' | 'flow' | 'replay' | 'claudecode' | 'schedules';
+const SUBS: { key: WorkSub; label: string }[] = [{ key: 'board', label: 'Board' }, { key: 'orders', label: 'Orders' }, { key: 'ideas', label: 'Ideas' }, { key: 'handoffs', label: 'Hand-offs' }, { key: 'flow', label: 'Flow' }, { key: 'replay', label: 'Replay' }, { key: 'claudecode', label: 'Claude Code' }, { key: 'schedules', label: 'Schedules' }];
 const LANE_TONE: Record<LaneKey, 'neutral' | 'signal' | 'warn' | 'ok'> = { planned: 'neutral', progress: 'signal', waiting: 'warn', done: 'ok' };
 const KIND_LABEL: Record<WorkCard['kind'], string> = { order: 'Order', proposal: 'Proposal', meeting: 'Meeting', handoff: 'Hand-off', idea: 'Idea' };
 const PER_LANE = 25;
@@ -229,6 +230,7 @@ export function WorkView({ data, sub, onSub, onNavigate }: { data: HqData; sub: 
       {sub === 'ideas' ? <IdeasTab /> : null}
       {sub === 'flow' ? <FlowView data={data} /> : null}
       {sub === 'replay' ? <ReplayView data={data} /> : null}
+      {sub === 'schedules' ? <SchedulesView /> : null}
       {sub === 'claudecode' ? <ClaudeCodeQueue data={data} /> : null}
       {sub === 'handoffs' ? <div className="rounded-2xl border border-border bg-card p-4"><HandoffsTab /></div> : null}
     </div>
