@@ -7,6 +7,7 @@ import { buildOrgTree, type OrgNode } from '../orgChart';
 import { useLatestRuns, useWakeQueue } from './hooks';
 import { agentLoads } from './agentLoad';
 import { usePausedIds } from './pause';
+import { HiringGaps } from './HiringGaps';
 import { AgentRunsLine } from './AgentLimits';
 import { UsageChip, UsageStrip, UsageView } from './UsageView';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
       <div className="space-y-5">
+        <HiringGaps data={data} />
         <HqCard flat className="hq-pad"><Eyebrow>Who reports to whom</Eyebrow><div className="mt-3"><OrgChart tree={tree} onOpen={onOpen} paused={paused} /></div></HqCard>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
