@@ -28,6 +28,16 @@ const CALL_SRC = join(HERE, 'crew-call.mjs').replace(/\\/g, '/');
 // the session ends after 2 turns having done nothing (no run, no reply) while still spending tokens. So the path is shown quoted in every prompt, and the allow rule is given in every spelling.
 export const callCommand = (call = CALL) => (/\s/.test(call) ? `node "${call}"` : `node ${call}`);
 export const callRules = (call = CALL) => (/\s/.test(call) ? [`Bash(node "${call}":*)`, `Bash(node '${call}':*)`, `Bash(node ${call}:*)`] : [`Bash(node ${call}:*)`]);
+// The agents run on the owner's Claude PLAN login, never on a pay-per-token API key. Claude Code prefers ANTHROPIC_API_KEY over the login when the variable is set, so a stray key on this PC
+// would silently move every agent onto API billing. Every `claude` process this daemon starts gets the environment WITHOUT these variables (and without the switches to Bedrock or Vertex).
+export const BILLING_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX'];
+export function planEnv(env = process.env) {
+  const out = { ...env };
+  for (const k of BILLING_ENV) delete out[k];
+  return out;
+}
+/** The names of the billing variables that are set in this environment (empty when none): used to warn once at start. */
+export const billingEnvFound = (env = process.env) => BILLING_ENV.filter((k) => typeof env[k] === 'string' && env[k] !== '');
 try { mkdirSync(WORK_DIR, { recursive: true }); } catch { /* it will fail loudly when a task starts */ }
 /** Pictures the owner attached are only needed while the executive answers: anything older than two days is removed. */
 export function sweepAttachments(dir = ATTACH_DIR, maxAgeMs = 2 * 86_400_000, now = Date.now()) {
@@ -458,7 +468,7 @@ function runTaskInner(task) {
     // the task goes in through stdin (a long multi-line prompt breaks on the Windows command line)
     const child = spawn(CLAUDE, ['-p', '--model', model, '--output-format', 'json', ...effortArgs(tier), ...(noConnectors(task) ? ['--strict-mcp-config'] : []), '--allowedTools', ...callRules(), ...readToolsFor(task.slug), ...roDirs.flatMap((d) => ['--add-dir', d]), '--settings', HOOKS_FILE], {
       cwd: WORK_DIR,
-      env: { ...process.env, CREW_KEY: key, CREW_ATTACH_DIR: ATTACH_DIR, CREW_READ_ANY: task.slug === 'engineering_head' ? '1' : '', CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '', ...accountEnv(task) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+      env: { ...planEnv(process.env), CREW_KEY: key, CREW_ATTACH_DIR: ATTACH_DIR, CREW_READ_ANY: task.slug === 'engineering_head' ? '1' : '', CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: '', CREW_MAIL_READ: MAIL_SLUGS.has(task.slug) ? '1' : '', ...accountEnv(task) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
     child.stdin.on('error', () => undefined);
     child.stdin.end(promptFor(task));
@@ -508,7 +518,7 @@ export function settleAuth(profile, status, previous) {
 const authStatusOnce = (profile) => new Promise((resolve) => {
   const dir = accountConfigDir(profile);
   if (!dir) { resolve({ signedIn: false, email: '' }); return; }   // no sign-in folder at all: that IS an answer
-  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (_err, stdout) => resolve(isAuthAnswer(stdout) ? parseAuthStatus(stdout) : { signedIn: false, email: '', unknown: true }));
+  execFile(CLAUDE, ['auth', 'status', '--json'], { env: { ...planEnv(process.env), CLAUDE_CONFIG_DIR: dir }, timeout: 20000, windowsHide: true, shell: process.platform === 'win32' }, (_err, stdout) => resolve(isAuthAnswer(stdout) ? parseAuthStatus(stdout) : { signedIn: false, email: '', unknown: true }));
 });
 const authStatus = async (profile) => {
   const first = await authStatusOnce(profile);
@@ -525,7 +535,7 @@ function startLogin(profile, email) {
   try { mkdirSync(dir, { recursive: true }); } catch { /* the spawn below reports it */ }
   logins.set(profile, Date.now());
   log(`opening Claude's login for the "${profile}" account on this PC${email ? ' (' + email + ')' : ''}`);
-  const child = spawn(CLAUDE, ['auth', 'login', ...(email ? ['--email', email] : [])], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, stdio: 'ignore', windowsHide: false, shell: process.platform === 'win32' });
+  const child = spawn(CLAUDE, ['auth', 'login', ...(email ? ['--email', email] : [])], { env: { ...planEnv(process.env), CLAUDE_CONFIG_DIR: dir }, stdio: 'ignore', windowsHide: false, shell: process.platform === 'win32' });
   const timer = setTimeout(() => child.kill(), 5 * 60_000);
   child.on('close', () => { clearTimeout(timer); logins.delete(profile); });
   child.on('error', (e) => { clearTimeout(timer); logins.delete(profile); log(`could not open the login: ${e.message}`); });
@@ -816,7 +826,7 @@ async function removeWorktree(dir) {
 function engineerSession(key, p, dir, branch, retry) {
   return new Promise((resolve) => {
     const child = spawn(CLAUDE, ['-p', '--model', MODEL_ENGINEER, '--output-format', 'json', '--effort', EFFORT_ENGINEER, '--strict-mcp-config', '--allowedTools', ...ENGINEER_TOOLS, '--settings', ENGINEER_HOOKS_FILE], {
-      cwd: dir, env: { ...process.env, CREW_KEY: key, CREW_ENGINEER_ROOT: dir, CREW_CALL: CALL, GIT_TERMINAL_PROMPT: '0' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+      cwd: dir, env: { ...planEnv(process.env), CREW_KEY: key, CREW_ENGINEER_ROOT: dir, CREW_CALL: CALL, GIT_TERMINAL_PROMPT: '0' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
     });
     child.stdin.on('error', () => undefined);
     child.stdin.end(engineerExecutorPrompt('engineering_head', p, branch, retry));
@@ -963,7 +973,7 @@ async function executeApproved() {
         const tool = DRIVE + DRIVE_WRITE_TOOL[p.action];
         const allowed = zoho ? [...callRules(), ...ZOHO_WD_TOOLS] : [...callRules(), tool, ...(p.action === 'drive.create' ? [DRIVE + 'search_files'] : [])];
         const child = spawn(CLAUDE, ['-p', '--model', MODEL_TEAM, '--output-format', 'json', '--effort', EFFORT_TEAM, '--allowedTools', ...allowed, '--settings', HOOKS_FILE], {
-          cwd: WORK_DIR, env: { ...process.env, CREW_KEY: cfg[k], CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: zoho ? ZOHO_WRITE_OP[p.action] : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+          cwd: WORK_DIR, env: { ...planEnv(process.env), CREW_KEY: cfg[k], CREW_ZOHO_READ: '1', CREW_ZOHO_ALLOW: zoho ? ZOHO_WRITE_OP[p.action] : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
         });
         child.stdin.on('error', () => undefined);
         child.stdin.end(executorPrompt(slug, p));
@@ -1077,7 +1087,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && pro
   const dir = accountConfigDir(key) ?? join(ACCOUNTS_DIR, key);
   mkdirSync(dir, { recursive: true });
   console.log(`Signing in the "${key}" account. Claude Code opens now with its own folder (${dir}). Type /login, sign in to the account, then /exit. Your own Claude Code login is not touched.`);
-  const r = spawnSync(CLAUDE, [], { stdio: 'inherit', env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, windowsHide: false, shell: process.platform === 'win32' });
+  const r = spawnSync(CLAUDE, [], { stdio: 'inherit', env: { ...planEnv(process.env), CLAUDE_CONFIG_DIR: dir }, windowsHide: false, shell: process.platform === 'win32' });
   process.exit(r.status ?? 0);
 }
 
@@ -1125,6 +1135,8 @@ async function startDaemon() {
   if (!lock.held) log(`could not reserve the one-copy lock (${lock.note}): carrying on`);
   loadLimits();
   log(`Crew daemon started. Polling every ${POLL_MS / 1000}s, at most ${MAX_PARALLEL} at a time.`);
+  const stray = billingEnvFound();
+  if (stray.length) log(`WARNING: ${stray.join(', ')} is set on this PC. The agents ignore it (they run on your Claude plan login, never on a pay-per-token key), so nothing is billed to the API.`);
   setInterval(() => { void inboxSweep(); }, 10 * 60_000);
   setTimeout(() => { void inboxSweep(); }, 60_000);
   setInterval(() => { void tick(); }, POLL_MS);

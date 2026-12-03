@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { webFireText, webFireRequest, webRoutineReady, onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth } from './crew-daemon.mjs';
+import { webFireText, webFireRequest, webRoutineReady, onlineDispatchArgs, FINANCE_DEEP_DIVE, roleInitiative, isOwnerChat, waitingOnActive, accountConfigDir, filesToUpdate, hasLocalClone, sha256, COMPILE_REASON, morningReason, dueRoundSlot, roundReason, spaceFreeCall, allLimited, limitEnd, noConnectors, pickAccount, callCommand, callRules, deniedWork, classifyFailure, pushEvent, keyState, mergeKeys, canFastForward, parseAuthStatus, branchFor, effortArgs, engineerExecutorPrompt, prUrlOf, promptFor, sweepDue, tierFor, dueRoundSlots, acquireInstanceLock, parseResetText, limitsToSave, limitToReport, isAuthAnswer, settleAuth, planEnv, billingEnvFound, BILLING_ENV } from './crew-daemon.mjs';
 
 const p = { id: 'ABCDEF12-3456', action: 'external.github', payload: { task: 'Fix the login button on /Auth page!', repo: 'King-Iyene/kd-ops-hub', paths_hint: ['src/auth'] } };
 
@@ -630,5 +630,23 @@ describe('Arthur on Claude web (cloud routine)', () => {
     expect(webRoutineReady('', 'sk-ant-oat01-abc')).toBe(false);
     expect(webRoutineReady('trig_01ABC', 'sk-ant-api03-abc')).toBe(false);
     expect(webRoutineReady('routine_1', 'sk-ant-oat01-abc')).toBe(false);
+  });
+});
+
+describe('plan login only (no pay-per-token key)', () => {
+  const env = { PATH: '/bin', HOME: '/h', ANTHROPIC_API_KEY: 'sk-ant-api03-x', ANTHROPIC_AUTH_TOKEN: 't', CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_CODE_USE_VERTEX: '1', CLAUDE_CODE_OAUTH_TOKEN: 'keep-me' };
+  it('removes every billing variable and keeps everything else', () => {
+    const out = planEnv(env);
+    for (const k of BILLING_ENV) expect(out).not.toHaveProperty(k);
+    expect(out).toMatchObject({ PATH: '/bin', HOME: '/h', CLAUDE_CODE_OAUTH_TOKEN: 'keep-me' });
+  });
+  it('does not change the environment it was given', () => {
+    planEnv(env);
+    expect(env.ANTHROPIC_API_KEY).toBe('sk-ant-api03-x');
+  });
+  it('reports which billing variables are set, ignoring empty ones', () => {
+    expect(billingEnvFound(env)).toEqual(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX']);
+    expect(billingEnvFound({ ANTHROPIC_API_KEY: '' })).toEqual([]);
+    expect(billingEnvFound({})).toEqual([]);
   });
 });
