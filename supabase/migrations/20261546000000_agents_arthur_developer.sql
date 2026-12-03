@@ -4,7 +4,7 @@
 --     planned from A to Z with the cost, preferring zero or low cost (the only paid tools are Vercel and Supabase).
 --   * Agents get a way to change a person's manager, status or job title: the "people" write source. It is NEVER applied at once; it waits for the
 --     owner's click like every other money or access change (a status change can lock a person out).
--- Rollback: supabase/rollbacks/20261544_agents_arthur_developer_down.sql
+-- Rollback: supabase/rollbacks/20261546_agents_arthur_developer_down.sql
 
 -- 1. the people write source (people_head, cfo and engineering_head may propose; the owner approves)
 INSERT INTO public.crew_app_write_sources (source, relation, roles, ops, cols, create_fixed, stamp_created_by, stamp_note, soft, edit_where, delete_where, natural_key, rules)
