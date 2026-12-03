@@ -59,6 +59,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
   const paused = usePausedIds();
   const runs = useLatestRuns();
   const wakes = useWakeQueue();
+  const lastSaid = useMemo(() => { const m = new Map<string, string>(); for (const r of runs.data ?? []) if (!m.has(r.agent_id) && r.summary?.trim()) m.set(r.agent_id, r.summary.trim()); return m; }, [runs.data]);
   const loads = useMemo(() => agentLoads(wakes.data, Date.now()), [wakes.data]);
   const [q, setQ] = useState('');
   const { density, setDensity } = useDensity();
@@ -107,6 +108,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                         <span>Reports to</span>{boss ? <Chip>{boss.name.split(' ')[0]}</Chip> : <Chip tone="signal">You</Chip>}
                         {leads.length ? <><span>· Leads</span>{leads.slice(0, 3).map((l) => <Chip key={l.id}>{l.name.split(' ')[0]}</Chip>)}{leads.length > 3 ? <span>+{leads.length - 3}</span> : null}</> : null}
                       </p> : null}
+                      {lastSaid.get(a.id) ? <p className="line-clamp-2 text-xs text-muted-foreground" title={lastSaid.get(a.id)}>Last report: {lastSaid.get(a.id)}</p> : null}
                       {load ? <p className="flex flex-wrap items-center gap-1.5"><Chip tone={load.stuck ? 'risk' : 'neutral'}>{load.queued} waiting</Chip>{load.stuck ? <Chip tone="risk">Waiting {load.oldestMinutes} min: looks stuck</Chip> : null}</p> : null}
                       {!compact ? <p><UsageChip agentId={a.id} /></p> : null}
                       {!compact ? <AgentRunsLine agentId={a.id} /> : null}
