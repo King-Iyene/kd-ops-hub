@@ -12,6 +12,7 @@ import { DecisionCard } from './DecisionCard';
 import { useLatestRuns } from './hooks';
 import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
+import { StatusLights } from './StatusLights';
 import { PickupChip } from './Receipts';
 import { PdfButton } from './PdfButton';
 import { briefReport } from './report';
@@ -175,6 +176,8 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
   return (
     <div className="space-y-6">
       {data.error ? <ErrorState message={data.error} /> : null}
+      <StatusLights onNavigate={onNavigate} />
+
       <div className="hq-strip" aria-live="polite">
         <StripItem tone={decisions ? 'risk' : 'ok'} value={decisions} label={decisions === 1 ? 'decision waiting' : 'decisions waiting'} onClick={() => onNavigate('decisions')} />
         <StripItem tone={data.questionsOpen ? 'warn' : 'ok'} value={data.questionsOpen} label={data.questionsOpen === 1 ? 'question for you' : 'questions for you'} onClick={() => onNavigate('decisions')} />
