@@ -56,9 +56,9 @@ export function ProfileDialog({ x, y, onClose, name, avatar, online, presence, s
           <div className="relative px-4 pb-4">
             <div className="-mt-10 flex items-end gap-3">
               {avatar && (
-                <span className="relative shrink-0 rounded-full bg-[#052d3f] p-[3px]" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 22px ${color}${away ? '00' : '55'}` }}>
+                <span className="relative shrink-0 rounded-full bg-[#0b120e] p-[3px]" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 22px ${color}${away ? '00' : '55'}` }}>
                   <AvatarFace avatar={avatar} size={64} dim={away} />
-                  <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-[#052d3f]" style={{ background: color }} aria-label={presence ? presence.label : online ? 'Online' : 'Offline'} />
+                  <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-[#0b120e]" style={{ background: color }} aria-label={presence ? presence.label : online ? 'Online' : 'Offline'} />
                 </span>
               )}
               {role ? <span className="mb-1 ml-auto rounded-md border border-[#D6AC50]/35 bg-[#D6AC50]/10 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#E6C275]">{role}</span> : null}
@@ -67,7 +67,7 @@ export function ProfileDialog({ x, y, onClose, name, avatar, online, presence, s
             <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-medium" style={{ color: away ? '#b6c7d0' : '#eafcff', background: `${color}${away ? '1c' : '26'}` }}>
               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${away ? '' : 'animate-pulse'}`} style={{ background: color }} /><span className="truncate">{words}</span>
             </p>
-            {online && where && <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[#9fc9d8]"><MapPin className="h-3 w-3 shrink-0 text-[#00ECFF]/70" /><span className="truncate">{where}</span></p>}
+            {online && where && <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[#9fc9d8]"><MapPin className="h-3 w-3 shrink-0 text-[#ff8a3d]/70" /><span className="truncate">{where}</span></p>}
             {!online && <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-[#7fa9b9]"><Clock className="mt-px h-3 w-3 shrink-0" />Not in the office right now. Messages are saved for when they are back.</p>}
             {actions.length > 0 && (
               <div className="mt-3.5 space-y-2">
@@ -79,8 +79,8 @@ export function ProfileDialog({ x, y, onClose, name, avatar, online, presence, s
                     {rest.map((a) => (
                       <button
                         key={a.key} type="button" disabled={!!a.off} title={a.off ?? a.label} onClick={a.run}
-                        className="flex flex-col items-center gap-1 rounded-xl bg-[#00ECFF]/[0.08] px-1 py-1.5 text-[10.5px] font-semibold text-[#d8fbff] ring-1 ring-inset ring-[#00ECFF]/15 transition hover:-translate-y-px hover:bg-[#00ECFF]/[0.18] hover:ring-[#00ECFF]/40 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:translate-y-0"
-                      ><span className="text-[#00ECFF]">{a.icon}</span><span className="max-w-full truncate">{a.label}</span></button>
+                        className="flex flex-col items-center gap-1 rounded-xl bg-[#ff8a3d]/[0.08] px-1 py-1.5 text-[10.5px] font-semibold text-[#d8fbff] ring-1 ring-inset ring-[#ff8a3d]/15 transition hover:-translate-y-px hover:bg-[#ff8a3d]/[0.18] hover:ring-[#ff8a3d]/40 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:translate-y-0"
+                      ><span className="text-[#ff8a3d]">{a.icon}</span><span className="max-w-full truncate">{a.label}</span></button>
                     ))}
                   </div>
                 )}

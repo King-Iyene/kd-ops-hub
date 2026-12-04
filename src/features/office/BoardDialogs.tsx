@@ -49,7 +49,7 @@ export function PollsDialog({ open, onClose, polls, votes, me, isAdmin, canCreat
             const pct = t.total ? Math.round((t.counts[i] / t.total) * 100) : 0;
             return (
               <button key={i} type="button" disabled={p.closed} onClick={() => onVote(p.id, i)} className={`relative block w-full overflow-hidden rounded-xl border px-3 py-2 text-left text-sm transition ${t.mine === i ? 'border-primary/70' : 'border-white/10'} ${p.closed ? 'cursor-default' : 'hover:border-primary/60'}`}>
-                <span className={`absolute inset-y-0 left-0 transition-all duration-500 ${top > 0 && t.counts[i] === top ? 'bg-gradient-to-r from-[#006994]/70 to-[#00ECFF]/35' : 'bg-white/[0.07]'}`} style={{ width: pct + '%' }} />
+                <span className={`absolute inset-y-0 left-0 transition-all duration-500 ${top > 0 && t.counts[i] === top ? 'bg-gradient-to-r from-[#006994]/70 to-[#ff8a3d]/35' : 'bg-white/[0.07]'}`} style={{ width: pct + '%' }} />
                 <span className="relative flex items-center justify-between gap-2"><span className="flex items-center gap-1.5">{t.mine === i && <Check className="h-3.5 w-3.5 text-primary" />}{o}{top > 0 && t.counts[i] === top && t.total > 1 && <span className="rounded-full bg-[#D6AC50]/20 px-1.5 text-[10px] font-bold text-[#E6C275]">{p.closed ? 'Winner' : 'Leading'}</span>}</span><span className="text-xs font-semibold tabular-nums text-muted-foreground">{t.counts[i]} · {pct}%</span></span>
               </button>
             );
@@ -90,8 +90,8 @@ export function PollsDialog({ open, onClose, polls, votes, me, isAdmin, canCreat
 }
 
 const COLS = ['To do', 'Doing', 'Done'];
-const COL_STYLE = ['bg-white/[0.04]', 'bg-[#00ECFF]/[0.06]', 'bg-[#D6AC50]/[0.07]'];
-const COL_DOT = ['#8fb3c4', '#00ECFF', '#D6AC50'];
+const COL_STYLE = ['bg-white/[0.04]', 'bg-[#ff8a3d]/[0.06]', 'bg-[#D6AC50]/[0.07]'];
+const COL_DOT = ['#8fb3c4', '#ff8a3d', '#D6AC50'];
 
 /** A shared task board: three columns, anyone in the office can add a card and move it along. */
 export function TaskBoardDialog({ open, onClose, cards, me, isAdmin, onAdd, onMove, onDelete }: {
@@ -124,11 +124,11 @@ export function TaskBoardDialog({ open, onClose, cards, me, isAdmin, onAdd, onMo
         {err && <p className="text-xs text-destructive">{err}</p>}
         <div className="grid gap-3 md:grid-cols-3">
           {COLS.map((name, col) => (
-            <div key={name} onDragOver={(e) => { e.preventDefault(); if (over !== col) setOver(col); }} onDragLeave={() => setOver((o) => (o === col ? null : o))} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); setOver(null); const c = cards.find((x) => x.id === id); if (c && c.col !== col) onMove(id, col); }} className={`rounded-2xl border p-3 transition ${COL_STYLE[col]} ${over === col ? 'border-[#00ECFF]/60 ring-2 ring-[#00ECFF]/20' : 'border-white/[0.06]'}`}>
+            <div key={name} onDragOver={(e) => { e.preventDefault(); if (over !== col) setOver(col); }} onDragLeave={() => setOver((o) => (o === col ? null : o))} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); setOver(null); const c = cards.find((x) => x.id === id); if (c && c.col !== col) onMove(id, col); }} className={`rounded-2xl border p-3 transition ${COL_STYLE[col]} ${over === col ? 'border-[#ff8a3d]/60 ring-2 ring-[#ff8a3d]/20' : 'border-white/[0.06]'}`}>
               <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: COL_DOT[col] }} />{name}<span className="ml-auto rounded-full bg-white/10 px-1.5 text-[10px] tabular-nums text-foreground">{cards.filter((c) => c.col === col).length}</span></p>
               <div className="space-y-2">
                 {cards.filter((c) => c.col === col).map((c) => (
-                  <div key={c.id} draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; }} className="cursor-grab rounded-xl border border-white/[0.09] bg-card/80 p-2.5 text-sm shadow-sm transition hover:border-[#00ECFF]/30 active:cursor-grabbing">
+                  <div key={c.id} draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; }} className="cursor-grab rounded-xl border border-white/[0.09] bg-card/80 p-2.5 text-sm shadow-sm transition hover:border-[#ff8a3d]/30 active:cursor-grabbing">
                     <p className={`break-words ${col === 2 ? 'text-muted-foreground line-through decoration-[#D6AC50]/60' : ''}`}>{c.body}</p>
                     <div className="mt-1.5 flex items-center justify-between">
                       <div className="flex gap-1">

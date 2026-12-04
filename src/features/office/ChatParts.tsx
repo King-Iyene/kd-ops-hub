@@ -13,7 +13,7 @@ export function ReactionChips({ groups, nameOf, onToggle, mine }: { groups: Reac
     <div className={`mt-1 flex flex-wrap gap-1 ${mine ? 'justify-end' : 'justify-start'}`}>
       {groups.map((g) => (
         <button key={g.emoji} type="button" onClick={() => onToggle(g.emoji)} aria-pressed={g.mine} title={`${g.users.map(nameOf).join(', ')} reacted ${g.emoji}`}
-          className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset transition hover:scale-105 ${g.mine ? 'bg-[#00ECFF]/20 text-[#bff8ff] ring-[#00ECFF]/50' : 'bg-white/[0.07] text-foreground/90 ring-white/10 hover:bg-white/[0.12]'}`}>
+          className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset transition hover:scale-105 ${g.mine ? 'bg-[#ff8a3d]/20 text-[#bff8ff] ring-[#ff8a3d]/50' : 'bg-white/[0.07] text-foreground/90 ring-white/10 hover:bg-white/[0.12]'}`}>
           <span className="text-[14px] leading-none">{g.emoji}</span><span className="font-mono text-[11px] opacity-90">{g.count}</span>
         </button>
       ))}
@@ -24,7 +24,7 @@ export function ReactionChips({ groups, nameOf, onToggle, mine }: { groups: Reac
 /** Shown when you rest the pointer on a message: react with one tap, open every emoji, or delete (when you may). */
 export function MessageBar({ quick, onReact, onMore, onDelete, side }: { quick: string[]; onReact: (e: string) => void; onMore: () => void; onDelete?: () => void; side: 'left' | 'right' }) {
   return (
-    <div className={`absolute -top-4 z-10 hidden items-center gap-0.5 rounded-full bg-popover/95 px-1 py-0.5 shadow-lg ring-1 ring-[#00ECFF]/25 backdrop-blur group-hover/msg:flex group-focus-within/msg:flex ${side === 'right' ? 'right-2' : 'left-2'}`}>
+    <div className={`absolute -top-4 z-10 hidden items-center gap-0.5 rounded-full bg-popover/95 px-1 py-0.5 shadow-lg ring-1 ring-[#ff8a3d]/25 backdrop-blur group-hover/msg:flex group-focus-within/msg:flex ${side === 'right' ? 'right-2' : 'left-2'}`}>
       {quick.map((e) => (
         <button key={e} type="button" onClick={() => onReact(e)} title={`React ${e}`} aria-label={`React ${e}`} className="flex h-7 w-7 items-center justify-center rounded-full text-[16px] transition-transform hover:scale-125 hover:bg-white/10">{e}</button>
       ))}

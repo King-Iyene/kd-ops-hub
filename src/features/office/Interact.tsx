@@ -8,7 +8,7 @@ import { MAX_ZONES, ZONE_PRESETS, to12h, zoneAbbr, zoneParts } from './world/clo
 export interface BoardData { title: string; cards: { h: string; t: string }[] }
 
 /** KD brand light: cyan, gold and the teals around the logo colour. */
-const ACCENTS = ['#00ECFF', '#D6AC50', '#4CC9F0', '#8EE3C8', '#F0D28A', '#5AA9E6'];
+const ACCENTS = ['#ff8a3d', '#D6AC50', '#4CC9F0', '#8EE3C8', '#F0D28A', '#5AA9E6'];
 const num = (i: number) => String(i + 1).padStart(2, '0');
 
 /** The core values wall and the notice board: everyone reads it, admins edit it. */
@@ -66,7 +66,7 @@ export function BoardDialog({ open, kind, data, canEdit, saving, onClose, onSave
               </div>
             )}
             {empty ? (
-              <div className="rounded-2xl border border-dashed border-[#00ECFF]/25 bg-[#00ECFF]/[0.04] p-8 text-center">
+              <div className="rounded-2xl border border-dashed border-[#ff8a3d]/25 bg-[#ff8a3d]/[0.04] p-8 text-center">
                 <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl kd-gold">{isValues ? <Sparkles className="h-5 w-5" /> : <Pin className="h-5 w-5" />}</span>
                 <p className="font-semibold">{isMission ? 'Our mission and vision have not been written yet.' : isValues ? 'The values wall is waiting for its first value.' : 'No notices yet.'}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{canEdit ? (isMission ? 'Press Edit to write our mission and vision.' : 'Press Edit to write the first one.') : 'An admin will post here soon.'}</p>
@@ -127,7 +127,7 @@ export function BoardDialog({ open, kind, data, canEdit, saving, onClose, onSave
                 </div>
               ))}
               {draft.cards.length < 12 && (
-                <Button variant="outline" size="sm" className="border-[#00ECFF]/25 bg-transparent" onClick={() => setDraft({ ...draft, cards: [...draft.cards, { h: '', t: '' }] })}><Plus className="mr-1.5 h-4 w-4" />Add a card ({draft.cards.length}/12)</Button>
+                <Button variant="outline" size="sm" className="border-[#ff8a3d]/25 bg-transparent" onClick={() => setDraft({ ...draft, cards: [...draft.cards, { h: '', t: '' }] })}><Plus className="mr-1.5 h-4 w-4" />Add a card ({draft.cards.length}/12)</Button>
               )}
             </div>
             <DialogFooter>
@@ -214,7 +214,7 @@ export function ClockDialog({ open, zones, canEdit, saving, onClose, onSave }: {
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{city} · {zoneAbbr(z, now)}</p>
                 <p className="mt-1.5 font-mono text-3xl font-semibold tabular-nums">{t12.h12}:{String(m).padStart(2, '0')}<span className="text-lg text-muted-foreground">:{String(s).padStart(2, '0')}</span><span className="ml-1.5 text-sm font-semibold text-muted-foreground">{t12.pm ? 'PM' : 'AM'}</span></p>
                 <div className="mx-auto mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10" aria-hidden>
-                  <div className="h-full rounded-full" style={{ width: `${((h * 60 + m) / 1440) * 100}%`, background: 'linear-gradient(90deg,#006994,#00ECFF,#D6AC50)' }} />
+                  <div className="h-full rounded-full" style={{ width: `${((h * 60 + m) / 1440) * 100}%`, background: 'linear-gradient(90deg,#006994,#ff8a3d,#D6AC50)' }} />
                 </div>
                 <p className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
                   <span className={`kd-chip ${working ? '' : 'opacity-60'}`}>{working ? 'In office hours' : 'Outside office hours'}</span>

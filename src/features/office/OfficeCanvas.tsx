@@ -1567,7 +1567,7 @@ export function OfficeCanvas(props: Props) {
         for (const [id, pm] of p.peers.current) {
           const info = whoM.get(id);
           if (!info || info.uid === p.me.uid || (info.spaceId && info.spaceId !== p.spaceId)) continue;
-          ctx.fillStyle = '#38bdf8';
+          ctx.fillStyle = '#ff8a3d';
           ctx.beginPath(); ctx.arc(mx0 + pm.x * ks, my0 + pm.y * ks, 2.2, 0, Math.PI * 2); ctx.fill();
         }
         const mm = meRef.current;
