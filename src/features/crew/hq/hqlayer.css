@@ -252,3 +252,6 @@
 .hql-cp button[aria-current='page'] { color: #fff; border-bottom-color: #ff8a3d; }
 .hql-lights { background: rgba(8, 12, 10, 0.82); border: 1px solid rgba(231, 232, 224, 0.28); border-bottom: 0; }
 .hql-lights ul { font-size: 12px; font-weight: 600; color: #f4f5ee; }
+
+/* a Crew component inside an Overlay panel (the chat thread, the reply box) declares its own .crew-hq, which reset the colours to the old blue theme: let it inherit the panel's palette instead */
+.hq-cc .crew-hq.crew-hq, .hql-sheet .crew-hq.crew-hq, .hq-profile .crew-hq.crew-hq { color-scheme: dark; --background: inherit; --foreground: inherit; --card: inherit; --card-foreground: inherit; --popover: inherit; --popover-foreground: inherit; --muted: inherit; --muted-foreground: inherit; --border: inherit; --input: inherit; --primary: inherit; --primary-foreground: inherit; --ring: inherit; --accent: inherit; --accent-foreground: inherit; --secondary: inherit; --secondary-foreground: inherit; --destructive: inherit; --hq-signal: inherit; --hq-signal-ink: inherit; --hq-ok: inherit; --hq-warn: inherit; --hq-risk: inherit; --hq-idle: inherit; --hq-meet: inherit; --hq-think: inherit; --hq-radius: inherit; --hq-radius-sm: inherit; --hq-accent: inherit; }
