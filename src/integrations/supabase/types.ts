@@ -8397,6 +8397,40 @@ export type Database = {
           },
         ]
       }
+      crew_schedule_log: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          jobname: string
+          new_active: boolean | null
+          new_schedule: string | null
+          old_active: boolean | null
+          old_schedule: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          jobname: string
+          new_active?: boolean | null
+          new_schedule?: string | null
+          old_active?: boolean | null
+          old_schedule?: string | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          jobname?: string
+          new_active?: boolean | null
+          new_schedule?: string | null
+          old_active?: boolean | null
+          old_schedule?: string | null
+        }
+        Relationships: []
+      }
       crew_settings: {
         Row: {
           active_claude_account: string | null
@@ -33076,6 +33110,7 @@ export type Database = {
         Args: { p_ids: string[] }
         Returns: undefined
       }
+      crew_cron_gap_minutes: { Args: { p_expr: string }; Returns: number }
       crew_daemon_health_status: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -33603,6 +33638,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
+          editable: boolean
+          jobid: number
           jobname: string
           last_message: string
           last_run: string
@@ -33658,6 +33695,10 @@ export type Database = {
       crew_set_paused: {
         Args: { p_agent: string; p_paused: boolean }
         Returns: Json
+      }
+      crew_set_schedule: {
+        Args: { p_active?: boolean; p_jobname: string; p_schedule?: string }
+        Returns: undefined
       }
       crew_set_standing_permission: {
         Args: {
