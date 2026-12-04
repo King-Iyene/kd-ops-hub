@@ -26,6 +26,8 @@ import { Btn, Chip, EmptyState, Eyebrow, Face, LoadingRows, Prose, StatusLine } 
 import type { HqData } from './useHq';
 import { useWakeQueue } from './hooks';
 import { enterToSend } from '../enterToSend';
+import { VoicePlayer } from './VoicePlayer';
+import { WING_COLOR, agentWingState } from '../../office/world/wingGlow';
 
 type Tab = 'overview' | 'messages' | 'memory' | 'activity';
 const TABS: { key: Tab; label: string }[] = [{ key: 'overview', label: 'Overview' }, { key: 'messages', label: 'Messages' }, { key: 'memory', label: 'Memory' }, { key: 'activity', label: 'Activity' }];
@@ -35,6 +37,49 @@ const NOTE_KINDS: { key: string; label: string; teach: string }[] = [
 ];
 const SOURCE_LABEL: Record<string, string> = { proposal_outcome: 'from a decision', owner_feedback: 'from you', self_review: 'self-review', order_veto: 'from an order', ci_result: 'from a build', other: 'other' };
 const human = (s: string) => { const t = s.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+/** "At the desk now": the latest work, the numbers, 14 days of runs, and what this agent is waiting on you for, with the voice and a Reply. */
+function DeskNow({ agent, data, onReply }: { agent: CrewAgent; data: HqData; onReply: () => void }) {
+  const runs = useCrewRuns(agent.id);
+  const list = useMemo(() => runs.data ?? [], [runs.data]);
+  const latest = list.find((r) => r.summary) ?? list[0];
+  const ok = list.filter((r) => r.ok).length;
+  const failed = list.filter((r) => r.ok === false).length;
+  const days = useMemo(() => {
+    const now = Date.now();
+    const out = new Array<number>(14).fill(0);
+    for (const r of list) { const d = Math.floor((now - new Date(r.started_at).getTime()) / 86_400_000); if (d >= 0 && d < 14) out[13 - d]++; }
+    return out;
+  }, [list]);
+  const peak = Math.max(1, ...days);
+  const waiting = useMemo(() => data.messages.filter((m) => m.from_agent === agent.id && m.to_owner).sort((a, b) => b.created_at.localeCompare(a.created_at))[0], [data.messages, agent.id]);
+  const first = agent.name.split(' ')[0];
+  return (
+    <div className="hq-desk space-y-4">
+      <section>
+        <p className="hq-desk-eyebrow">At the desk now</p>
+        <p className="hq-desk-now">{latest?.summary ? latest.summary.slice(0, 160) : agent.status === 'offline' ? 'Away.' : 'Standing by.'}</p>
+      </section>
+      <section className="hq-desk-stats" aria-label="Numbers">
+        <div><b>{list.length}</b><span>Runs</span></div>
+        <div><b>{ok}</b><span>Ok</span></div>
+        <div><b>{failed}</b><span>Failed</span></div>
+        <div><b>{latest ? ago(latest.started_at).replace(' ago', '') : '–'}</b><span>Last run</span></div>
+      </section>
+      <section>
+        <p className="hq-desk-eyebrow">14 days of runs</p>
+        <div className="hq-desk-bars" role="img" aria-label={`Runs per day for 14 days, most ${peak}`}>{days.map((n, i) => <i key={i} style={{ height: `${Math.max(6, (n / peak) * 100)}%` }} />)}</div>
+      </section>
+      {waiting ? (
+        <section className="hq-desk-wait">
+          <p className="hq-desk-eyebrow">Waiting on you · {ago(waiting.created_at).replace(' ago', '')}</p>
+          <p className="hq-desk-msg">{waiting.body.replace(/[*_`#>]/g, '').slice(0, 220)}</p>
+          <div className="hq-desk-act"><VoicePlayer id={waiting.id} text={waiting.body} slug={agent.slug} name={agent.name} variant="compact" /><button type="button" className="hql-reply hql-focus" onClick={onReply}>Reply to {first}</button></div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
 
 function Overview({ agent }: { agent: CrewAgent }) {
   const recentRuns = useCrewRuns(agent.id);
@@ -211,8 +256,9 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
         {agent ? (
           <>
             <SheetHeader className="space-y-3 border-b border-border p-5 text-left">
+              <p className="hq-desk-eyebrow">Selected · Reports to {data.byId.get(agent.reports_to ?? '')?.name ?? 'you'}</p>
               <div className="flex items-center gap-4 pr-8">
-                <Face agent={agent} size={56} paused={paused} />
+                <span className="hq-desk-ring" style={{ ['--c' as string]: WING_COLOR[agentWingState(agent)] }}><Face agent={agent} size={56} paused={paused} /></span>
                 <div className="min-w-0 flex-1">
                   <SheetTitle className="text-xl [overflow-wrap:anywhere]">{agent.name}</SheetTitle>
                   <SheetDescription className="[overflow-wrap:anywhere]">{agent.title}</SheetDescription>
@@ -226,7 +272,7 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
               </div>
             </SheetHeader>
             <div className={cn('min-h-0 min-w-0 flex-1', tab === 'messages' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto overflow-x-hidden p-5')} role="tabpanel">
-              {tab === 'overview' ? <Overview agent={agent} /> : null}
+              {tab === 'overview' ? <><DeskNow agent={agent} data={data} onReply={() => setTab('messages')} /><div className="mt-5"><Overview agent={agent} /></div></> : null}
               {tab === 'messages' ? <Messages agent={agent} data={data} paused={paused} /> : null}
               {tab === 'memory' ? <Memory agent={agent} data={data} /> : null}
               {tab === 'activity' ? <Activity agent={agent} /> : null}
