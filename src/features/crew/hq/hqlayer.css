@@ -18,7 +18,7 @@
 .hql-cp button[aria-current='page'] { color: #fff; border-bottom-color: var(--bone); }
 .hql-cp button i { margin-left: 7px; background: var(--or); color: #1a1008; font-style: normal; padding: 0 5px; letter-spacing: 0; }
 .hql-cp-nw { left: 18px; top: 14px; }
-.hql-cp-ne { right: 64px; top: 14px; }
+.hql-cp-ne { right: 18px; top: 50px; }
 .hql-cp-sw { left: 18px; bottom: 14px; }
 .hql-cp-se { right: 18px; bottom: 14px; }
 
