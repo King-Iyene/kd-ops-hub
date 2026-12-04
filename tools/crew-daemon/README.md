@@ -65,7 +65,7 @@ Give Arthur (Head of Engineering) a coding task in KDOps. He reads the repo read
 2. reads `CLAUDE.md` and the code, makes the smallest correct change, adds or adjusts tests, runs eslint and vitest on what it touched;
 3. commits, pushes branch `arthur/<slug>`, opens a pull request ("Generated with Claude Code") and reports the PR link back to Arthur (`report_done`).
 
-Arthur may merge his own PR once every check is green (the gate checks this itself); anything touching migrations, payment code, workflows or the crew daemon, and every pull request in KDPay and kd-recon, is left for you to merge. Hard guards (`crew-guard.mjs`, run by Claude Code before every tool call of that session):
+Arthur may merge his own PR once every check is green (the gate checks this itself); a database migration only with its rollback file in the same PR (owner decision 2026-12-03), and anything touching payment code, workflows or the crew daemon is left for you to merge; and every pull request in KDPay and kd-recon, is left for you to merge. Hard guards (`crew-guard.mjs`, run by Claude Code before every tool call of that session):
 no push to `main`/`master` or to any branch not starting with `arthur/`, no force push, no `gh pr close`, no merge unless the checks are green and the files are not sensitive, no reading `.env` or key files, nothing outside
 its worktree, no web or other connectors. Works in any repository under King-Iyene. Only `git` (including read-only branch listing and deleting his own merged arthur/ branches), `gh pr create/view/checks/list/merge`, `gh run list/view`, `npm`/`npx` test and lint, and `Read/Edit/Write/Glob/Grep` inside the worktree.
 

@@ -22,7 +22,7 @@ const MAIL_READ = /^ZohoMail_(list_accounts|list_folders|list_mails|list_labels|
 const SECRET_PATH = /(^|[\\/:])(\.env(\..*)?|crew-daemon\.env|id_(rsa|ed25519|ecdsa)[^\\/]*|[^\\/]*\.(pem|key|p12|pfx|keystore)|\.npmrc|\.netrc|credentials(\.json)?|secrets?(\.json|\.ya?ml)?)$/i;
 const GIT_OK = new Set(['status', 'diff', 'log', 'show', 'add', 'commit', 'checkout', 'switch', 'branch', 'push', 'fetch', 'rev-parse', 'ls-files', 'restore', 'ls-remote', 'for-each-ref']);
 // A merge is refused when the pull request touches anything where a mistake costs money or locks people out: the owner merges those himself.
-export const MERGE_BLOCKED_PATH = /^(supabase\/migrations\/|supabase\/rollbacks\/|\.github\/|tools\/crew-daemon\/|supabase\/functions\/[^/]*(pay|paystack|flutterwave|payroll|transfer|batch|crew-gateway)[^/]*\/|supabase\/functions\/_shared\/crew-gateway|.*\.env)/i;
+export const MERGE_BLOCKED_PATH = /^(\.github\/|tools\/crew-daemon\/|supabase\/functions\/[^/]*(pay|paystack|flutterwave|payroll|transfer|batch|crew-gateway)[^/]*\/|supabase\/functions\/_shared\/crew-gateway|.*\.env)/i;
 
 /** Asks GitHub (read only) about a pull request or a branch. Tests replace this. Returns parsed JSON, or null when GitHub cannot be reached. */
 export function ghJson(args) {
@@ -42,7 +42,10 @@ export function mergeDecision(num, gh = ghJson, repo = REPO) {
   if (!checks.length) return 'There are no checks on this pull request yet. Wait for them, then try again.';
   const bad = checks.filter((c) => !['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(String(c.conclusion || c.state || '').toUpperCase()));
   if (bad.length) return `Checks are not all green yet (${bad.map((c) => c.name || c.context || 'check').slice(0, 4).join(', ')}). Do not merge until they pass.`;
-  const hit = (Array.isArray(pr.files) ? pr.files : []).map((f) => String(f.path)).find((p) => MERGE_BLOCKED_PATH.test(p));
+  const paths = (Array.isArray(pr.files) ? pr.files : []).map((f) => String(f.path));
+  // a database migration may be merged by him only with its rollback file in the same pull request (the owner approved this on 2026-12-03)
+  if (paths.some((p) => /^supabase\/migrations\/[^/]+\.sql$/.test(p)) && !paths.some((p) => /^supabase\/rollbacks\/[^/]+\.sql$/.test(p))) return 'This pull request has a database migration but no rollback file in supabase/rollbacks/. Add one, push, and wait for the checks again.';
+  const hit = paths.find((p) => MERGE_BLOCKED_PATH.test(p));
   if (hit) return `This pull request touches ${hit}, which only the owner merges. Report the PR link and leave it open.`;
   return null;
 }
