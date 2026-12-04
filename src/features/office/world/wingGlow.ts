@@ -2,6 +2,6 @@
 // and the labels, so what you see from outside is the same light you find inside. The light itself is drawn in wingFx.ts and it moves.
 export type WingState = 'offline' | 'idle' | 'working' | 'needs';
 /** The colour of each state, exactly: green when they stand by, violet while they work, orange when something waits for you, grey when they are away. The roof, every room and the labels use these same values. */
-export const WING_COLOR: Record<WingState, string> = { idle: '#3f9a6e', working: '#7c5ce0', needs: '#f08a36', offline: '#7a828c' };
+export const WING_COLOR: Record<WingState, string> = { idle: '#3dffa6', working: '#b48cff', needs: '#ffb340', offline: '#b4bcc6' };
 export const WING_LABEL: Record<WingState, string> = { idle: 'Agents: standing by', working: 'Agents: working', needs: 'Agents: waiting for you', offline: 'Agents: offline' };
 export const asWingState = (v: unknown): WingState | null => (v === 'offline' || v === 'idle' || v === 'working' || v === 'needs' ? v : null);

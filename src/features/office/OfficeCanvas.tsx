@@ -1443,7 +1443,13 @@ export function OfficeCanvas(props: Props) {
         const base = WING_COLOR[p.wingState];
         const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.6 + 0.4 * Math.sin(now / 2400) : p.wingState === 'offline' ? 0.25 : 0.55;
         ctx.save();
-        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 14 * pulse + 6; ctx.globalAlpha = 0.5 * pulse + 0.1; ctx.lineWidth = 2;
+        // a wide soft halo first, then a thick bright core line on top, so the status colour is easy to see from far away
+        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 46 * pulse + 24; ctx.globalAlpha = 0.45 * pulse + 0.3; ctx.lineWidth = 14;
+        ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
+        ctx.shadowBlur = 20 * pulse + 10; ctx.globalAlpha = 1; ctx.lineWidth = 6;
+        ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
+        // a thin near-white centre makes the line look lit from inside
+        ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.restore();
       }
