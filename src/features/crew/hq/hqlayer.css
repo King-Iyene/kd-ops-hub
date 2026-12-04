@@ -190,3 +190,29 @@
 .hql-stack-n button { background: none; border: 1px solid rgba(231, 232, 224, 0.25); color: #cfd3c9; height: 22px; width: 24px; cursor: pointer; }
 .hql-stack-n button:disabled { opacity: 0.35; cursor: default; }
 .hql-stack-n span { margin-left: auto; }
+
+/* ONE palette for every Crew surface (the glass sheet, the Command Center, the agent panel, the banner): the app's own theme tokens are re-pointed, so every
+   screen inside (Today, Decisions, Work, Agents, Meetings, Memory, Settings and all their cards, chips, inputs and buttons) takes the Overlay look, light or dark app. */
+.hql-sheet.crew-hq.hq-lb.hq-lb, .hq-cc.crew-hq.hq-lb.hq-lb, .hq-notif.hq-notif.crew-hq {
+  color-scheme: dark;
+  --background: 150 20% 5%; --foreground: 60 10% 90%;
+  --card: 150 14% 9%; --card-foreground: 60 10% 90%;
+  --popover: 150 16% 8%; --popover-foreground: 60 10% 90%;
+  --muted: 150 10% 13%; --muted-foreground: 150 8% 68%;
+  --border: 150 8% 24%; --input: 150 8% 26%;
+  --primary: 24 100% 62%; --primary-foreground: 20 40% 8%; --ring: 24 100% 62%;
+  --accent: 150 10% 15%; --accent-foreground: 60 10% 92%;
+  --hq-signal: 24 100% 66%; --hq-signal-ink: 24 100% 72%; --hq-ok: 154 100% 62%; --hq-warn: 38 100% 62%; --hq-risk: 2 100% 72%;
+  --hq-idle: 150 8% 62%; --hq-meet: 262 100% 78%; --hq-think: 262 100% 78%;
+  --hq-radius: 2px; --hq-radius-sm: 2px;
+}
+.hql-sheet [class*='rounded-']:not(.rounded-full):not([class*='rounded-full']), .hq-cc [class*='rounded-']:not(.rounded-full):not([class*='rounded-full']) { border-radius: 2px; }
+.hql-sheet h1, .hql-sheet h2, .hql-sheet h3, .hq-cc h3 { font-family: 'Palatino Linotype', Palatino, Georgia, serif; font-weight: 400; letter-spacing: 0.01em; color: #f1f2f3; }
+.hql-sheet .hq-eyebrow, .hql-sheet [class*='uppercase'] { font-family: 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.14em; }
+.hql-sheet :where(button, [role='tab']) { font-family: inherit; }
+.hql-sheet .hq-update, .hql-sheet [class*='bg-card'] { background: rgba(20, 30, 26, 0.7); border-color: rgba(231, 232, 224, 0.18); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hql-sheet ::-webkit-scrollbar, .hq-cc ::-webkit-scrollbar { width: 8px; height: 8px; }
+.hql-sheet ::-webkit-scrollbar-thumb, .hq-cc ::-webkit-scrollbar-thumb { background: rgba(231, 232, 224, 0.22); }
+/* the floating inbox button, in the same palette */
+.crew-hq.crew-hq.fixed { --primary: 24 100% 62%; --primary-foreground: 20 40% 8%; border-radius: 0; }
+.crew-hq.crew-hq.fixed:not(.hq-signal-btn) { background: rgba(8, 12, 10, 0.88); color: #e7e8e0; border-color: rgba(231, 232, 224, 0.3); }
