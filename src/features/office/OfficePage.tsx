@@ -85,6 +85,7 @@ import { useCrewOwner } from '@/features/crew/useCrewOwner';
 import { useOfficeIntents } from './useOfficeIntents';
 import { AgentChatPanel } from '@/features/crew/components/AgentChatPanel';
 import '@/features/crew/hq/hq.css';
+import '@/features/crew/hq/hq-glass.css';
 import { BoardDialog, ClockDialog, type BoardData } from './Interact';
 import { cleanZones } from './world/clock';
 import { skyState, type SeasonMode, type TimeMode } from './world/sky';

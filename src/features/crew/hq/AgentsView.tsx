@@ -69,6 +69,14 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
   const tree = useMemo(() => buildOrgTree(data.agents), [data.agents]);
   const needle = q.trim().toLowerCase();
   const shown = data.agents.filter((a) => !needle || [a.name, a.title, a.department, a.role, a.activity].some((x) => (x ?? '').toLowerCase().includes(needle)));
+  // the team in wings (one per department), the leaders' wing first, busiest people first inside each
+  const wings = useMemo(() => {
+    const by = new Map<string, CrewAgent[]>();
+    for (const a of shown) { const k = a.department || 'Team'; by.set(k, [...(by.get(k) ?? []), a]); }
+    const rank = (st: string) => (st === 'waiting_approval' ? 0 : st === 'working' || st === 'thinking' ? 1 : st === 'meeting' ? 2 : st === 'idle' ? 3 : 4);
+    return [...by.entries()].map(([name, list]) => ({ name, list: [...list].sort((x, y) => rank(x.status) - rank(y.status) || x.name.localeCompare(y.name)), busy: list.filter((x) => x.status === 'working' || x.status === 'thinking').length }))
+      .sort((x, y) => (x.name === 'Executive' ? -1 : y.name === 'Executive' ? 1 : x.name.localeCompare(y.name)));
+  }, [shown]);
   if (data.loading) return <LoadingRows rows={3} label="Loading the team" />;
   return (
     <div className="space-y-6">
@@ -80,21 +88,23 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
       </div>
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
-      <div className="space-y-5">
-        <HiringGaps data={data} />
-        <VoicesCard agents={data.agents} />
-        <HqCard flat className="hq-pad"><Eyebrow>Who reports to whom</Eyebrow><div className="mt-3"><OrgChart tree={tree} onOpen={onOpen} paused={paused} /></div></HqCard>
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the team" placeholder="Search a name, or a job like payroll, tax, hiring…" className="hq-focus h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm" />
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
+            <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the team" placeholder="Search a name, or a job like payroll, tax, hiring…" className="hq-focus h-10 w-full rounded-full border border-input bg-background pl-10 pr-4 text-sm" />
           </div>
           <DensityToggle value={density} onChange={setDensity} />
-          </div>
-          {shown.length === 0 ? <EmptyState title="No one matches" action={<Btn tone="soft" onClick={() => setQ('')}>Clear the search</Btn>} /> : (
+        </div>
+        {shown.length === 0 ? <EmptyState title="No one matches" action={<Btn tone="soft" onClick={() => setQ('')}>Clear the search</Btn>} /> : wings.map((w) => (
+          <section key={w.name} className="space-y-3" aria-label={`${w.name} wing`}>
+            <header className="hq-wing-head">
+              <h2 className="hq-wing-name">{w.name}</h2>
+              <span className="hq-meta">{w.list.length} {w.list.length === 1 ? 'person' : 'people'}{w.busy ? ` · ${w.busy} working` : ''}</span>
+              <span className="hq-wing-rule" aria-hidden />
+            </header>
             <ul className={cn('grid gap-3 sm:grid-cols-2', compact ? '2xl:grid-cols-4' : '2xl:grid-cols-3')}>
-              {shown.map((a) => {
+              {w.list.map((a) => {
                 const isPaused = paused.has(a.id);
                 const boss = data.byId.get(a.reports_to ?? '');
                 const leads = data.agents.filter((x) => x.reports_to === a.id);
@@ -102,13 +112,12 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                 const load = loads.get(a.id);
                 return (
                   <li key={a.id} className="min-w-0">
-                    <HqCard interactive risk="none" data-status={isPaused ? 'paused' : a.status} className={`hq-presence flex h-full flex-col gap-3 hq-pad ${isPaused ? 'opacity-80' : ''}`}>
-                      <button type="button" onClick={() => onOpen(a)} className="hq-focus flex min-w-0 items-center gap-3 rounded-xl text-left" aria-label={`Open ${a.name}'s profile`}>
-                        <Face agent={a} size={52} paused={isPaused} />
-                        <span className="min-w-0 flex-1"><span className="block truncate font-bold">{a.name}</span><span className="block truncate text-xs text-muted-foreground">{a.title}</span><span className="mt-1 block"><StatusLine agent={a} paused={isPaused} /></span></span>
+                    <HqCard interactive risk="none" data-status={isPaused ? 'paused' : a.status} className={`hq-presence hq-person flex h-full flex-col gap-3 hq-pad ${isPaused ? 'opacity-80' : ''}`}>
+                      <button type="button" onClick={() => onOpen(a)} className="hq-focus flex min-w-0 items-center gap-3.5 rounded-2xl text-left" aria-label={`Open ${a.name}'s profile`}>
+                        <Face agent={a} size={compact ? 44 : 60} paused={isPaused} />
+                        <span className="min-w-0 flex-1"><span className="hq-person-name block truncate">{a.name}</span><span className="block truncate text-xs text-muted-foreground">{a.title}</span><span className="mt-1 block"><StatusLine agent={a} paused={isPaused} /></span></span>
                       </button>
                       {!compact ? <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <Chip>{a.department}</Chip>
                         <span>Reports to</span>{boss ? <Chip>{boss.name.split(' ')[0]}</Chip> : <Chip tone="signal">You</Chip>}
                         {leads.length ? <><span>· Leads</span>{leads.slice(0, 3).map((l) => <Chip key={l.id}>{l.name.split(' ')[0]}</Chip>)}{leads.length > 3 ? <span>+{leads.length - 3}</span> : null}</> : null}
                       </p> : null}
@@ -126,8 +135,11 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
                 );
               })}
             </ul>
-          )}
-        </div>
+          </section>
+        ))}
+        <HiringGaps data={data} />
+        <VoicesCard agents={data.agents} />
+        <details className="hq-fold"><summary>Who reports to whom</summary><div className="mt-3"><OrgChart tree={tree} onOpen={onOpen} paused={paused} /></div></details>
       </div>
       </>
       )}

@@ -688,3 +688,22 @@ describe('mail sweep recheck', () => {
     expect(r).toContain('sender, subject, date');
   });
 });
+
+describe('Auto model: the village picks by the kind of work', () => {
+  it('a routine sweep runs on the light model with no effort', () => {
+    const t = tierFor({ slug: 'ops_head', model: 'auto', role: 'sweep', reason: 'sweep' });
+    expect(t.model).toMatch(/haiku/);
+    expect(t.effort).toBe('');
+  });
+  it('anything else on Auto keeps the charter tier (never a surprise upgrade)', () => {
+    const t = tierFor({ slug: 'ops_head', model: 'auto', reason: 'Check the vendor list' });
+    expect(t.model).toMatch(/^claude-/);
+    expect(t.model).not.toMatch(/opus/);
+  });
+  it('a chat reply stays quick on Auto, even for the CFO', () => {
+    expect(tierFor({ slug: 'cfo', model: 'auto', reason: 'The owner wrote to you: how is cash?' }).effort).toBe('medium');
+  });
+  it('a fixed model is never overridden by the Auto logic', () => {
+    expect(tierFor({ slug: 'ops_head', model: 'claude-opus-5-5', role: 'sweep', reason: 'sweep' }).model).toBe('claude-opus-5-5');
+  });
+});

@@ -9,6 +9,7 @@ import { agentAvatar } from '@/features/office/world/agents';
 import type { CrewAgent, Risk } from '../crewDb';
 import { STATUS_LABEL } from '../orgChart';
 import './hq.css';
+import './hq-glass.css';
 
 import { statusTone, type Tone } from './tones';
 

@@ -10,6 +10,7 @@ import { AccessCards } from './AccessCards';
 import { HandoffIn } from './HandoffIn';
 import { AutoLogCard } from './AutoLogCard';
 import { DecisionCard } from './DecisionCard';
+import { FloorMap } from './FloorMap';
 import { useLatestRuns } from './hooks';
 import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
@@ -24,7 +25,7 @@ import { UpdateCard } from './UpdateCard';
 import { STATUS_WORD, statusTone } from './tones';
 import type { HqData } from './useHq';
 
-function greeting(d = new Date()) { const h = d.getHours(); return h < 5 ? 'Working late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+export function greeting(d = new Date()) { const h = d.getHours(); return h < 5 ? 'Working late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 
 function StripItem({ tone, value, label, onClick }: { tone: 'risk' | 'warn' | 'signal' | 'ok' | 'neutral'; value: number | string; label: string; onClick: () => void }) {
   return (
@@ -175,7 +176,8 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
 
   if (data.loading) return <LoadingRows rows={4} label="Loading today" />;
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
+    <div className="min-w-0 space-y-6">
       {data.error ? <ErrorState message={data.error} /> : null}
       <StatusLights onNavigate={onNavigate} />
 
@@ -199,8 +201,6 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
 
       <Brief data={data} onSend={actions} />
 
-      <AccessCards byId={data.byId} />
-
       <HandoffIn data={data} />
 
       <AutoLogCard byId={data.byId} />
@@ -217,6 +217,11 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
           </ul>
         </Section>
       ) : null}
+    </div>
+    <aside className="min-w-0 space-y-4 xl:sticky xl:top-[4.5rem]" aria-label="The floor and access">
+      <FloorMap agents={data.agents} onOpen={onOpenAgent} />
+      <AccessCards byId={data.byId} />
+    </aside>
     </div>
   );
 }

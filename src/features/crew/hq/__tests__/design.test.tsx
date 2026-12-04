@@ -17,7 +17,7 @@ const rgb = ([h, s, l]: [number, number, number]) => { const S = s / 100, L = l 
 const lum = (c: number[]) => { const v = c.map((x) => { const y = x / 255; return y <= 0.03928 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const ratio = (a: number[], b: number[]) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const mix = (fg: number[], bg: number[], a: number) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
-const SURFACE = { light: rgb([0, 0, 100]), dark: rgb([200, 28, 13]) };   // the app's --card in each theme
+const SURFACE = { light: rgb([0, 0, 100]), dark: rgb([240, 28, 14]) };   // the glass over the office, as an opaque stand-in: white in the light theme, deep dusk in the dark one
 
 describe('status colours: text in the colour is at least 4.5:1 on the card and on its own tint, in both themes', () => {
   for (const theme of ['light', 'dark'] as const) {

@@ -104,6 +104,8 @@ export const isOwnerChat = (task) => !!task && /^The owner wrote to you/.test(St
  *  (crew_claim_wakes). Only when a task does not carry them (an older database) does this fall back to the charter's tiers and the settings above.
  *  A routine inbox sweep or data pull runs at the team effort even for Hale (the charter: save high effort for the hard calls). */
 /** A task that asks for root-cause work: its text starts with DEEP: (the director marks the hand-off). */
+/** The owner set this agent's model to Auto. */
+export const isAuto = (task) => !!task && task.model === 'auto';
 export const isDeep = (task) => !!task && /^\s*DEEP:/i.test(String(task.reason ?? ''));
 export function tierFor(task) {
   const slug = task && task.slug;
@@ -113,7 +115,11 @@ export function tierFor(task) {
     if (LIGHT_SLUGS.has(slug)) return { model: MODEL_LIGHT, effort: EFFORT_LIGHT };
     return { model: MODEL_TEAM, effort: EFFORT_TEAM };
   })();
+  // "auto": the owner left the choice to the village. A routine sweep or look-up runs light and cheap, a chat reply on the team model, everything else on the agent's charter tier.
+  // Root-cause work is raised to the deep model below (only when one is configured), exactly as for an agent with a fixed model.
+  const auto = !!task && task.model === 'auto';
   let model = task && typeof task.model === 'string' && /^claude-[a-z0-9][a-z0-9.-]+$/.test(task.model) ? task.model : fallback.model;
+  if (auto && task.role === 'sweep') model = MODEL_LIGHT;
   // effort from the database when it is set; an unset effort means the fallback for that agent (and none at all for Haiku)
   const dbEffort = task && typeof task.effort === 'string' && task.effort ? task.effort : null;
   let effort = dbEffort ?? fallback.effort;

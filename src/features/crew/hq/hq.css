@@ -1,43 +1,43 @@
 /* Crew HQ design v4: flat and quiet. Its own neutral identity (it does not borrow the host app's brand colours): cool slate surfaces, one cobalt accent for actions and focus,
    muted status colours. Depth comes from 1px borders and surface steps, never from glow, blur or gradients. Only a working agent moves. HSL triplets: hsl(var(--x) / a). */
 
-/* Crew HQ re-points the app's own theme tokens, so every Tailwind class inside it (bg-card, border-border, text-muted-foreground, bg-primary...) takes this palette. */
+/* Crew HQ re-points the app's own theme tokens, so every Tailwind class inside it (bg-card, border-border, text-muted-foreground, bg-primary...) takes this palette.
+   v5 "glass over the office": neutral silver in the light theme, graphite in the dark one, graphite and white for actions, a soft violet for "working". Not the host app's brand colours. */
 .crew-hq {
-  /* neutrals: Radix Slate, light */
-  --background: 240 25% 98%; --foreground: 210 12% 13%;
-  --card: 0 0% 100%; --card-foreground: 210 12% 13%;
-  --popover: 0 0% 100%; --popover-foreground: 210 12% 13%;
-  --muted: 240 8% 94%; --muted-foreground: 220 5% 38%;
-  --border: 240 11% 86%; --input: 240 9% 80%;
-  --primary: 209 88% 43%; --primary-foreground: 0 0% 100%; --ring: 209 88% 43%;
-  --accent: 240 8% 94%; --accent-foreground: 210 12% 13%;
+  --background: 220 14% 96%; --foreground: 220 20% 12%;
+  --card: 0 0% 100%; --card-foreground: 220 20% 12%;
+  --popover: 0 0% 100%; --popover-foreground: 220 20% 12%;
+  --muted: 220 12% 92%; --muted-foreground: 220 9% 36%;
+  --border: 220 10% 82%; --input: 220 9% 72%;
+  --primary: 220 12% 14%; --primary-foreground: 0 0% 100%; --ring: 220 10% 40%;
+  --accent: 220 12% 92%; --accent-foreground: 220 20% 12%;
 
-  --hq-signal: 209 88% 43%;          /* cobalt (Radix Blue 9, light): actions, focus, "working" */
-  --hq-signal-ink: 209 88% 38%;
-  --hq-ok: 153 60% 28%;
-  --hq-warn: 35 100% 30%;
-  --hq-risk: 358 65% 46%;
-  --hq-idle: 220 5% 42%;
-  --hq-meet: 209 60% 38%;
-  --hq-think: 209 60% 38%;
-  --hq-brass: var(--hq-signal);      /* kept as a name for older rules: now the same cobalt */
+  --hq-signal: 262 42% 46%;          /* steel blue: "working" and focus */
+  --hq-signal-ink: 262 42% 42%;
+  --hq-ok: 150 45% 20%;
+  --hq-warn: 30 85% 25%;
+  --hq-risk: 5 62% 36%;
+  --hq-idle: 220 8% 38%;
+  --hq-meet: 250 35% 40%;
+  --hq-think: 250 35% 40%;
+  --hq-brass: var(--hq-signal);      /* kept as a name for older rules */
   --hq-s1: 4px; --hq-s2: 8px; --hq-s3: 12px; --hq-s4: 16px; --hq-s5: 24px; --hq-s6: 32px;
   --hq-pad-sm: var(--hq-s3); --hq-pad: var(--hq-s4); --hq-pad-lg: 20px; --hq-pad-xl: var(--hq-s5);
-  --hq-radius: 12px; --hq-radius-sm: 8px;
+  --hq-radius: 20px; --hq-radius-sm: 12px;
   --hq-gap: var(--hq-s4);
   background: hsl(var(--background)); color: hsl(var(--foreground));
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 html.dark .crew-hq {
-  --background: 240 5% 7%; --foreground: 210 8% 94%;
-  --card: 210 7% 10%; --card-foreground: 210 8% 94%;
-  --popover: 220 6% 13%; --popover-foreground: 210 8% 94%;
-  --muted: 220 6% 14%; --muted-foreground: 216 6% 71%;
-  --border: 214 8% 23%; --input: 214 8% 28%;
-  --primary: 213 75% 47%; --primary-foreground: 0 0% 100%; --ring: 211 100% 62%;
-  --accent: 220 6% 16%; --accent-foreground: 210 8% 94%;
-  --hq-signal: 211 100% 66%; --hq-signal-ink: 211 100% 72%;
-  --hq-ok: 150 65% 54%; --hq-warn: 47 100% 54%; --hq-risk: 2 100% 79%; --hq-idle: 216 6% 66%; --hq-meet: 211 100% 72%; --hq-think: 211 100% 72%;
+  --background: 220 8% 8%; --foreground: 220 12% 95%;
+  --card: 220 7% 13%; --card-foreground: 220 12% 95%;
+  --popover: 220 7% 14%; --popover-foreground: 220 12% 95%;
+  --muted: 220 6% 19%; --muted-foreground: 220 8% 72%;
+  --border: 220 6% 28%; --input: 220 6% 32%;
+  --primary: 0 0% 96%; --primary-foreground: 220 15% 8%; --ring: 220 8% 70%;
+  --accent: 220 6% 20%; --accent-foreground: 220 12% 95%;
+  --hq-signal: 262 80% 82%; --hq-signal-ink: 262 80% 86%;
+  --hq-ok: 150 32% 64%; --hq-warn: 38 72% 64%; --hq-risk: 5 70% 76%; --hq-idle: 220 8% 70%; --hq-meet: 250 55% 80%; --hq-think: 250 55% 80%;
 }
 .hq-root { border-radius: 16px; padding: 14px; }
 @media (min-width: 768px) { .hq-root { padding: 22px; } }

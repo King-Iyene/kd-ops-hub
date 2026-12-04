@@ -18,6 +18,7 @@ import { LimitBanner } from './hq/LimitsCard';
 import { Btn, EmptyState, ErrorState, Face, Kbd, LoadingRows } from './hq/ui';
 import { useHqAttention, useHqData } from './hq/useHq';
 import './hq/hq.css';
+import './hq/hq-glass.css';
 
 export const OPEN_MAILBOX = 'crew-open-mailbox';
 

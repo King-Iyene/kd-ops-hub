@@ -18,15 +18,15 @@ describe('the Model box in an agent profile', () => {
 
   it('shows the model and effort that are saved, and writes nothing on its own', () => {
     box();
-    expect((screen.getByLabelText('Model for Edmund Whitcombe') as HTMLSelectElement).value).toBe('claude-haiku-5-5');
-    expect((screen.getByLabelText('Thinking effort for Edmund Whitcombe') as HTMLSelectElement).value).toBe('');
+    expect(screen.getByRole('radio', { name: 'Haiku' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getAllByRole('radio', { name: 'Auto' }).map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true']);   // model Auto is off, effort Auto (not set) is on
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
   it('saves only after a change and only when Save is pressed', () => {
     box({ model: 'claude-sonnet-5-5', effort: 'medium' });
-    fireEvent.change(screen.getByLabelText('Thinking effort for Edmund Whitcombe'), { target: { value: 'high' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'High' }));
     expect(screen.getByText('Not saved yet')).toBeTruthy();
     expect(mocks.mutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -36,10 +36,17 @@ describe('the Model box in an agent profile', () => {
 
   it('can set a different model, and keeps a model that is not in the list selectable', () => {
     box({ model: 'claude-future-9' });
-    const sel = screen.getByLabelText('Model for Edmund Whitcombe') as HTMLSelectElement;
-    expect(sel.value).toBe('claude-future-9');
-    fireEvent.change(sel, { target: { value: 'claude-opus-5-5' } });
+    expect(screen.getByRole('radio', { name: 'claude-future-9' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Opus' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(mocks.mutate.mock.calls[0][0]).toMatchObject({ model: 'claude-opus-5-5' });
+  });
+
+  it('Auto is a choice, saved as "auto", with a plain explanation', () => {
+    box({ model: 'claude-sonnet-5-5' });
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Auto' })[0]);
+    expect(screen.getByText(/On Auto: the village picks for Edmund/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(mocks.mutate.mock.calls[0][0]).toMatchObject({ model: 'auto', effort: '' });
   });
 });
