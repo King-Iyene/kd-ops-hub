@@ -5,6 +5,7 @@ import { Coins } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CrewAgent } from '../crewDb';
 import { useUsage } from './queries';
+import { CostCard } from './OverviewCards';
 import { agentChip, addDays, dailySeries, dayKey, fmtChange, fmtCost, fmtTokens, hasCost, LONG_DAY, perAgent, periodTotals, SHORT_DAY, weekStart, weeklySeries, type Totals, type UsageRow } from './usage';
 import { Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, LoadingRows } from './ui';
 import { LimitsCard } from './LimitsCard';
@@ -204,6 +205,7 @@ function UsageBody({ data }: { data: HqData }) {
         <Stat label="This month" t={p.month} />
       </div>
       <WasteCard rows={rows} data={data} day={t} />
+      <CostCard rows={rows} data={data} day={t} />
       <p className="rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         Tokens are what each run read fresh (in) and wrote (out); cached tokens are counted apart because they are large and cheap.{' '}
         {known ? 'Cost shown is the API-equivalent estimate: you pay through your Claude plan, not per token.' : 'No cost was reported for these runs, so none is shown. On a Claude plan login you pay through the plan, not per token.'}

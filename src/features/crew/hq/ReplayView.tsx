@@ -171,6 +171,8 @@ function Stage({ data, events, at, cur, chap, chapterCount, subs, dayLabel }: { 
       <div className="rs-pic" style={plate ? { backgroundImage: `url(${PLATE})` } : undefined} data-plate={plate || undefined} />
       {!plate ? <div className="rs-plan" aria-hidden>
         <b className="rs-wing" style={{ ['--c' as string]: WING_COLOR[wing] }} />
+        {!portrait ? <s className="rs-table"><u /><u /><u /><u /></s> : null}
+        <s className="rs-door" />
         {rows.map((r) => <i key={r.a.id} style={{ left: r.x - 40, top: r.y - 12 }}><u /></i>)}
       </div> : null}
       <div className="rs-grade" /><div className="rs-tint" />

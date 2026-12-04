@@ -1,6 +1,6 @@
 import { asWingState } from './world/wingGlow';
 import { isAgentReporting } from './world/reporting';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bot, Copy, RotateCw, Undo2 as UndoIcon, Redo2 as RedoIcon, X as CloseIcon, Save as SaveIcon, Map as MapIcon, BellRing, Download, Hand, MoreHorizontal, Settings, Building2, Link as LinkIcon, UserPlus, Volume2, VolumeX, Pencil, Trash2, Minus, Plus, Footprints, LocateFixed, MessageCircle, Mic, Search, Video, Users, UserCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
@@ -51,7 +51,8 @@ import { OfflineRow, PersonRow, PlaceRow, SideTitle, SpaceRow, Tabs, shortWhere 
 import { useLastSeen } from './useLastSeen';
 import { PersonCard, type CardAction } from './PersonCard';
 import { SkyControl } from './SkyControl';
-import { AgentOverlay, type Spot as AgentSpot } from './overlay/AgentOverlay';
+import type { Spot as AgentSpot } from './overlay/AgentOverlay';
+const AgentOverlay = lazy(() => import('./overlay/AgentOverlay').then((m) => ({ default: m.AgentOverlay })));
 import { SkyPanel } from './SkyPanel';
 import { ambient } from './ambient';
 import { GamesDialog } from './GamesDialog';
@@ -1508,16 +1509,12 @@ function OfficeRoom() {
   }
 
   return (
-    <div className={inDesktopApp() ? 'flex h-screen min-h-[480px] flex-col gap-0' : 'flex h-[calc(100vh-7rem)] min-h-[480px] flex-col gap-3'}>
-      <div className={inDesktopApp() ? 'hidden' : 'flex flex-wrap items-center justify-between gap-2'}>
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight"><Building2 className="h-5 w-5" />Virtual Office</h1>
-          <p className="text-sm text-muted-foreground">
-            {space.name}{zone && zone.kind !== 'area' && zone.kind !== 'portal' ? ` · ${zone.name}` : ''} · {here.length} {here.length === 1 ? 'person' : 'people'} here
-            {!connected && ' · connecting…'}
-          </p>
-        </div>
-      </div>
+    <div className={inDesktopApp() ? 'relative flex h-screen min-h-[480px] flex-col gap-0' : 'relative flex h-[calc(100vh-4.5rem)] min-h-[480px] flex-col gap-0'}>
+      {/* one slim glass line over the top of the map: the title and who is here. The map takes the whole page. */}
+      <h1 className={inDesktopApp() ? 'hidden' : 'pointer-events-none absolute left-1/2 top-1.5 z-10 flex max-w-[80%] -translate-x-1/2 items-center gap-1.5 truncate rounded-sm border border-white/10 bg-black/45 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-white/85 backdrop-blur-md'}>
+        <Building2 className="h-3 w-3 shrink-0" aria-hidden /><span>Virtual Office</span>
+        <span className="truncate text-white/60">· {space.name}{zone && zone.kind !== 'area' && zone.kind !== 'portal' ? ` · ${zone.name}` : ''} · {here.length} {here.length === 1 ? 'person' : 'people'}{!connected && ' · connecting…'}</span>
+      </h1>
 
       <div className="flex min-h-0 flex-1 gap-3">
         <SlotAside slot={slot} shown={peopleShown}>
@@ -1661,7 +1658,7 @@ function OfficeRoom() {
           }}
         >
           {!editing && isCrewOwner && template === 'team' && agentInfos.length > 0 ? <button type="button" className="ao-toggle" aria-pressed={agentLabels} onClick={toggleAgentLabels} title="Name tags and leader lines for the agents">Agent labels</button> : null}
-          {showLabels && !editing ? <AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} /> : null}
+          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} /></Suspense> : null}
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
             spotsRef={showLabels && !editing ? agentSpots : undefined}

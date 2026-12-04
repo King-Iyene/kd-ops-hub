@@ -18,7 +18,7 @@ vi.mock('../../useCrew', () => {
   const noServerDismissals = { server: undefined, ready: false, save: vi.fn(), restore: vi.fn() };
   const mut = () => ({ mutate: vi.fn(), isPending: false });
   return {
-    useServerDismissals: () => noServerDismissals, useCrewAgents: () => q(team), useCrewPrivate: () => q([]), useCrewKnowledge: () => q([]), useCrewMistakes: () => q([]), useCrewNotes: () => q([]), useCrewRuns: () => q([]),
+    useServerDismissals: () => noServerDismissals, useCrewAgents: () => q(team), useCrewPrivate: () => q([]), useCrewKnowledge: () => q([]), useCrewMistakes: () => q([]), useCrewNotes: () => q([]), useCrewRuns: () => q([]), useCrewProposals: () => q([]), useCrewOrders: () => q([]),
     useIssueToken: mut, useRevokeTokens: mut, useRetireNote: mut, useDecideProposal: mut, useSay: mut, useMarkRead: mut, useResolveOrder: mut, useGiveOrder: mut,
   };
 });

@@ -401,3 +401,98 @@ html:has(.hq-cc) div[data-state='open'][class*='fixed'][class*='inset-0'] { back
 .rs-log .hq-chip { background: transparent; border: 1px solid #d7d9db44; border-radius: 0; color: #d7d9dbcc; font-size: 11px; }
 @media (max-width: 767px) { .rs-stage { aspect-ratio: 3 / 4; } .rs-chap { top: 44px; } .rs-lower { bottom: 96px; } .rs-row { padding: 12px 14px; } .rs-tc { font-size: 15px; } }
 @media (max-width: 767px) { .rs-lower { bottom: 88px; gap: 12px; } .rs-lower canvas, .rs-lower img { width: 48px !important; height: 48px !important; } }
+
+/* ── Letterbox theme for every Crew HQ screen: black and glass, silver text, a tally-red accent, serif titling, square corners. It re-points the same tokens the screens already use,
+   so each screen keeps its behaviour and markup. Always dark (the picture is dark), in both app themes. ── */
+.crew-hq.hq-lb.hq-lb {
+  color-scheme: dark;
+  --background: 210 14% 4%; --foreground: 210 8% 86%;
+  --card: 210 12% 8%; --card-foreground: 210 8% 88%;
+  --popover: 210 12% 9%; --popover-foreground: 210 8% 90%;
+  --muted: 210 8% 12%; --muted-foreground: 210 6% 64%;
+  --border: 210 6% 20%; --input: 210 6% 26%;
+  --primary: 210 7% 85%; --primary-foreground: 210 14% 5%; --ring: 210 7% 85%;
+  --accent: 210 8% 14%; --accent-foreground: 210 8% 90%;
+  --hq-signal: 262 100% 78%; --hq-signal-ink: 262 100% 82%;   /* violet = working, the wing colour */
+  --hq-ok: 153 100% 62%; --hq-warn: 36 100% 60%; --hq-risk: 4 80% 62%; --hq-idle: 214 12% 70%; --hq-meet: 199 80% 66%; --hq-think: 262 100% 82%;
+  --hq-radius: 3px; --hq-radius-sm: 2px;
+  --hq-accent: 5 70% 52%;   /* tally red, for every section */
+  --hq-tally: 5 70% 52%;
+  background: #06080a; color: hsl(var(--foreground));
+  font-family: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  position: relative; isolation: isolate;
+}
+.crew-hq.hq-lb[data-view] { --hq-accent: 5 70% 52%; }
+/* the office stays visible behind the glass when a picture is supplied; otherwise a cool graded wash */
+.hq-lb::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, #17283a99, transparent 70%), url('/crew/office-plate.jpg') center / cover no-repeat, #06080a;
+  filter: brightness(0.5) saturate(0.7); }
+.hq-lb .hq-root, .crew-hq.hq-lb { background-image: none; }
+
+/* serif titling */
+.hq-lb .hq-title, .hq-lb .hq-h2 { font-family: 'Perpetua Titling MT', Perpetua, 'Palatino Linotype', Georgia, serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.1em; }
+.hq-lb .hq-title { font-size: 1.35rem; }
+.hq-lb .hq-h2 { font-size: 1.02rem; }
+.hq-lb .hq-h3 { font-weight: 600; letter-spacing: 0.01em; }
+.hq-lb .hq-eyebrow { letter-spacing: 0.2em; font-weight: 500; }
+.hq-lb .hq-title::after { width: 28px; height: 2px; border-radius: 0; background: hsl(var(--hq-tally)); }
+.hq-lb .hq-section-head::before { width: 2px; height: 12px; border-radius: 0; background: hsl(var(--hq-tally)); }
+
+/* glass surfaces */
+.hq-lb .hq-card, .hq-lb .hq-roster, .hq-lb .hq-org-card, .hq-lb .hq-fold, .hq-lb .hq-acct, .hq-lb .hq-strip-item, .hq-lb .hq-facts > div, .hq-lb .hq-lane,
+.hq-lb .rounded-2xl.border.bg-card, .hq-lb .rounded-xl.border.bg-card, .hq-lb section.rounded-2xl, .hq-lb details.rounded-2xl, .hq-lb .hq-embed > * {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.022)); border: 1px solid rgba(215, 217, 219, 0.14);
+  border-radius: var(--hq-radius); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 30px -22px #000;
+  -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
+}
+.hq-lb .hq-card[data-risk='high'] { box-shadow: inset 2px 0 0 hsl(var(--hq-risk)), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.hq-lb .hq-card[data-risk='medium'] { box-shadow: inset 2px 0 0 hsl(var(--hq-warn)), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.hq-lb .hq-card.hq-glow { background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.022)); box-shadow: inset 0 2px 0 hsl(var(--hq-tally) / 0.8), 0 12px 30px -22px #000; }
+.hq-lb .hq-card::before, .hq-lb .hq-cc-head { background: none; }
+.hq-lb .hq-strip-item { border-top: 1px solid rgba(215, 217, 219, 0.14); }
+.hq-lb .hq-strip-item[data-tone='risk'] { border-color: hsl(var(--hq-risk) / 0.5); background: hsl(var(--hq-risk) / 0.1); }
+.hq-lb .hq-strip-item[data-tone='warn'] { border-color: hsl(var(--hq-warn) / 0.5); background: hsl(var(--hq-warn) / 0.1); }
+.hq-lb .hq-strip-item[data-tone='ok'] { border-color: hsl(var(--hq-ok) / 0.35); }
+.hq-lb .hq-strip-item[data-tone='signal'] { border-color: hsl(var(--hq-signal) / 0.45); }
+.hq-lb .hq-interactive:hover, .hq-lb button.hq-strip-item:hover { border-color: rgba(215, 217, 219, 0.4); background: rgba(255, 255, 255, 0.09); }
+.hq-lb .hq-roster-row:hover { background: rgba(255, 255, 255, 0.06); }
+.hq-lb .hq-roster-row[data-status='working'], .hq-lb .hq-roster-row[data-status='thinking'] { border-left-color: hsl(var(--hq-signal)); background: linear-gradient(90deg, hsl(var(--hq-signal) / 0.12), transparent 55%); }
+.hq-lb .hq-roster-row[data-status='waiting_approval'] { border-left-color: hsl(var(--hq-warn)); background: linear-gradient(90deg, hsl(var(--hq-warn) / 0.14), transparent 55%); }
+.hq-lb .hq-roster-row[data-status='meeting'] { border-left-color: hsl(var(--hq-meet)); background: linear-gradient(90deg, hsl(var(--hq-meet) / 0.1), transparent 55%); }
+
+/* buttons, chips and inputs: square, hairline, no pills, no gradients */
+.hq-lb .hq-signal-btn { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; border-radius: 0; letter-spacing: 0.02em; }
+.hq-lb .hq-signal-btn:hover { background: #fff; filter: none; }
+.hq-lb .hq-btn-soft { background: transparent; box-shadow: inset 0 0 0 1px rgba(215, 217, 219, 0.32); border-radius: 0; }
+.hq-lb .hq-btn-soft:hover { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(215, 217, 219, 0.7); }
+.hq-lb button.rounded-xl, .hq-lb button.rounded-lg, .hq-lb button.rounded-2xl, .hq-lb a.rounded-xl, .hq-lb button.rounded-full, .hq-lb a.rounded-full, .hq-lb .rounded-full.border:not(.hq-face):not([class*='h-1']):not([class*='w-1']) { border-radius: 2px; }
+.hq-lb .hq-chip { border-radius: 2px; font-weight: 500; letter-spacing: 0.04em; background: rgba(215, 217, 219, 0.1); }
+.hq-lb .hq-chip[data-tone='signal'] { background: hsl(var(--hq-signal) / 0.16); }
+.hq-lb .hq-kbd { border-radius: 0; background: transparent; }
+.hq-lb .hq-count { background: hsl(var(--hq-tally)); color: #fff; border-radius: 0; }
+.hq-lb select, .hq-lb input, .hq-lb textarea { border-radius: 0 !important; background: rgba(255, 255, 255, 0.05); border-color: rgba(215, 217, 219, 0.28); }
+.hq-lb select:focus, .hq-lb input:focus, .hq-lb textarea:focus { border-color: #d7d9db; box-shadow: none; }
+.hq-lb .hq-select-wrap { border-radius: 0; background: rgba(255, 255, 255, 0.05); border-color: rgba(215, 217, 219, 0.28); }
+.hq-lb .hq-focus:focus-visible { outline: 1px solid #d7d9db; outline-offset: 2px; }
+.hq-lb .hq-segment, .hq-lb .bg-muted.p-1[role='tablist'] { border-radius: 0; }
+.hq-lb .hq-notice, .hq-lb .hq-update { border-radius: 0; background: rgba(255, 255, 255, 0.05); }
+.hq-lb .hq-notice::before { border-radius: 0; width: 2px; }
+.hq-lb .hq-notice-action { border-radius: 0; background: transparent; }
+.hq-lb .hq-bubble-mine { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-radius: 2px; }
+.hq-lb .hq-bubble-theirs { border-radius: 2px; }
+.hq-lb .hq-steps li > span { border-radius: 0; background: rgba(215, 217, 219, 0.12); color: #d7d9db; }
+.hq-lb .hq-actionbar { background: rgba(5, 5, 5, 0.9); }
+.hq-lb .hq-rail-bottom { background: #050505; border-top-color: rgba(215, 217, 219, 0.2); }
+.hq-lb .hq-hero-dot { border-radius: 0; }
+.hq-lb .hq-kind::before { border-radius: 0; }
+.hq-lb [class*='rounded-2xl'] { border-radius: 4px; }
+.hq-lb [class*='rounded-xl'], .hq-lb [class*='rounded-lg'] { border-radius: 3px; }
+.hq-lb .border-dashed { border-radius: 4px; border-color: rgba(215, 217, 219, 0.2); }
+
+/* the drawn room, when there is no office picture: a double wall, a door, the meeting table and the room's name */
+.rs-wing::before { content: ''; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--c) 22%, transparent); pointer-events: none; }
+.rs-wing::after { content: 'Agents room'; position: absolute; left: 16px; bottom: 12px; font: 11px 'Segoe UI', sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, #d7d9db); opacity: 0.8; }
+.rs-door { position: absolute; left: 47%; width: 6%; bottom: calc(10% - 3px); height: 5px; background: #0a1118; border-left: 1px solid #d7d9db55; border-right: 1px solid #d7d9db55; }
+.rs-table { position: absolute; left: 41%; width: 18%; top: 45%; height: 13%; border: 1px solid #d7d9db38; background: #d7d9db10; border-radius: 3px; }
+.rs-table u { position: absolute; width: 12%; height: 14%; background: #d7d9db26; }
+.rs-table u:nth-child(1) { left: 14%; top: -22%; } .rs-table u:nth-child(2) { left: 70%; top: -22%; } .rs-table u:nth-child(3) { left: 14%; bottom: -22%; } .rs-table u:nth-child(4) { left: 70%; bottom: -22%; }

@@ -20,6 +20,7 @@ import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingR
 import { Composer, AttachmentThumbs } from './Composer';
 import { useDismissed, useShortcutHint } from './store';
 import { UpdateCard } from './UpdateCard';
+import { AwayCard } from './OverviewCards';
 import { STATUS_WORD, statusTone } from './tones';
 import type { HqData } from './useHq';
 
@@ -176,6 +177,7 @@ export function TodayView({ data, onNavigate, onOpenAgent }: { data: HqData; onN
   return (
     <div className="space-y-6">
       {data.error ? <ErrorState message={data.error} /> : null}
+      <AwayCard data={data} />
       <div className="hq-strip" aria-live="polite">
         <StripItem tone={decisions ? 'risk' : 'ok'} value={decisions} label={decisions === 1 ? 'decision waiting' : 'decisions waiting'} onClick={() => onNavigate('decisions')} />
         <StripItem tone={data.questionsOpen ? 'warn' : 'ok'} value={data.questionsOpen} label={data.questionsOpen === 1 ? 'question for you' : 'questions for you'} onClick={() => onNavigate('decisions')} />

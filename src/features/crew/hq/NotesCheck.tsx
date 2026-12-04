@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ago } from '../helpers';
 import { useRetireNote } from '../useCrew';
 import { useAllActiveNotes } from './hooks';
+import { notesBudget } from './insights';
 import { checkNotes, type IssueType, type NoteIssue } from './notesCheck';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, LoadingRows, Prose } from './ui';
 import type { HqData } from './useHq';
@@ -19,6 +20,12 @@ export function NotesCheck({ data }: { data: HqData }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [kind, setKind] = useState<IssueType | 'all'>('all');
   const issues = useMemo(() => checkNotes(notes.data ?? []).filter((i) => !i.notes.some((n) => gone.has(n.id))), [notes.data, gone]);
+  // an agent whose notes are nearly full: which to let go of first (lessons before facts, lowest confidence, oldest)
+  const budgets = useMemo(() => {
+    const by = new Map<string, NonNullable<typeof notes.data>>();
+    for (const n of notes.data ?? []) if (!gone.has(n.id)) (by.get(n.agent_id) ?? by.set(n.agent_id, []).get(n.agent_id)!).push(n);
+    return [...by].map(([agentId, list]) => ({ agentId, b: notesBudget(list) })).filter((x) => x.b.level !== 'ok');
+  }, [notes.data, gone]);
   if (notes.isLoading) return <LoadingRows rows={3} label="Checking the notes" />;
   if (notes.error) return <ErrorState message={notes.error.message} onRetry={() => void notes.refetch()} />;
   const counts = issues.reduce<Record<string, number>>((m, i) => { m[i.type] = (m[i.type] ?? 0) + 1; return m; }, {});
@@ -29,6 +36,16 @@ export function NotesCheck({ data }: { data: HqData }) {
   });
   return (
     <div className="space-y-4">
+      {budgets.map(({ agentId, b }) => {
+        const a = data.byId.get(agentId);
+        return (
+          <HqCard key={agentId} flat className="hq-pad" data-testid="notes-budget">
+            <Eyebrow>{b.level === 'full' ? 'Notes full' : 'Notes nearly full'}</Eyebrow>
+            <p className="mt-0.5 text-sm">{a?.name.split(' ')[0] ?? 'An agent'} has used <span className="hq-num font-bold">{b.pct}%</span> of the room for notes. Retire these first:</p>
+            <ul className="mt-2 space-y-1.5">{b.retireFirst.map((n) => <li key={n.id} className="flex items-start gap-2 text-sm"><span className="line-clamp-2 min-w-0 flex-1">{n.body}</span><Btn className="min-h-8 px-3 py-1" disabled={retire.isPending} onClick={() => doRetire(n.id)}>Retire</Btn></li>)}</ul>
+          </HqCard>
+        );
+      })}
       <HqCard flat className="hq-pad">
         <Eyebrow>Notes check</Eyebrow>
         <p className="mt-0.5 text-sm text-muted-foreground">Looks at what each agent has written down and points at notes that repeat, contradict each other, are old facts, or are promises (&ldquo;OPEN ITEM&rdquo;) nobody cleared. It only suggests: nothing is removed until you press Retire, and a retired note is kept, just no longer read.</p>

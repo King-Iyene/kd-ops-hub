@@ -1,5 +1,5 @@
 // WORK: what the team is doing, as four lanes built from orders, proposals, meetings, hand-offs and ideas; plus the full Orders, Ideas and Hand-offs screens.
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowRightLeft, ClipboardList, FileCheck2, Lightbulb, Users, type LucideIcon } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ import { DecisionCard } from './DecisionCard';
 import { IdeaReply } from './IdeaReply';
 import { FlowView } from './FlowTrail';
 import { PdfButton } from './PdfButton';
-import { ReplayView } from './ReplayView';
+const ReplayView = lazy(() => import('./ReplayView').then((m) => ({ default: m.ReplayView })));
 import { SchedulesView } from './SchedulesView';
 import { ClaudeCodeQueue } from './ClaudeCodeQueue';
 import { meetingReport, orderReport, proposalReport } from './report';
@@ -230,7 +230,7 @@ export function WorkView({ data, sub, onSub, onNavigate, tabs = true }: { data: 
       {sub === 'orders' ? <OrdersTab /> : null}
       {sub === 'ideas' ? <IdeasTab /> : null}
       {sub === 'flow' ? <FlowView data={data} /> : null}
-      {sub === 'replay' ? <ReplayView data={data} /> : null}
+      {sub === 'replay' ? <Suspense fallback={<LoadingRows rows={3} label="Loading Replay" />}><ReplayView data={data} /></Suspense> : null}
       {sub === 'schedules' ? <SchedulesView /> : null}
       {sub === 'claudecode' ? <ClaudeCodeQueue data={data} /> : null}
       {sub === 'handoffs' ? <div className="rounded-2xl border border-border bg-card p-4"><HandoffsTab /></div> : null}
