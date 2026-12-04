@@ -15,6 +15,8 @@ import { createHud, HUD_SHOW_MS, perf, smoothNow } from './world/perfStats';
 import { stackTags } from './world/nameTags';
 import { drawGroundWeather, drawSky } from './world/skyfx';
 import { lightning, rainFor, seasonFor, skyState, type SeasonMode, type TimeMode } from './world/sky';
+import { zoneParts } from './world/clock';
+import type { OfficeClock } from './world/routine';
 import { ambient, soundLevel } from './ambient';
 import { drawSciFiGlow, seatPods } from './world/scifi';
 import type { AgentIntent } from './world/intents';
@@ -634,6 +636,8 @@ export function OfficeCanvas(props: Props) {
     let lastAgentT = 0;
     // the daily huddle bell: a clock rule checked once a second
     let huddleKey: string | null = null, huddleCheckAt = 0, huddleRung: string | null = null, bellUntil = 0;
+    // the office's own clock (Lagos time, the same for everybody) for the executives' meals, coffee breaks and sleep; looked up once a second
+    let officeClock: OfficeClock | undefined, officeClockAt = 0;
     // speech bubbles of the executives this frame: red "needs you" (with the item on hover) and grey "talking to"
     const agentBubbles: { x: number; y: number; kind: 'needs' | 'chat'; text: string }[] = [];
     const frame = (now: number) => {
@@ -1061,8 +1065,9 @@ export function OfficeCanvas(props: Props) {
         const seats = assignSeats(ordered);
         const spots = meetingSpots(solid, ordered.length);
         const walk = deskWalkable(solid);
-        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest })) };
+        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest, still: !o.moving })), clock: officeClock, raining: rainFor(p.seasonMode, seasonNow, Date.now()) > 0.3 };
         if (now - huddleCheckAt > 1000) { huddleCheckAt = now; huddleKey = huddleDue(new Date(), huddleRung); }
+        if (now - officeClockAt > 1000 || !officeClock) { officeClockAt = now; const z = zoneParts('Africa/Lagos', Date.now()); officeClock = { h: z.h, m: z.m, day: Math.floor((Date.now() + 3600_000) / 86_400_000) }; }
         (ctxA as { bell?: { x: number; y: number } }).bell = BELL;
         const seenIds = new Set<string>();
         ordered.forEach((a, i) => {
@@ -1085,7 +1090,7 @@ export function OfficeCanvas(props: Props) {
           const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
           if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'needs', text: 'Needs you: ' + (ctxA.intents?.[a.id]?.title ?? 'something is waiting') });
           else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Talking to ' + firstName(p.agents.find((x) => x.id === s.trip!.to)?.name ?? 'a colleague') });
-          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, art: figureImage(a.name), name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
+          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, gait: s.gait, speed: s.speed, act: s.act?.kind, talking: !!s.talkWith, prop: s.prop, art: figureImage(a.name), name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
         if (p.spotsRef) { const out = p.spotsRef.current; out.length = 0; for (const [id, sim] of agentSims) out.push({ id, x: ox + sim.x * TILE * scale, y: oy + (sim.y - 0.5) * TILE * scale }); }
         setAgentReporting(agentBubbles.some((b) => b.kind === 'needs'));

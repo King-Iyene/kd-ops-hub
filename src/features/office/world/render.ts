@@ -4839,6 +4839,12 @@ export interface DrawPerson {
   executive?: boolean;
   /** an executive's optional standing figure picture */
   art?: HTMLImageElement | null;
+  /** an executive's walk cycle (radians walked), speed (tiles per second), what it is doing in the rooms, whether it is chatting and what it holds: see executive.ts */
+  gait?: number;
+  speed?: number;
+  act?: string;
+  talking?: boolean;
+  prop?: 'cup' | 'food' | 'water';
 }
 
 /** How far each person has walked in total, so the walk cycle always moves forward (x + y shrinks when walking left or up). */

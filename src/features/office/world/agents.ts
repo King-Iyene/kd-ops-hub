@@ -11,6 +11,7 @@ import type { AvatarStyle } from './types';
 import { advance, facing, findPath, nearestOpenTile, reachable } from './world';
 import { defaultAvatar } from './render';
 import { ACTIVITY_SPOTS, BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, SEAT_PLAN, WING, type ActivitySpot } from './wing';
+import { breakWeights, dueMeal, isCoffeeRush, isNight, pickBreak, propFor, type OfficeClock, type Prop } from './routine';
 
 export { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING } from './wing';
 
@@ -135,7 +136,15 @@ const LOOKS: Record<string, Look> = {
 };
 
 /** A professional look, the same for everyone who sees it: a hand-made look for each executive, or one made from the name for a new hire. */
+const avatarCache = new Map<string, AvatarStyle>();
 export function agentAvatar(a: Pick<AgentInfo, 'slug' | 'color'>): AvatarStyle {
+  // the same object every frame (it is looked up 60 times a second, and the drawing code caches by it)
+  const k = a.slug + '|' + a.color;
+  let v = avatarCache.get(k);
+  if (!v) { v = makeAvatar(a); avatarCache.set(k, v); }
+  return v;
+}
+function makeAvatar(a: Pick<AgentInfo, 'slug' | 'color'>): AvatarStyle {
   const base = defaultAvatar('agent:' + a.slug, GENDER[a.slug]);
   const look = LOOKS[a.slug];
   if (look) return { ...base, accessory: 0, hat: 0, costume: 0, aid: 0, bottom: 0, ...look };
@@ -212,7 +221,18 @@ export interface AgentSim {
   thinkAt: number;
   stuck: number;
   /** what it is doing at a spot in the rooms (a coffee, the toilet, a rest on the sofa): which way it faces and whether it sits there */
-  act?: Pick<ActivitySpot, 'kind' | 'face' | 'sit'>;
+  act?: Pick<ActivitySpot, 'kind' | 'face' | 'sit'> | { kind: 'stretch' | 'sleep'; face: 0 | 1 | 2 | 3; sit: boolean };
+  /** current speed in tiles per second: it speeds up from a standstill and slows down before it stops */
+  speed: number;
+  /** how far it has walked, in strides: drives the walk cycle so the feet never slide */
+  gait: number;
+  /** the meal it last ate (a key that changes every day and every meal), so it eats each meal once */
+  ate?: string;
+  /** on a trip outside (the gardens, the building): rain sends it back in */
+  outing?: boolean;
+  /** what it is holding at the moment (a cup, a plate), and the colleague it is chatting with */
+  prop?: Prop;
+  talkWith?: string;
   /** has no desk: stands at its post (the CFO) */
   stands?: boolean;
   /** the colleague it last walked over to, and for which message: one trip per message */
@@ -227,12 +247,19 @@ export interface AgentSim {
 }
 
 const SPEED = 2.2; // tiles per second: unhurried
+/** How fast they pick up speed and brake (tiles per second, per second), the slowest they creep while braking, and how many walk-cycle radians one tile of walking is. */
+export const ACCEL = 6.5;
+export const DECEL = 8;
+const MIN_SPEED = 0.45;
+export const GAIT_PER_TILE = 3.4;
+/** Closer than this, with someone ahead on the path, an agent eases off and steps aside. */
+export const AHEAD_R = 1.25;
 
 export function initAgentSim(id: string, home: { x: number; y: number }, now = 0): AgentSim {
   // they start in their chairs; the first one gets up after a while, the others at different times
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return { id, x: home.x, y: home.y, vx: 0, vy: 0, dir: 3, moving: false, seated: true, mode: 'desk', home, route: [], thinkAt: now + 150 + (h % 500), stuck: 0 };
+  return { id, x: home.x, y: home.y, vx: 0, vy: 0, speed: 0, gait: 0, dir: 3, moving: false, seated: true, mode: 'desk', home, route: [], thinkAt: now + 150 + (h % 500), stuck: 0 };
 }
 
 export interface AgentCtx {
@@ -244,7 +271,11 @@ export interface AgentCtx {
   /** where an executive may walk out to now and then (see placesToVisit); none: it stays in the wing and the lounge */
   places?: { x: number; y: number }[];
   /** the other executives and where they are now (so one can walk over to a colleague for a chat) */
-  others?: { id: string; x: number; y: number; dest?: { x: number; y: number } }[];
+  others?: { id: string; x: number; y: number; dest?: { x: number; y: number }; /** standing still (not walking) */ still?: boolean }[];
+  /** the office's clock (meals, coffee breaks, night); without it the day has no rhythm */
+  clock?: OfficeClock;
+  /** it is raining: nobody goes out, they watch it from the window */
+  raining?: boolean;
   /** how many executives are away from their desks right now (so that never more than two are up at once) */
   away?: number;
   /** why each agent has a reason to walk (see world/intents.ts): to the owner, or over to a colleague */
@@ -299,6 +330,13 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     a.arrivedAt = undefined; a.stayFor = undefined; a.dest = undefined;
   }
 
+  // rain: whoever is out on a trip outside turns round and goes back in at once
+  if (a.mode === 'wander' && ctx.raining && a.outing) {
+    a.outing = false; a.dest = undefined;
+    setRoute(a, ctx, a.home.x, a.home.y);
+    a.thinkAt = now + routeSeconds(a) + SIT_SECONDS.min + ctx.rand() * SIT_SECONDS.spread;
+  }
+
   // follow the route
   if (a.route.length > 0) {
     const wp = a.route[0];
@@ -307,21 +345,52 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     if (dist < 0.18) {
       a.route.shift();
     } else {
-      const vx = (dx / dist) * SPEED, vy = (dy / dist) * SPEED;
+      const ux = dx / dist, uy = dy / dist;
+      // brake over the last stretch of the route instead of stopping dead
+      let target = SPEED;
+      const stopDist = (a.speed * a.speed) / (2 * DECEL) + 0.05;
+      let left = dist;
+      for (let i = 1; i < a.route.length && left <= stopDist; i++) left += Math.hypot(a.route[i].x - a.route[i - 1].x, a.route[i].y - a.route[i - 1].y);
+      if (left <= stopDist) target = Math.max(MIN_SPEED, Math.sqrt(2 * DECEL * Math.max(0, left - 0.05)));
+      // polite: when someone is ahead on the path, ease off and step to the right (head-on, both go right and pass); never through them or the furniture (advance() keeps out of solid tiles)
+      let sx = 0, sy = 0, ease = 1;
+      const others = ctx.others;
+      if (others) {
+        for (let i = 0; i < others.length; i++) {
+          const o = others[i];
+          if (o.id === a.id) continue;
+          const rx = o.x - a.x, ry = o.y - a.y;
+          const d2 = rx * rx + ry * ry;
+          if (d2 > AHEAD_R * AHEAD_R || d2 < 1e-6) continue;
+          const d = Math.sqrt(d2);
+          if ((rx * ux + ry * uy) / d < 0.3) continue;   // behind or beside: no need
+          const side = rx * -uy + ry * ux > 0.25 ? -1 : 1;   // they are to my right: go left, otherwise right
+          const push = (AHEAD_R - d) / AHEAD_R;
+          sx += -uy * side * push; sy += ux * side * push;
+          ease = Math.min(ease, d < 0.8 ? 0.4 : 0.75);
+        }
+      }
+      target *= ease;
+      a.speed = a.speed < target ? Math.min(target, a.speed + ACCEL * dt) : Math.max(target, a.speed - DECEL * dt);
+      const lat = Math.hypot(sx, sy);
+      const k = lat > 1 ? 1 / lat : 1;
+      const vx = ux * a.speed + sx * k * 1.6, vy = uy * a.speed + sy * k * 1.6;
       const next = advance(ctx.solid, a.x, a.y, vx, vy, dt);
       const moved = Math.hypot(next.x - a.x, next.y - a.y);
-      a.stuck = moved < SPEED * dt * 0.2 ? a.stuck + dt : 0;
+      a.stuck = a.speed > 0.3 && moved < a.speed * dt * 0.2 ? a.stuck + dt : 0;
       a.x = next.x; a.y = next.y;
       a.vx = vx; a.vy = vy;
-      a.dir = facing(vx, vy, a.dir);
+      a.gait += moved * GAIT_PER_TILE;
+      a.dir = facing(ux, uy, a.dir);
       a.moving = true;
       a.seated = false;
+      a.prop = undefined; a.talkWith = undefined;
       if (a.stuck > 1.2) { a.route = []; a.stuck = 0; a.thinkAt = now + 0.5; }
       return;
     }
   }
   a.moving = false;
-  a.vx = 0; a.vy = 0;
+  a.vx = 0; a.vy = 0; a.speed = 0;
 
   // at its chair (and not off to a meeting or to the owner): sit down square on the chair, facing the desk
   const dHome = Math.hypot(a.home.x - a.x, a.home.y - a.y);
@@ -329,12 +398,15 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     a.x = a.home.x; a.y = a.home.y;
     a.dir = a.stands ? 0 : 3;
     a.seated = !a.stands;
+    a.outing = false;
   } else if (a.act && a.route.length === 0) {
     a.dir = a.act.face;
     a.seated = a.act.sit;
   } else {
     a.seated = false;
   }
+  a.prop = a.act ? propFor(a.act.kind) : undefined;
+  chat(a, ctx, dHome);
   if (now < a.thinkAt) return;
 
   // decide where to go next
@@ -370,7 +442,25 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     }
     a.thinkAt = now + 2;
   } else if (a.mode === 'wander') {
-    if (dHome >= 0.35) {
+    const night = ctx.clock ? isNight(ctx.clock) : false;
+    const due = ctx.clock && !night ? dueMeal(a.id, ctx.clock) : null;
+    if (a.act?.kind === 'sleep' && !night) a.act = undefined;   // morning: it wakes up
+    if (night) {
+      // night: nobody is at work; whoever is not busy dozes off, on the sofa when there is a free place, otherwise in the chair
+      if (a.act?.kind === 'sleep') a.thinkAt = now + 20;
+      else {
+        const taken = (ctx.others ?? []).filter((o) => o.id !== a.id).flatMap((o) => (o.dest ? [o.dest] : [o]));
+        const seats = ACTIVITY_SPOTS.filter((sp) => sp.kind === 'lounge' && !taken.some((o) => Math.hypot(o.x - sp.x, o.y - sp.y) < 0.9));
+        const seat = seats.length ? seats[idSeed(a.id) % seats.length] : undefined;
+        if (seat) {
+          setRoute(a, ctx, seat.x, seat.y);
+          a.act = { kind: 'sleep', face: seat.face, sit: true };
+          a.dest = { x: seat.x, y: seat.y }; publishDest(a, ctx);
+          a.thinkAt = now + routeSeconds(a) + 20;
+        } else if (dHome >= 0.35) { a.dest = undefined; setRoute(a, ctx, a.home.x, a.home.y); a.thinkAt = now + routeSeconds(a) + 1; }
+        else { a.act = { kind: 'sleep', face: 3, sit: true }; a.thinkAt = now + 20; }
+      }
+    } else if (dHome >= 0.35) {
       // been away long enough: back to the chair for a good sit
       a.dest = undefined;
       setRoute(a, ctx, a.home.x, a.home.y);
@@ -389,17 +479,39 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
       publishDest(a, ctx);
       a.trip = { key: intent!.visit!.key, to: pal.id };
       if (t) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 15 + ctx.rand() * 20; } else a.thinkAt = now + 10;
+    } else if (due && a.ate !== due.key && (ctx.away ?? 0) < MAX_AWAY) {
+      // meal time (breakfast, lunch, the afternoon snack): to a seat at the kitchen table with a plate, or, when both stools are taken, a bite at its own desk. Once per meal per day.
+      a.ate = due.key;
+      const [lo, hi] = due.meal.eat;
+      const dur = lo + ctx.rand() * (hi - lo);
+      const taken = (ctx.others ?? []).filter((o) => o.id !== a.id).flatMap((o) => (o.dest ? [o.dest] : [o]));
+      const seats = ACTIVITY_SPOTS.filter((sp) => sp.kind === 'eat' && !taken.some((o) => Math.hypot(o.x - sp.x, o.y - sp.y) < 0.9));
+      const spot = seats.length ? seats[idSeed(a.id) % seats.length] : undefined;
+      if (spot) {
+        setRoute(a, ctx, spot.x, spot.y);
+        a.act = { kind: 'eat', face: spot.face, sit: spot.sit };
+        a.dest = { x: spot.x, y: spot.y }; publishDest(a, ctx);
+        a.thinkAt = now + routeSeconds(a) + dur;
+      } else {
+        a.act = { kind: 'eat', face: 3, sit: true };
+        a.thinkAt = now + dur;
+      }
     } else if (!(isRestless(a.id) || ctx.rand() < HOMEBODY_GETS_UP) || (ctx.away ?? 0) >= MAX_AWAY) {
       // most of the time they stay in the chair (the calm ones get up less often, but everybody does: coffee, the toilet, the sofa); and no more than MAX_AWAY are away from their desks at once
       a.thinkAt = now + IDLE_CHECK_SECONDS.min + ctx.rand() * IDLE_CHECK_SECONDS.spread;
-    } else if (ctx.rand() < 0.55) {
-      // something to do in the rooms: coffee in the kitchen, the toilet, a sit on the sofa. It walks there, sits or stands as the spot asks, stays a while, then goes back to its chair
+    } else if (ctx.rand() < (ctx.raining || (ctx.clock && isCoffeeRush(ctx.clock)) ? 0.85 : 0.55)) {
+      // something to do in the rooms: coffee or a drink of water, the toilet, a sit on the sofa, a look out of the window (more in the rain). It walks there, sits or stands as the spot asks, stays a while, then goes back to its chair.
+      // At the coffee rush it looks for company: the free place nearest to someone already there, so small groups form and chat.
       const taken = (ctx.others ?? []).filter((o) => o.id !== a.id).flatMap((o) => (o.dest ? [o.dest] : [o]));
-      const free = ACTIVITY_SPOTS.filter((sp) => !taken.some((o) => Math.hypot(o.x - sp.x, o.y - sp.y) < 0.9));
-      const roll = ctx.rand();
-      const kind = roll < 0.4 ? 'coffee' : roll < 0.65 ? 'toilet' : 'lounge';
-      const pool = free.filter((sp) => sp.kind === kind);
-      const spot = (pool.length ? pool : free)[Math.floor(ctx.rand() * Math.max(1, (pool.length ? pool : free).length)) % Math.max(1, (pool.length ? pool : free).length)];
+      const free = ACTIVITY_SPOTS.filter((sp) => sp.kind !== 'eat' && !taken.some((o) => Math.hypot(o.x - sp.x, o.y - sp.y) < 0.9));
+      const kind = pickBreak(ctx.rand(), breakWeights(ctx.clock, !!ctx.raining));
+      let pool = free.filter((sp) => sp.kind === kind);
+      if (!pool.length) pool = free;
+      let spot: ActivitySpot | undefined;
+      if (ctx.clock && isCoffeeRush(ctx.clock) && taken.length > 0 && (kind === 'coffee' || kind === 'cooler')) {
+        let best = Infinity;
+        for (const sp of pool) { let d = Infinity; for (const o of taken) d = Math.min(d, Math.hypot(o.x - sp.x, o.y - sp.y)); if (d < best) { best = d; spot = sp; } }
+      } else spot = pool[Math.floor(ctx.rand() * pool.length) % Math.max(1, pool.length)];
       if (spot) {
         setRoute(a, ctx, spot.x, spot.y);
         a.act = { kind: spot.kind, face: spot.face, sit: spot.sit };
@@ -407,10 +519,11 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
         publishDest(a, ctx);
         a.thinkAt = now + routeSeconds(a) + spot.seconds[0] + ctx.rand() * (spot.seconds[1] - spot.seconds[0]);
       } else a.thinkAt = now + 20;
-    } else if (ctx.places && ctx.places.length > 0 && ctx.rand() < 0.4) {
-      // out of the wing: a walk to somewhere else in the building or the gardens, a pause there, then back to the chair
+    } else if (!ctx.raining && ctx.places && ctx.places.length > 0 && ctx.rand() < 0.4) {
+      // out of the wing: a walk to somewhere else in the building or the gardens, a pause there, then back to the chair (never in the rain)
       const spot = ctx.places[Math.floor(ctx.rand() * ctx.places.length) % ctx.places.length];
       setRoute(a, ctx, spot.x, spot.y);
+      a.outing = true;
       a.thinkAt = now + routeSeconds(a) + 10 + ctx.rand() * 25;
     } else if (ctx.rand() < 0.5 && (ctx.others ?? []).some((o) => o.id !== a.id)) {
       // a chat: over to a colleague, wherever they are, and a few minutes of talking
@@ -421,13 +534,35 @@ export function stepAgent(a: AgentSim, dt: number, now: number, status: AgentSta
     } else {
       // stretch the legs: a walk to somewhere on the wing floor
       const t = nearestOpenTile(ctx.solid, WING.x0 + ctx.rand() * (WING.x1 - WING.x0), WING.y0 + ctx.rand() * (WING.y1 - WING.y0), [], 3);
-      if (t && onWingFloor(t.x, t.y)) { setRoute(a, ctx, t.x, t.y); a.thinkAt = now + routeSeconds(a) + 3 + ctx.rand() * 6; } else a.thinkAt = now + 10;
+      if (t && onWingFloor(t.x, t.y)) { setRoute(a, ctx, t.x, t.y); a.act = { kind: 'stretch', face: 0, sit: false }; a.thinkAt = now + routeSeconds(a) + 3 + ctx.rand() * 6; } else a.thinkAt = now + 10;
     }
   } else {
     // desk: be in the chair
     if (dHome >= 0.35) setRoute(a, ctx, a.home.x, a.home.y);
     a.thinkAt = now + 3;
   }
+}
+
+/**
+ * Chatting: an agent standing about (at the coffee machine, the water cooler, a window, or beside a colleague it came to see) with another who is standing still close by turns to
+ * them and talks. Two or three people at the same place make a little group. Sitting, sleeping, the toilet and a stretch are left alone.
+ */
+function chat(a: AgentSim, ctx: AgentCtx, dHome: number): void {
+  a.talkWith = undefined;
+  if (a.mode !== 'wander' || a.moving || a.route.length > 0 || dHome < 0.35 || !ctx.others) return;
+  const k = a.act?.kind;
+  if (k === 'sleep' || k === 'toilet' || k === 'stretch' || k === 'lounge') return;
+  if (a.act?.sit && k !== 'eat') return;
+  let best = 2.6, who: { id: string; x: number; y: number } | undefined;
+  for (let i = 0; i < ctx.others.length; i++) {
+    const o = ctx.others[i];
+    if (o.id === a.id || o.still === false) continue;
+    const d = Math.hypot(o.x - a.x, o.y - a.y);
+    if (d < best && d > 0.2) { best = d; who = o; }
+  }
+  if (!who) return;
+  a.talkWith = who.id;
+  if (!a.act?.sit) a.dir = facing(who.x - a.x, who.y - a.y, a.dir);
 }
 
 /** The colleague this agent should walk over to now: it wrote to them recently (an intent), that message has not had its trip yet, and they are in the office. */
