@@ -1448,6 +1448,9 @@ export function OfficeCanvas(props: Props) {
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.shadowBlur = 20 * pulse + 10; ctx.globalAlpha = 1; ctx.lineWidth = 6;
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
+        // a thin near-white centre makes the line look lit from inside
+        ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
+        ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.restore();
       }
       // (the agents themselves never glow: what they are doing shows in the rings of the office, in their status ring and in their speech bubbles)
