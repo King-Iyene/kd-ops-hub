@@ -65,3 +65,19 @@ export function buildReplay(i: ReplayInput): ReplayEvent[] {
 export function perEventMs(n: number, total = 60_000): number { return n <= 0 ? 0 : Math.min(1500, Math.max(120, Math.round(total / n))); }
 /** How many events are showing after `elapsedMs` of playing. */
 export function revealed(n: number, elapsedMs: number, per: number): number { return per <= 0 ? 0 : Math.max(0, Math.min(n, Math.floor(elapsedMs / per) + 1)); }
+
+export interface ReplayChapter { index: number; start: number; end: number; title: string }
+const KIND_PLURAL: Record<ReplayKind, string> = { message: 'Messages', wake: 'Wake-ups', run: 'Runs', proposal: 'Proposals', decision: 'Decisions', order: 'Orders', meeting: 'Meetings' };
+/** Splits a day into at most `max` chapters at its longest quiet gaps (never inside a burst), each named for what it mostly holds. */
+export function chaptersOf(events: ReplayEvent[], max = 6): ReplayChapter[] {
+  if (events.length === 0) return [];
+  const gaps = events.slice(1).map((e, i) => ({ at: i + 1, gap: e.at - events[i].at })).filter((g) => g.gap >= 20 * 60_000).sort((a, b) => b.gap - a.gap).slice(0, max - 1).map((g) => g.at).sort((a, b) => a - b);
+  const starts = [0, ...gaps];
+  return starts.map((start, index) => {
+    const end = (starts[index + 1] ?? events.length) - 1;
+    const count = new Map<ReplayKind, number>();
+    for (const e of events.slice(start, end + 1)) count.set(e.kind, (count.get(e.kind) ?? 0) + 1);
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    return { index, start, end, title: KIND_PLURAL[top] };
+  });
+}
