@@ -99,7 +99,7 @@
 .hql-vig { background: radial-gradient(ellipse at 62% 46%, transparent 32%, rgba(5, 9, 7, 0.86) 100%); }
 
 /* the Command Center: the same glass */
-.hq-cc.hq-lb.hq-lb { background: rgba(8, 12, 10, 0.9); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border-left: 1px solid rgba(231, 232, 224, 0.2); border-radius: 0;
+.hq-cc.hq-lb.hq-lb { background: rgba(8, 12, 10, 0.96); border-left: 1px solid rgba(231, 232, 224, 0.2); border-radius: 0;
   --primary: 24 100% 62%; --primary-foreground: 20 40% 8%; --ring: 24 100% 62%; --hq-signal: 24 100% 66%;
   font-family: 'Bahnschrift SemiLight', 'Bahnschrift', 'Segoe UI', system-ui, sans-serif; }
 .hq-cc.hq-lb::before { display: none; }
@@ -216,3 +216,6 @@
 /* the floating inbox button, in the same palette */
 .crew-hq.crew-hq.fixed { --primary: 24 100% 62%; --primary-foreground: 20 40% 8%; border-radius: 0; }
 .crew-hq.crew-hq.fixed:not(.hq-signal-btn) { background: rgba(8, 12, 10, 0.88); color: #e7e8e0; border-color: rgba(231, 232, 224, 0.3); }
+
+/* the slide-in panels (inbox, agent) carry crew-hq + hq-lb, whose position: relative beat Tailwind .fixed and dropped them below the screen: keep them fixed */
+.crew-hq.hq-lb.hq-lb.fixed { position: fixed; }
