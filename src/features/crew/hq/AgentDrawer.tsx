@@ -2,6 +2,7 @@
 // Every long text wraps (min-w-0 and overflow-wrap), so nothing is cut off at the right edge.
 import { useMemo, useState } from 'react';
 import { Brain, Copy, KeyRound } from 'lucide-react';
+import './hqlayer.css';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { AutoTextarea as Textarea } from './Composer';
 import { useToast } from '@/hooks/use-toast';
@@ -206,7 +207,7 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
   const paused = !!agent && pausedIds.has(agent.id);
   return (
     <Sheet open={!!agent} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+      <SheetContent side="right" className="crew-hq hq-lb hq-cc flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
         {agent ? (
           <>
             <SheetHeader className="space-y-3 border-b border-border p-5 text-left">
