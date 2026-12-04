@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>The Daily Crew</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--paper:#f3ecdc;--ink:#1a1714;--ver:#c8402a;--soft:#1a1714b3;--rule:#1a171455}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'Franklin Gothic Book','Franklin Gothic Medium',Arial,sans-serif;position:relative}
+body::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,#ffffff55,transparent 60%),radial-gradient(ellipse at 100% 100%,#c9a96a22,transparent 50%);pointer-events:none}
+.B{font-family:'Bodoni MT','Bodoni MT Condensed',Georgia,serif}
+.F{font-family:'Franklin Gothic Medium','Franklin Gothic Demi',sans-serif}
+.strip{position:absolute;left:40px;right:40px;top:12px;height:24px;display:flex;align-items:center;justify-content:space-between;font:11.5px 'Franklin Gothic Medium';letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--ink)}
+.strip .nv{display:flex;gap:20px}.strip .nv span b{font-weight:400;color:var(--ver);margin-left:4px}
+.strip .nv .on{border-bottom:2px solid var(--ver)}
+.strip .li{display:flex;gap:12px;font-size:10.5px;letter-spacing:.06em}.strip .li i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-0.5px}
+.mast{position:absolute;left:40px;right:40px;top:44px;height:112px;text-align:center}
+.mast h1{font:400 108px/1 'Bodoni MT',Georgia,serif;letter-spacing:-.01em;margin-top:-2px}
+.ear{position:absolute;top:18px;width:230px;font:12px/1.35 'Franklin Gothic Book';text-align:left;border:1px solid var(--ink);padding:8px 10px}
+.ear b{display:block;font:11px 'Franklin Gothic Medium';letter-spacing:.14em;text-transform:uppercase;margin-bottom:3px;color:var(--ver)}
+.dl{position:absolute;left:40px;right:40px;top:160px;height:24px;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;align-items:center;font:12px 'Franklin Gothic Medium';letter-spacing:.12em;text-transform:uppercase;padding-top:2px}
+.col{position:absolute}
+.vr{position:absolute;width:1px;background:var(--rule)}
+.kick{font:11px 'Franklin Gothic Medium';letter-spacing:.16em;text-transform:uppercase;color:var(--ver);margin-bottom:6px}
+.sec{font:11px 'Franklin Gothic Medium';letter-spacing:.2em;text-transform:uppercase;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:4px 0 3px;margin-bottom:10px;display:flex;justify-content:space-between}
+.sec span{letter-spacing:.06em;color:var(--soft)}
+h2.l{font:400 53px/.98 'Bodoni MT',Georgia,serif;letter-spacing:-.015em;margin:2px 0 10px}
+h3{font:400 25px/1.02 'Bodoni MT',Georgia,serif;margin-bottom:5px;letter-spacing:-.005em}
+h4{font:400 18px/1.08 'Bodoni MT',Georgia,serif;margin-bottom:4px}
+.deck{font:italic 15.5px/1.3 'Bodoni MT',Georgia,serif;margin-bottom:8px}
+.by{font:11px 'Franklin Gothic Medium';letter-spacing:.1em;text-transform:uppercase;color:var(--soft);padding:5px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:9px}
+p{font-size:13px;line-height:1.36;text-align:justify;hyphens:auto;margin-bottom:6px}
+.cols2{column-count:2;column-gap:20px;column-rule:1px solid var(--rule)}
+.cols2 p:first-child::first-letter{font:400 44px/.8 'Bodoni MT',Georgia,serif;float:left;margin:3px 5px 0 0}
+.btn{display:inline-block;font:11.5px 'Franklin Gothic Medium';letter-spacing:.06em;border:1.5px solid var(--ink);padding:4px 11px;margin-right:6px}
+.btn.p{background:var(--ver);border-color:var(--ver);color:var(--paper)}
+.pq{font:italic 400 24px/1.12 'Bodoni MT',Georgia,serif;color:var(--ver);border-top:3px solid var(--ver);border-bottom:1px solid var(--ver);padding:8px 0;margin:8px 0 10px}
+.pq small{display:block;font:11px 'Franklin Gothic Medium';font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin-top:5px}
+.ph{position:absolute;left:820px;top:196px;width:740px;height:386px;border:1px solid var(--ink);background:var(--paper);overflow:hidden}
+.ph canvas{position:absolute;inset:0;width:740px;height:386px}
+.ph svg.pin{position:absolute;inset:0}
+.trace{position:absolute;right:12px;bottom:7px;width:316px;padding:6px 12px 5px;background:#f3ecdcb0;backdrop-filter:blur(2.5px);border:1px solid #1a1714aa;box-shadow:0 0 0 3px #f3ecdc55}
+.trace b{display:block;font:11px 'Franklin Gothic Medium';letter-spacing:.16em;text-transform:uppercase;margin-bottom:2px}
+.trace div{font-size:12.5px;line-height:1.38;display:flex;align-items:center;gap:8px}
+.trace i{width:10px;height:10px;border-radius:50%;flex:none;border:2px solid;font-style:normal}
+.trace em{font-style:normal;font-family:'Franklin Gothic Medium';width:14px}
+.cap{position:absolute;left:10px;bottom:8px;font:italic 12px 'Bodoni MT',Georgia,serif;background:#f3ecdcdd;padding:2px 7px;max-width:380px;text-align:right}
+.portrait{float:left;margin:2px 9px 3px 0;filter:grayscale(1) contrast(1.15) sepia(.25);border:1px solid var(--ink)}
+.portrait svg{display:block}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.ad{border:3px double var(--ink);padding:7px 11px;margin-bottom:9px;text-align:center}
+.ad b{display:block;font:400 21px/1 'Bodoni MT',Georgia,serif;letter-spacing:.02em;margin:2px 0 5px}
+.ad span{font:10.5px 'Franklin Gothic Medium';letter-spacing:.16em;text-transform:uppercase;color:var(--ver)}
+.ad p{text-align:center;margin:0;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td{padding:2.5px 0;border-bottom:1px dotted var(--rule)}td:last-child{text-align:right;font-family:'Franklin Gothic Medium'}
+.sm{font-size:12.5px;line-height:1.34}
+</style><style>@font-face{font-family:'Bahnschrift';src:url('file:///C:/Windows/Fonts/bahnschrift.ttf');font-weight:100 900;font-stretch:75% 100%}</style></head><body>
+<div class="strip"><div class="nv" id="nv"></div><div class="li" id="li"></div></div>
+<div class="mast"><div class="ear" style="left:0"><b>Money</b>Cash tight, unproven. Outlook: PAYE due 10 December. One system warning.</div><h1>The Daily Crew</h1><div class="ear" style="right:0;text-align:right"><b>On shift</b>8 agents on shift, 1 offline until Monday. Wing glow: 3 working, 3 idle, 1 asking.</div></div>
+<div class="dl"><span>Vol. IV · No. 337</span><span>Thursday 3 December · Evening edition</span><span>Edited by Hale Stone, Chief of Staff</span></div>
+
+<!-- lead -->
+<div class="col" style="left:40px;top:196px;width:750px">
+ <div class="kick">Decision · Pick one · Blocked on you for 17 hours</div>
+ <h2 class="l">Ship patch v3 now, or wait for the live guard?</h2>
+ <div class="deck">Shipping fixes 31 accounts today. Waiting costs a day, but removes the zero-balance risk.</div>
+ <div class="by">By Arthur Hargreaves, Engineering · 774 runs this month</div>
+ <div class="cols2">
+  <p>Patch v3 stops the Next Payment Amount going to zero while a balance remains. It is written, and it has passed the replay on the 31 accounts that were hit. What it does not yet have is the live guard, the check that refuses a zero while money is still owed.</p>
+  <p>Shipping now would correct those accounts before tomorrow’s payment run. Waiting a day means the guard goes in with the patch, so the same fault cannot come back through the phone update scenario, which has not yet written any numbers.</p>
+  <p>Charles has no objection to either. Hale’s advice is to wait if the PAYE figure for 10 December is not settled tonight, so that nothing else moves at the same time.</p>
+ </div>
+ <div style="display:flex;align-items:center;gap:18px;margin-top:4px">
+  <div class="pq" style="flex:1;margin:6px 0 0;font-size:26px">“Thirty-one accounts. One guard. One day.”<small>Arthur Hargreaves</small></div>
+  <div style="width:250px;padding-top:12px"><span class="btn p">Ship now</span><span class="btn">Wait for guard</span><div style="height:7px"></div><span class="btn">Ask Hale first</span></div>
+ </div>
+</div>
+<div class="vr" style="left:805px;top:196px;height:386px"></div>
+<div class="ph" id="ph"><canvas id="cv" width="1480" height="772"></canvas><svg class="pin" id="pin" viewBox="0 0 740 386" width="740" height="386"></svg>
+ <div class="trace" id="trace"></div><div class="cap">The agents’ room at 16:42, printed in halftone.</div></div>
+
+<div class="vr" style="left:429px;top:604px;height:376px"></div><div class="vr" style="left:808px;top:604px;height:376px"></div><div class="vr" style="left:1187px;top:604px;height:376px"></div>
+<div style="position:absolute;left:40px;right:40px;top:592px;border-top:3px double var(--ink)"></div>
+<div class="col" id="c1" style="left:40px;top:604px;width:372px"></div>
+<div class="col" id="c2" style="left:446px;top:604px;width:344px"></div>
+<div class="col" id="c3" style="left:826px;top:604px;width:344px"></div>
+<div class="col" id="c4" style="left:1204px;top:604px;width:356px"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+const nvP=[1,2,3,5,7,8,9];
+document.getElementById('nv').innerHTML=D.nav.map((n,i)=>`<span class="${n==='Today'?'on':''}">${n}<b>${nvP[i]}</b></span>`).join('');
+const col={green:'#3ddc84',amber:'#f5b942',grey:'#7d8590'};
+document.getElementById('li').innerHTML=D.lights.map(l=>`<span><i style="background:${col[l.c]}"></i>${l.k}: ${l.v}</span>`).join('');
+const ids=['hale','charles','edmund','arthur','amelia','charlotte','henry','margaret'];
+const seats=[[120,100],[320,100],[520,100],[680,130],[120,300],[380,280],[560,300],[250,470]];
+/* halftone */
+const VX=640,VY=150,VW=960,VH=500;
+let svg=K.office({tone:'warm',glow:false,people:true}).replace('viewBox="0 0 1600 1000"',`viewBox="${VX} ${VY} ${VW} ${VH}"`).replace('width="100%" height="100%"',`width="${VW}" height="${VH}"`).replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="none"');
+const img=new Image();
+img.onload=()=>{const W=740,H=386,w=W*2,h=H*2;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+ const cv=document.getElementById('cv');const g=cv.getContext('2d');g.scale(2,2);g.fillStyle='#f3ecdc';g.fillRect(0,0,W,H);g.fillStyle='#1a1714';
+ const s=4.6,ang=Math.PI/4,ca=Math.cos(ang),sa=Math.sin(ang);
+ for(let i=-120;i<260;i++)for(let j=-120;j<260;j++){const px=(i*ca-j*sa)*s+W/2,py=(i*sa+j*ca)*s+H/2;if(px<0||py<0||px>=W||py>=H)continue;
+  let tot=0,n=0;for(let a=-2;a<=2;a+=2)for(let b=-2;b<=2;b+=2){const qx=Math.min(W-1,Math.max(0,Math.round(px+a))),qy=Math.min(H-1,Math.max(0,Math.round(py+b)));const k=(qy*W+qx)*4;tot+=(d[k]*.3+d[k+1]*.59+d[k+2]*.11);n++}
+  let l=tot/n/255;l=Math.min(1,Math.max(0,Math.pow(l,.62)*1.08-.03));const r=(1-l)*s*.62;if(r>.35){g.beginPath();g.arc(px,py,r,0,7);g.fill()}}
+};
+img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+const sc=740/VW;let pin='';
+seats.forEach(([sx,sy],i)=>{const a=D.by[ids[i]];const c=D.S[a.state];const x0=(760+sx-8-VX)*sc,y0=(140+sy-8-VY)*sc,w=80*sc,h=84*sc;
+ pin+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="9" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="3.2"/><circle cx="${x0}" cy="${y0}" r="11.5" fill="#f3ecdc" stroke="${c}" stroke-width="2.5"/><text x="${x0}" y="${y0+4.5}" text-anchor="middle" font-family="Bodoni MT" font-size="13" font-weight="700" fill="#1a1714">${i+1}</text>`});
+document.getElementById('pin').innerHTML=pin;
+const sw={idle:'at their desk',working:'working',needs:'asks for you',off:'offline'};
+document.getElementById('trace').innerHTML='<b>Key to the plate</b>'+ids.map((id,i)=>{const a=D.by[id],c=D.S[a.state];return `<div style="display:inline-flex;width:49%"><i style="border-color:${c};background:${c}55"></i><em>${i+1}</em>${a.first}</div>`}).join('');
+const por=(id)=>`<div class="portrait">${K.avatar(id,50,null,{square:true})}</div>`;
+const st=id=>`<span class="dot" style="background:${D.S[D.by[id].state]}"></span>`;
+document.getElementById('c1').innerHTML=`<div class="sec"><span style="color:var(--ink)">Finance desk</span><span>Charles Bennett · Edmund Whitcombe</span></div>
+${por('charles')}<div class="kick" style="margin-bottom:2px">${st('charles')}Working · cash</div><h3>Cash is unproven and tight</h3>
+<p>PAYE is due 10 December with no proven figure. Charles is checking it against the payroll run and would pay nothing new until it is settled. Alejandro Ortiz’s promised $1,000, due 1 December, is still being checked after six days.</p>
+<div style="border-top:1px solid var(--rule);margin-top:8px;padding-top:7px"><div class="kick">Approval · money moves · 5 h</div><h4>Pay Krizza Mae Alim: November invoice, 98 hours</h4>
+<p class="sm" style="margin-bottom:7px">Checked against the hours log. The Wise account differs from last month.</p><span class="btn p">Approve</span><span class="btn">Hold</span><span class="btn">Ask Edmund</span></div>
+<div style="border-top:1px solid var(--rule);margin-top:10px;padding-top:7px">${por('edmund')}<div class="kick" style="margin-bottom:2px">${st('edmund')}Idle · controller</div><p class="sm">“Reconciliation is clean except two Wise transfers that wait for you.” Month-end reconciliation is queued for next.</p></div>`;
+document.getElementById('c2').innerHTML=`<div class="sec"><span style="color:var(--ink)">Build and operations</span><span>Arthur · Henry</span></div>
+${por('arthur')}<div class="kick" style="margin-bottom:2px">${st('arthur')}Working · 4 on the board need you</div><h3>Patch v3 is written, one guard missing</h3>
+<p>Four items on the work board wait on you, all of them Arthur’s. The oldest has stood for three days.</p>
+<table style="margin-bottom:10px">${D.board['Needs you'].map(b=>`<tr><td>${b.t.length>52?b.t.slice(0,50).replace(/\s\S*$/,'')+'…':b.t}</td><td>${b.age}</td></tr>`).join('')}</table>
+<div style="border-top:1px solid var(--rule);padding-top:7px">${por('henry')}<div class="kick" style="margin-bottom:2px">${st('henry')}Idle · operations</div><h4>Two vendor renewals fall next week</h4><p class="sm">Nothing urgent. The renewals calendar is ready, and the Zoom and Fathom plans come up on Monday.</p></div>
+<div style="border-top:1px solid var(--rule);padding-top:7px"><div class="kick">Systems notice</div><p class="sm" style="margin-bottom:0"><b class="F" style="font-weight:400">crew event scan</b> failed on its last run, 5 minutes ago. The other seven schedules ran cleanly.</p></div>`;
+document.getElementById('c3').innerHTML=`<div class="sec"><span style="color:var(--ink)">Growth, NDI and people</span><span>Charlotte · Amelia · Margaret</span></div>
+${por('charlotte')}<div class="kick" style="margin-bottom:2px">${st('charlotte')}Working · marketing</div><h3>Three subject lines ready for December</h3>
+<p>“The second one tested best,” says Charlotte. The December email sequence is on track, with 2 runs so far today.</p>
+<div style="border-top:1px solid var(--rule);margin-top:6px;padding-top:7px">${por('amelia')}<div class="kick" style="margin-bottom:2px">Signature · 1 d · ${st('amelia')}idle</div><h4>NDI partner letter: approve the closing paragraph</h4>
+<p class="sm" style="margin-bottom:7px">The draft is in Drive. One paragraph changes the funding promise.</p><span class="btn p">Approve</span><span class="btn">Edit</span></div>
+<div style="border-top:1px solid var(--rule);margin-top:9px;padding-top:7px">${por('margaret')}<div class="kick" style="margin-bottom:2px">${st('margaret')}Offline until Monday</div><h4>People desk closed for the week</h4><p class="sm">Margaret’s notes are 12% full and were last written on 30 November. Contractor onboarding waits for her.</p></div>`;
+document.getElementById('c4').innerHTML=`<div class="sec"><span style="color:var(--ink)">Classifieds</span><span>Gaps in the team</span></div>
+${D.gaps.map(g=>`<div class="ad"><span>Position vacant</span><b>${g.t}</b><p>${g.why}. Apply within.</p></div>`).join('')}
+<div class="sec" style="margin-top:2px"><span style="color:var(--ink)">On today</span><span>Meetings</span></div>
+<table style="margin-bottom:9px">${D.meetings.slice(0,3).map(m=>`<tr><td>${m.t}${m.live?' <b style="color:var(--ver);font-weight:400;font-size:11px;letter-spacing:.1em">LIVE</b>':''}</td><td>${m.when.replace('Today ','')}</td></tr>`).join('')}</table>
+<div class="sec"><span style="color:var(--ink)">The board</span><span>16 items</span></div>
+<p class="sm" style="margin:0;text-align:left">${Object.entries(D.board).map(([k,v])=>`<b class="F" style="font-weight:400;${k==='Needs you'?'color:var(--ver)':''}">${v.length}</b> ${k.toLowerCase()}`).join(' · ')}.</p>`;
+</script></body></html>

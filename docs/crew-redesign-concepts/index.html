@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Crew HQ redesign concepts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#121314;color:#ebe7de;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;padding:40px 48px 80px}
+h1{font:400 34px Georgia,serif;letter-spacing:.01em}
+.sub{opacity:.65;margin:6px 0 26px;font-size:14px;max-width:760px;line-height:1.5}
+.bar{display:flex;gap:16px;align-items:center;margin-bottom:26px;position:sticky;top:0;background:#121314ee;padding:12px 0;z-index:5;border-bottom:1px solid #ffffff14}
+.bar input{background:#1c1d1f;border:1px solid #ffffff22;color:inherit;padding:9px 12px;width:280px;font:inherit}
+.bar .fav{margin-left:auto;font-size:13px;opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:30px 26px}
+.card{background:#1a1b1d;border:1px solid #ffffff12}
+.shot{display:block;aspect-ratio:16/10;overflow:hidden;background:#000}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.shot:hover img{transform:scale(1.02)}
+figcaption{padding:14px 16px 16px}
+.row{display:flex;align-items:center;gap:10px}
+.num{font:12px Consolas,monospace;opacity:.5}
+b{font-weight:600;font-size:16px}
+.pick{margin-left:auto;background:none;color:inherit;border:1px solid #ffffff33;padding:4px 12px;font:12px inherit;cursor:pointer}
+.card.on{border-color:#e9c46a}.card.on .pick{background:#e9c46a;color:#18130a;border-color:#e9c46a}
+p{font-size:13.5px;line-height:1.45;margin:8px 0 6px;opacity:.88}
+small{font-size:11.5px;opacity:.5}
+</style></head><body>
+<h1>Crew HQ and Command Center: 20 redesign concepts</h1>
+<p class="sub">Each image is a different structure, not a recolour. Click an image for full size. Press Pick on the ones you like and the list at the top right updates; tell me the numbers.</p>
+<div class="bar"><input id="q" placeholder="Filter: name, screen, font, idea"><span class="fav" id="fav">Picked: none</span></div>
+<div class="grid" id="g">
+<figure class="card" data-n="01" data-screen="Today">
+  <a href="01-harbour-dock.png" class="shot"><img loading="lazy" src="01-harbour-dock.png" alt="Harbour Dock"></a>
+  <figcaption>
+    <div class="row"><span class="num">01</span><b>Harbour Dock</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Office fills the whole screen; brief, decisions and a floating glass dock sit on top like boats in a harbour.</p>
+    <small>Today &middot; Georgia + Segoe UI Variable</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="02" data-screen="Work: Board">
+  <a href="02-split-cockpit.png" class="shot"><img loading="lazy" src="02-split-cockpit.png" alt="Split Cockpit"></a>
+  <figcaption>
+    <div class="row"><span class="num">02</span><b>Split Cockpit</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>The live office takes the left half, sharp and unblurred; a narrow glass console on the right runs the work board.</p>
+    <small>Work: Board &middot; Bahnschrift + Cascadia Mono</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="03" data-screen="Today + Agents">
+  <a href="03-roundtable.png" class="shot"><img loading="lazy" src="03-roundtable.png" alt="Roundtable"></a>
+  <figcaption>
+    <div class="row"><span class="num">03</span><b>Roundtable</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>The eight agents sit on a ring; the decision queue is the table in the middle; the office is the floor under the ring.</p>
+    <small>Today + Agents &middot; Perpetua Titling MT + Corbel</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="04" data-screen="Work: Replay">
+  <a href="04-day-reel.png" class="shot"><img loading="lazy" src="04-day-reel.png" alt="The Day Reel"></a>
+  <figcaption>
+    <div class="row"><span class="num">04</span><b>The Day Reel</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Home is a 24-hour timeline: eight agent lanes, a scrubber, and the office snapshot at the playhead.</p>
+    <small>Work: Replay &middot; Tw Cen MT + Consolas</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="05" data-screen="Today">
+  <a href="05-daily-crew.png" class="shot"><img loading="lazy" src="05-daily-crew.png" alt="The Daily Crew"></a>
+  <figcaption>
+    <div class="row"><span class="num">05</span><b>The Daily Crew</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Today laid out as a newspaper front page: headline decision, columns for each department, the office as a halftone photo.</p>
+    <small>Today &middot; Bodoni MT + Franklin Gothic Book</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="07" data-screen="Office as navigation">
+  <a href="07-floor-plan.png" class="shot"><img loading="lazy" src="07-floor-plan.png" alt="Floor Plan"></a>
+  <figcaption>
+    <div class="row"><span class="num">07</span><b>Floor Plan</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>The office plan is the navigation: click the boardroom for Meetings, the library for Memory, the engine room for Systems.</p>
+    <small>Office as navigation &middot; Gill Sans MT + Garamond</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="09" data-screen="Today as instrument wall">
+  <a href="09-control-wall.png" class="shot"><img loading="lazy" src="09-control-wall.png" alt="Control Wall"></a>
+  <figcaption>
+    <div class="row"><span class="num">09</span><b>Control Wall</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>A 4 by 3 wall of dense instrument tiles like a control room, status lights in one strip, office as the centre tile.</p>
+    <small>Today as instrument wall &middot; Bahnschrift SemiCondensed + OCR A Extended for digits</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="10" data-screen="Mobile: Today, Decisions, Agent">
+  <a href="10-pocket.png" class="shot"><img loading="lazy" src="10-pocket.png" alt="Pocket"></a>
+  <figcaption>
+    <div class="row"><span class="num">10</span><b>Pocket</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Phone-first: three phone screens side by side (Today, swipe-through Decisions, an Agent sheet) over a faint office.</p>
+    <small>Mobile: Today, Decisions, Agent &middot; Segoe UI Variable Text + Sitka Text</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="11" data-screen="Agents">
+  <a href="11-frost.png" class="shot"><img loading="lazy" src="11-frost.png" alt="Frost"></a>
+  <figcaption>
+    <div class="row"><span class="num">11</span><b>Frost</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Bright daylight version: white frosted glass over a sunlit office, calm and airy.</p>
+    <small>Agents &middot; Segoe UI Variable Display + Segoe UI Variable Text</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="14" data-screen="Work: Board">
+  <a href="14-slab.png" class="shot"><img loading="lazy" src="14-slab.png" alt="Slab"></a>
+  <figcaption>
+    <div class="row"><span class="num">14</span><b>Slab</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Brutalist glass: heavy black borders, huge condensed type, translucent concrete slabs.</p>
+    <small>Work: Board &middot; Haettenschweiler + Lucida Console</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="19" data-screen="Agents">
+  <a href="19-chain-of-command.png" class="shot"><img loading="lazy" src="19-chain-of-command.png" alt="Chain of Command"></a>
+  <figcaption>
+    <div class="row"><span class="num">19</span><b>Chain of Command</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Agents as an org tree: Hale on top, the rest hanging off glowing lines that carry live hand-offs.</p>
+    <small>Agents &middot; Constantia + Bahnschrift Light</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="23" data-screen="Replay / guided tour">
+  <a href="23-letterbox.png" class="shot"><img loading="lazy" src="23-letterbox.png" alt="Letterbox"></a>
+  <figcaption>
+    <div class="row"><span class="num">23</span><b>Letterbox</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Cinematic: a 2.39 widescreen office with film subtitles and lower-third captions for what the agents say.</p>
+    <small>Replay / guided tour &middot; Perpetua Titling MT + Segoe UI Light</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="26" data-screen="Agents">
+  <a href="26-lobby.png" class="shot"><img loading="lazy" src="26-lobby.png" alt="Lobby"></a>
+  <figcaption>
+    <div class="row"><span class="num">26</span><b>Lobby</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Art deco hotel lobby: symmetrical, stepped geometry, fine gold-line borders, agents as a front desk.</p>
+    <small>Agents &middot; Copperplate Gothic Bold + Century Gothic</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="27" data-screen="Today">
+  <a href="27-ma.png" class="shot"><img loading="lazy" src="27-ma.png" alt="Ma"></a>
+  <figcaption>
+    <div class="row"><span class="num">27</span><b>Ma</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Japanese-minimal: vast empty space, one decision at a time, vertical text, a single vermilion seal.</p>
+    <small>Today &middot; Segoe UI Light + Sitka Text</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="30" data-screen="Work: Board">
+  <a href="30-departures.png" class="shot"><img loading="lazy" src="30-departures.png" alt="Departures"></a>
+  <figcaption>
+    <div class="row"><span class="num">30</span><b>Departures</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>A split-flap departures board: every work item is a row with a status that flips.</p>
+    <small>Work: Board &middot; Bahnschrift SemiBold + Lucida Console</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="40" data-screen="Office with HUD">
+  <a href="40-overlay.png" class="shot"><img loading="lazy" src="40-overlay.png" alt="Overlay"></a>
+  <figcaption>
+    <div class="row"><span class="num">40</span><b>Overlay</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>HUD callouts: leader lines from live agents in the office to small glass labels that carry their status and ask.</p>
+    <small>Office with HUD &middot; Bahnschrift SemiLight + Lucida Console</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="42" data-screen="Systems">
+  <a href="42-liquid-metal.png" class="shot"><img loading="lazy" src="42-liquid-metal.png" alt="Liquid Metal"></a>
+  <figcaption>
+    <div class="row"><span class="num">42</span><b>Liquid Metal</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Chrome-edged liquid glass with real refraction and a bright specular rim; Systems as machinery.</p>
+    <small>Systems &middot; Bahnschrift SemiBold + Segoe UI Variable Text</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="46" data-screen="Agents">
+  <a href="46-quiet.png" class="shot"><img loading="lazy" src="46-quiet.png" alt="Quiet"></a>
+  <figcaption>
+    <div class="row"><span class="num">46</span><b>Quiet</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Everything greyscale except the wing glows: the only colour on screen is who needs you.</p>
+    <small>Agents &middot; Segoe UI Variable Display + Segoe UI Semilight</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="52" data-screen="Work: Hand-offs and Flow">
+  <a href="52-lines.png" class="shot"><img loading="lazy" src="52-lines.png" alt="Lines"></a>
+  <figcaption>
+    <div class="row"><span class="num">52</span><b>Lines</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>Hand-offs drawn as a transit map: agents are stations, work travels along coloured lines.</p>
+    <small>Work: Hand-offs and Flow &middot; Segoe UI Variable Text + Bahnschrift</small>
+  </figcaption>
+</figure>
+<figure class="card" data-n="56" data-screen="Agents: model and effort">
+  <a href="56-console.png" class="shot"><img loading="lazy" src="56-console.png" alt="Console"></a>
+  <figcaption>
+    <div class="row"><span class="num">56</span><b>Console</b><button class="pick" title="Mark as favourite" aria-label="Favourite">Pick</button></div>
+    <p>A mixing desk: a channel strip per agent with a model fader, effort knob, load meter and mute.</p>
+    <small>Agents: model and effort &middot; Bahnschrift SemiCondensed + Lucida Console</small>
+  </figcaption>
+</figure></div>
+<script>
+const g=document.getElementById('g'),q=document.getElementById('q'),fav=document.getElementById('fav');
+const saved=new Set(JSON.parse(localStorage.getItem('crewPicks')||'[]'));
+function paint(){g.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',saved.has(c.dataset.n)));fav.textContent='Picked: '+(saved.size?[...saved].sort().join(', '):'none');localStorage.setItem('crewPicks',JSON.stringify([...saved]))}
+g.addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;const n=b.closest('.card').dataset.n;saved.has(n)?saved.delete(n):saved.add(n);paint()});
+q.addEventListener('input',()=>{const t=q.value.toLowerCase();g.querySelectorAll('.card').forEach(c=>c.style.display=c.textContent.toLowerCase().includes(t)?'':'none')});
+paint();
+</script></body></html>

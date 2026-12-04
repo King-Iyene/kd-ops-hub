@@ -1,0 +1,118 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Control Wall</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0c0e;--tile:#101316;--w:#e8eef2;--m:#8d989f;--d:#5c666d;--red:#e04a3f;--hl:#e8eef220}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--bg);color:var(--w);font-family:'Bahnschrift SemiCondensed','Bahnschrift',sans-serif;position:relative}
+.ocr{font-family:'OCR A Extended','OCR A Std',Consolas,monospace;font-weight:400;letter-spacing:-.04em}
+.top{position:absolute;left:40px;right:40px;top:12px;height:46px;display:flex;align-items:center}
+.top .br{font-size:20px;letter-spacing:.3em;font-weight:700;margin-right:40px}
+.top .br span{color:var(--m);font-weight:400;margin-left:8px}
+.nav{display:flex;gap:0}
+.nav div{padding:0 17px;height:46px;display:flex;align-items:center;gap:8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);border:1px solid transparent;border-bottom:0;position:relative}
+.nav div i{font:normal 11px Consolas;border:1px solid var(--d);padding:0 5px;color:var(--m)}
+.nav div.on{color:var(--w);border-color:var(--hl);background:linear-gradient(180deg,#e8eef214,transparent);box-shadow:inset 0 2px 0 var(--w)}
+.nav div.on i{border-color:var(--w);color:var(--w)}
+.nav div b{background:var(--red);color:#0a0c0e;font:700 11px Consolas;padding:0 5px;margin-left:3px}
+.clk{margin-left:auto;text-align:right;line-height:1}
+.clk b{font:400 26px 'OCR A Extended',monospace;letter-spacing:0}
+.clk span{display:block;font-size:11px;letter-spacing:.2em;color:var(--m);margin-top:5px}
+.strip{position:absolute;left:40px;right:40px;top:62px;height:62px;display:flex;flex-direction:column;background:var(--tile);box-shadow:inset 0 0 0 1px var(--hl),inset 0 0 0 4px var(--bg),inset 0 0 0 5px #e8eef210}
+.strip .g{display:flex;align-items:center;gap:24px;padding:0 20px;height:50%;flex:1;justify-content:flex-start}.strip .g+.g{border-top:1px solid var(--hl)}.strip .g>b{width:70px}
+.strip .g>b{font-size:11px;letter-spacing:.24em;color:var(--d);font-weight:400}
+.L{display:flex;align-items:center;gap:7px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.L i{width:10px;height:10px;border-radius:50%;display:block}
+.L em{font-style:normal;color:var(--m);font-size:12px}
+.grid{position:absolute;left:40px;right:40px;top:132px;bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:244px 1fr 244px;gap:6px}
+.t{background:var(--tile);position:relative;box-shadow:inset 0 0 0 1px var(--hl),inset 0 0 0 5px var(--bg),inset 0 0 0 6px #e8eef212;padding:15px 18px 12px;overflow:hidden}
+.t::before,.t::after{content:'';position:absolute;width:5px;height:5px;border-radius:50%;background:#e8eef226;top:8px}
+.t::before{left:8px}.t::after{right:8px}
+.t h6{font-size:12px;letter-spacing:.22em;color:var(--m);font-weight:400;text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:6px}
+.t h6 s{text-decoration:none;color:var(--d);font-size:11px}
+.cap{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--m)}
+.red{color:var(--red)}
+.big{line-height:.95}
+.row{display:flex;align-items:center;gap:9px;height:22px;font-size:13.5px;border-top:1px solid #e8eef212;white-space:nowrap}
+.row span{overflow:hidden;text-overflow:ellipsis;flex:1}
+.row em{font:normal 11.5px Consolas;color:var(--m)}
+.bar{height:6px;background:#e8eef212;flex:1;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--w)}
+.o{grid-column:2/4}
+.o .win{position:absolute;inset:10px;overflow:hidden;background:#05070a}
+.o .win svg{position:absolute;inset:0;width:100%;height:100%}
+.o h6{position:absolute;left:24px;right:24px;top:20px;z-index:3;background:#0a0c0ecc;padding:5px 10px;margin:0;width:auto;backdrop-filter:blur(6px)}
+.cb{position:absolute;width:22px;height:22px;border:solid var(--w);z-index:3}
+.dtag{position:absolute;font:11px 'Bahnschrift SemiCondensed';letter-spacing:.1em;text-transform:uppercase;background:#0a0c0ed8;padding:2px 7px 2px 6px;display:flex;align-items:center;gap:6px;z-index:2;white-space:nowrap}
+.dtag i{width:7px;height:7px;border-radius:50%}
+</style></head><body>
+<div class="top"><div class="br">CREW<span>CONTROL</span></div><div class="nav" id="nav"></div><div class="clk"><b>16:42:07</b><span>THU 03 DEC · UTC+1</span></div></div>
+<div class="strip" id="strip"></div>
+<div class="grid" id="grid"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;const lc={green:D.S.idle,amber:'#f5b942',grey:D.S.off};
+const lightD=(c,sz=10)=>`<i style="display:block;flex:none;border-radius:50%;width:${sz}px;height:${sz}px;background:${c};box-shadow:0 0 ${sz}px ${c}aa"></i>`;
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<div class="${n==='Today'?'on':''}"><i>${i+1}</i>${n}${n==='Decisions'?'<b>4</b>':''}</div>`).join('');
+document.getElementById('strip').innerHTML=`<div class="g"><b>SYSTEMS</b>${D.lights.map(l=>`<div class="L">${lightD(lc[l.c])}${l.k} <em>${l.v}</em></div>`).join('')}</div><div class="g" style="gap:0;justify-content:space-between;padding-right:60px"><b>CREW</b>${D.agents.map(a=>`<div class="L">${lightD(D.S[a.state])}${a.first}</div>`).join('')}</div>`;
+const st={idle:'Idle',working:'Working',needs:'Asks you',off:'Offline'};
+const ids=['hale','charles','edmund','arthur','amelia','charlotte','henry','margaret'];
+const seats=[[120,100],[320,100],[520,100],[680,130],[120,300],[380,280],[560,300],[250,470]];
+const B=D.board;const mx=Math.max(...Object.values(B).map(v=>v.length));
+const tiles=[];
+// 1 decisions
+tiles.push(`<div class="t"><h6><span>01 · Decisions waiting on you</span><s>OPEN ▸</s></h6>
+<div style="display:flex;align-items:flex-end;gap:18px;margin:2px 0 8px"><div class="ocr big" style="font-size:112px;line-height:.82">4</div><div style="padding-bottom:6px"><div class="cap red">Oldest 1 d · Amelia</div><div class="cap" style="margin-top:4px">Newest 2 h · Hale</div><div class="cap" style="margin-top:4px">Money moves 1</div></div></div>
+${D.decisions.map((d,i)=>`<div class="row">${K.avatar(d.from,16,null,{square:true})}<span>${d.title}</span><em class="${i==3?'red':''}">${d.age.toUpperCase()}</em></div>`).join('')}</div>`);
+// 2 PAYE
+tiles.push(`<div class="t"><h6><span>02 · Cash · PAYE</span><s>10 DEC</s></h6>
+<div style="display:flex;align-items:flex-end;gap:12px;margin:6px 0 8px"><div class="ocr red" style="font-size:132px;line-height:.82">07</div><div class="cap" style="padding-bottom:8px;line-height:1.5">Days to<br>PAYE due</div></div>
+<div style="display:flex;gap:4px;margin-bottom:12px">${Array.from({length:14},(_,i)=>`<div style="flex:1;height:9px;background:${i<7?'#e8eef2':'#e8eef21c'}"></div>`).join('')}</div>
+<div class="row" style="height:24px"><span>Proven figure</span><em class="red">NONE</em></div><div class="row" style="height:24px"><span>Cash position</span><em class="red">UNPROVEN · TIGHT</em></div><div class="row" style="height:24px"><span>Waiting on a reply</span><em>ORTIZ $1,000 · 6 D</em></div></div>`);
+// 3 crew
+tiles.push(`<div class="t"><h6><span>03 · Crew on shift</span><s>8 DESKS</s></h6>
+<div style="display:flex;align-items:flex-end;gap:6px;margin:6px 0 12px"><div class="ocr big" style="font-size:112px;line-height:.82">7</div><div class="ocr" style="font-size:44px;color:var(--d);padding-bottom:4px">/8</div><div class="cap" style="margin-left:12px;padding-bottom:8px;line-height:1.5">3 working<br>3 idle · 1 asks</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">${D.agents.map(a=>`<div class="row" style="height:23px">${lightD(D.S[a.state],9)}<span style="flex:none;width:68px">${a.first}</span><em>${st[a.state].toUpperCase()}</em></div>`).join('')}</div></div>`);
+// 4 runs
+tiles.push(`<div class="t"><h6><span>04 · Runs · 14 days</span><s>TODAY ▸</s></h6>
+<div class="ocr big" style="font-size:80px;line-height:.9;margin:6px 0 4px">1,698</div><div class="cap" style="margin-bottom:10px">Runs · 38 h of agent time</div>
+<svg width="338" height="72" viewBox="0 0 338 72">${D.usage.days.map((v,i)=>{const h=v/44*66;return `<rect x="${i*24.2}" y="${72-h}" width="19" height="${h}" fill="${i==13?'#e8eef2':'#e8eef233'}"/>`}).join('')}<path d="M0 71.5H338" stroke="#e8eef244"/></svg>
+<div style="display:flex;justify-content:space-between;font:10.5px Consolas;color:var(--d);margin-top:3px"><span>20 NOV</span><span>27 NOV</span><span>3 DEC</span></div></div>`);
+// 5 spend
+tiles.push(`<div class="t"><h6><span>05 · Spend and waste</span><s>14 D</s></h6>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin:8px 0 12px"><div><div class="ocr big" style="font-size:76px;line-height:.9">$536</div><div class="cap" style="margin-top:6px">Total spend</div></div><div style="text-align:right"><div class="ocr" style="font-size:42px;line-height:.9">38<span style="font-size:20px;color:var(--m)"> H</span></div><div class="cap" style="margin-top:6px">Agent hours</div></div></div>
+<div class="cap" style="margin-bottom:3px;color:var(--d)">Waste check · 87 runs</div>${D.usage.waste.map(w=>`<div class="row"><span>${w[0]}</span><em>${w[1].toUpperCase()}</em></div>`).join('')}<div class="cap" style="margin:14px 0 6px;color:var(--d)">Runs by agent · 14 days</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 18px">${D.agents.map(a=>`<div style="display:flex;align-items:center;gap:8px;height:19px;font-size:12.5px"><span style="width:52px">${a.first}</span><div class="bar" style="height:5px"><i style="width:${a.runs/774*100}%;${a.id==='arthur'?'':'opacity:.55'}"></i></div><em style="font:11px Consolas;color:var(--m);width:26px;text-align:right">${a.runs}</em></div>`).join('')}</div></div>`);
+// 6 office
+tiles.push(`<div class="t o" style="padding:0"><div class="win" id="win"></div><h6><span>06 · Virtual office · KD Squares · live</span><s style="color:var(--w)">● REC 16:42:07</s></h6>
+<div class="cb" style="left:18px;bottom:18px;border-width:0 0 2px 2px;"></div><div class="cb" style="right:18px;bottom:18px;border-width:0 2px 2px 0"></div></div>`);
+// 7 board
+const nm={'Needs you':'Needs you','In progress':'In progress','Waiting on a reply':'Waiting','Queued':'Queued','Scheduled':'Scheduled','Done':'Done'};
+tiles.push(`<div class="t"><h6><span>07 · Work board</span><s>16 ITEMS</s></h6>
+${Object.entries(B).map(([k,v])=>`<div class="row" style="height:31px"><span style="flex:none;width:92px;${k==='Needs you'?'color:var(--red)':''}">${nm[k]}</span><div class="bar"><i style="width:${v.length/mx*100}%;${k==='Needs you'?'background:var(--red)':''}"></i></div><div class="ocr" style="font-size:24px;width:26px;text-align:right;${k==='Needs you'?'color:var(--red)':''}">${v.length}</div></div>`).join('')}
+<div class="cap" style="margin:14px 0 6px;color:var(--d)">Load by agent · open items</div>
+<div style="display:flex;gap:7px;align-items:flex-end;height:84px">${D.agents.map(a=>{const n=Object.values(B).flat().filter(x=>x.who===a.id&&true).length;return `<div style="flex:1;text-align:center"><div class="ocr" style="font-size:15px">${n}</div><div style="height:${6+n*8}px;background:${a.id==='arthur'?'#e8eef2':'#e8eef233'};margin:3px 0"></div><div class="cap" style="font-size:10.5px;letter-spacing:.06em">${a.first.slice(0,3)}</div></div>`}).join('')}</div></div>`);
+// 8 brief
+tiles.push(`<div class="t"><h6><span>08 · Hale · daily brief</span><s>1 H AGO</s></h6><div style="display:flex;gap:11px;align-items:center;margin:4px 0 9px">${K.avatar('hale',32,D.S.needs)}<div><div style="font-size:15px">Good evening · Thursday 3 December</div><div class="cap" style="font-size:11px">Chief of Staff</div></div></div>
+${D.brief.lines.map(l=>`<div style="font-size:13.5px;line-height:1.28;padding:5px 0;border-top:1px solid #e8eef212">${l}</div>`).join('')}</div>`);
+// 9 schedules
+tiles.push(`<div class="t"><h6><span>09 · Schedules</span><s>7 OK · 1 FAILED</s></h6>
+${D.schedules.map(s=>`<div class="row" style="height:23px">${lightD(s[3]==='ok'?D.S.idle:'#e04a3f',7)}<span>${s[0]}</span><em style="width:106px;text-align:right">${s[1].toUpperCase()}</em><em style="width:62px;text-align:right;color:${s[3]==='ok'?'var(--m)':'var(--red)'}">${s[3]==='ok'?s[2].replace(' ago','').toUpperCase():'FAILED'}</em></div>`).join('')}
+</div>`);
+// 10 meetings
+const m=D.meetings;
+tiles.push(`<div class="t"><h6><span>10 · Meetings</span><s>TODAY</s></h6>
+<div style="display:flex;align-items:flex-end;gap:14px;margin:4px 0 6px"><div class="ocr big" style="font-size:84px;line-height:.82">08</div><div style="padding-bottom:3px"><div class="cap red" style="display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:var(--red);display:block"></i>Live · min left</div><div style="font-size:17px;line-height:1.1;margin-top:5px">${m[0].t}</div></div></div>
+<div style="display:flex;gap:6px;margin-bottom:8px">${m[0].who.map(i=>K.avatar(i,22,D.S[D.by[i].state])).join('')}</div>
+${m.slice(1).map(x=>`<div class="row"><span>${x.t}</span><em>${x.when.toUpperCase()}</em></div>`).join('')}</div>`);
+// 11 memory + gaps
+tiles.push(`<div class="t"><h6><span>11 · Memory · gaps</span><s>TODAY</s></h6>
+<div style="display:flex;gap:22px;align-items:flex-end;margin:4px 0 8px"><div><div class="ocr big" style="font-size:78px;line-height:.85">22</div><div class="cap" style="margin-top:6px">Lessons today</div></div><div><div class="ocr big red" style="font-size:44px;line-height:.85">29</div><div class="cap" style="margin-top:6px">Notes over 90%</div></div></div>
+<div class="row"><span>Older lessons in archive</span><em>7,703</em></div><div class="row"><span>Margaret’s notes full</span><em>12%</em></div>
+<div class="cap" style="margin:8px 0 3px;color:var(--d)">Vacant seats · 2</div>${D.gaps.map(g=>`<div class="row"><span>${g.t}</span><em>${g.fill.toUpperCase()}</em></div>`).join('')}</div>`);
+// arrange: row1: 1,2,3,4 ; row2: 5,6,7 ; row3: 8,9,10,11
+document.getElementById('grid').innerHTML=tiles.join('');
+// office
+const svg=K.office({tone:'night',glow:true,people:true,glowBlur:13}).replace('viewBox="0 0 1600 1000"','viewBox="540 172 1109 470"').replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMid slice"');
+let tags='';const sx=(x)=>0,W=756-20,H=352-20;
+const win=document.getElementById('win');win.innerHTML=svg;
+requestAnimationFrame(()=>{const w=win.clientWidth,h=win.clientHeight;const sc=Math.max(w/1109,h/470);const offx=(w-1109*sc)/2,offy=(h-470*sc)/2;
+ seats.forEach(([x,y],i)=>{const a=D.by[ids[i]];const mg=ids[i]==='margaret';const px=(760+x+(mg?78:32)-540)*sc+offx,py=(140+y+(mg?17:80)-172)*sc+offy-(mg?9:0);const c=D.S[a.state];
+  const d=document.createElement('div');d.className='dtag';d.style.cssText+=`left:${px}px;top:${py}px;${mg?'':'transform:translateX(-50%);'}border:1px solid ${c}88`;d.innerHTML=`<i style="background:${c};box-shadow:0 0 6px ${c}"></i>${a.first}`;win.appendChild(d)});});
+</script></body></html>

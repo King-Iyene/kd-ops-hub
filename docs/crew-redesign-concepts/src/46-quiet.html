@@ -1,0 +1,84 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Quiet</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:1000px;overflow:hidden;background:#141414;font-family:'Segoe UI Semilight','Segoe UI Variable Text','Segoe UI',sans-serif;color:#e8e8e8;position:relative}
+.bg{position:absolute;inset:-30px;filter:blur(3px) contrast(1.2) brightness(.95) saturate(1.5)}
+
+.glows{position:absolute;inset:0}
+.veil{position:absolute;inset:0;background:linear-gradient(90deg,#141414f4 0,#141414e6 52%,#14141466 64%,#14141433 100%)}
+.top{position:absolute;left:64px;right:64px;top:34px;height:44px;display:flex;align-items:center;justify-content:space-between}
+.wm{font-family:'Segoe UI Variable Display';font-weight:300;font-size:19px;letter-spacing:.28em;color:#e8e8e8;text-transform:uppercase}
+.nav{display:flex;gap:34px;font-family:'Segoe UI Variable Display';font-size:16px;color:#6c6c6c}
+.nav span{padding:8px 0;position:relative}.nav .on{color:#f4f4f4}
+.nav .on::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:1px;background:#e8e8e8}
+.nav sup{font-size:11px;color:#ff8a3d;margin-left:4px}
+.hd{position:absolute;left:64px;top:104px}
+.hd h1{font-family:'Segoe UI Variable Display';font-weight:200;font-size:58px;letter-spacing:-.02em;line-height:1;color:#f4f4f4}
+.cnt{position:absolute;left:66px;top:178px;display:flex;gap:26px;font-size:14px;color:#8a8a8a}
+.cnt span{display:flex;gap:9px;align-items:center}
+.cnt i{width:8px;height:8px;border-radius:50%}
+.list{position:absolute;left:64px;top:222px;width:860px}
+.r{height:84px;display:flex;align-items:center;border-top:1px solid #ffffff14;position:relative}
+.r:last-child{border-bottom:1px solid #ffffff14}
+.r.sel{background:linear-gradient(90deg,#ffffff12,#ffffff03 80%,transparent)}
+.r.sel::before{content:'';position:absolute;left:-14px;top:18px;bottom:18px;width:2px;background:#f4f4f4}
+.orb{width:100px;display:flex;justify-content:center;flex:none}
+.orb svg{filter:grayscale(1) contrast(1.05) brightness(.95)}
+.orb .w{border-radius:50%;line-height:0}
+.nm{width:290px;font-family:'Segoe UI Variable Display';font-weight:300;font-size:28px;letter-spacing:-.01em;color:#f0f0f0}
+.r.dim .nm{color:#8a8a8a}
+.rl{flex:1;font-size:14.5px;color:#8e8e8e;line-height:1.35;padding-right:20px}
+.rl b{display:block;font-weight:400;color:#b8b8b8;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px}
+.sw{width:128px;text-align:right;padding-right:6px;font-family:'Segoe UI Variable Display';font-size:17px}
+.sw small{display:block;font-family:'Segoe UI Semilight';color:#6c6c6c;font-size:12.5px;margin-top:2px}
+/* detail */
+.det{position:absolute;left:1016px;top:112px;width:520px;height:770px;border-radius:6px;background:linear-gradient(180deg,#1c1c1ccc,#141414b8);backdrop-filter:blur(16px) saturate(1.1);border:1px solid #ffffff22;box-shadow:0 30px 80px #000a,inset 0 1px 0 #ffffff22;padding:34px 38px;overflow:hidden}
+.hero{height:230px;position:relative;margin:-34px -38px 0;display:flex;align-items:center;padding-left:38px}
+.hero .halo{position:absolute;left:-60px;top:-70px;width:520px;height:420px;background:radial-gradient(closest-side,#ff8a3d88,#ff8a3d33 45%,transparent);filter:blur(10px)}
+.hero .av{position:relative;width:128px;height:128px;border-radius:50%;box-shadow:0 0 0 3px #ff8a3d,0 0 60px 18px #ff8a3daa,0 0 140px 50px #ff8a3d44}
+.hero .av svg{filter:grayscale(1) contrast(1.05)}
+.hero .tt{position:relative;margin-left:34px}
+.tt .e{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#ff8a3d}
+.tt h2{font-family:'Segoe UI Variable Display';font-weight:300;font-size:44px;letter-spacing:-.02em;line-height:1.05;color:#fff;margin:6px 0 4px}
+.tt .ro{font-size:16px;color:#a0a0a0}
+.q{font-family:'Segoe UI Variable Display';font-weight:300;font-size:24px;line-height:1.35;color:#ececec;padding:24px 0 22px;border-bottom:1px solid #ffffff1c}
+.lbl{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#7c7c7c;margin-bottom:8px}
+.sec{padding:20px 0;border-bottom:1px solid #ffffff1c}
+.sec p{font-size:16px;line-height:1.45;color:#d4d4d4}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:20px 0 0}
+.st b{display:block;font-family:'Segoe UI Variable Display';font-weight:300;font-size:30px;color:#f2f2f2;letter-spacing:-.01em}
+.st span{font-size:12.5px;color:#7c7c7c}
+.btn{position:absolute;left:38px;right:38px;bottom:30px;display:flex;gap:10px}
+.btn b{font-family:'Segoe UI Variable Display';font-weight:400;font-size:15px;padding:12px 20px;border:1px solid #ffffff44;color:#e8e8e8;border-radius:3px}
+.btn b:first-child{background:#f4f4f4;color:#141414;border-color:#f4f4f4}
+.foot{position:absolute;left:64px;right:64px;bottom:30px;display:flex;gap:30px;font-size:12.5px;color:#6c6c6c;letter-spacing:.04em}
+.foot span:last-child{margin-left:auto}
+</style></head><body>
+<div class="bg" id="bg"></div><div class="veil"></div>
+<div class="top"><div class="wm">KDOps &nbsp;Crew</div><div class="nav" id="nav"></div><div style="width:150px;text-align:right;font-size:13px;color:#7c7c7c">Thu 3 Dec</div></div>
+<div class="hd"><h1>Agents</h1></div>
+<div class="cnt" id="cnt"></div>
+<div class="list" id="list"></div>
+<div class="det" id="det"></div>
+<div class="foot" id="foot"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+document.getElementById('bg').innerHTML=K.office({tone:'mono',glow:true,people:false,glowBlur:26});
+document.getElementById('nav').innerHTML=D.nav.map(n=>`<span class="${n=='Agents'?'on':''}">${n}${n=='Decisions'?'<sup>4</sup>':''}</span>`).join('');
+const W={idle:'Idle',working:'Working',needs:'Needs you',off:'Offline'};
+const cnt=s=>D.agents.filter(a=>a.state==s).length;
+document.getElementById('cnt').innerHTML=['needs','working','idle','off'].map(s=>`<span><i style="background:${D.S[s]};box-shadow:0 0 10px ${D.S[s]}"></i>${cnt(s)} ${W[s].toLowerCase()}</span>`).join('');
+const order=['hale','charles','arthur','charlotte','edmund','amelia','henry','margaret'];
+document.getElementById('list').innerHTML=order.map(id=>{const a=D.by[id],c=D.S[a.state];const big=a.state=='needs',off=a.state=='off';
+ const g=off?`0 0 0 2px ${c}88,0 0 24px 4px ${c}44`:big?`0 0 0 3px ${c},0 0 38px 12px ${c}bb,0 0 100px 34px ${c}55`:`0 0 0 2.5px ${c},0 0 30px 9px ${c}99,0 0 80px 24px ${c}33`;
+ return `<div class="r ${id=='hale'?'sel':''} ${off?'dim':''}"><div class="orb"><div class="w" style="border-radius:50%;box-shadow:${g}">${K.avatar(id,52)}</div></div><div class="nm">${a.name}</div><div class="rl"><b>${a.role}</b>${a.desk}</div><div class="sw" style="color:${c}">${W[a.state]}<small>${a.runs} runs · ${a.time}</small></div></div>`}).join('');
+const h=D.by.hale,d=D.decisions[0];
+document.getElementById('det').innerHTML=`<div class="hero"><div class="halo"></div><div class="av">${K.avatar('hale',128)}</div><div class="tt"><div class="e">Needs you</div><h2>Hale Stone</h2><div class="ro">Chief of Staff · Opus · effort auto</div></div></div>
+<div class="q">“${h.say}”</div>
+<div class="sec"><div class="lbl">At the desk</div><p>${h.desk}. Waiting ${d.age}.</p></div>
+<div class="sec"><div class="lbl">Voice</div><p>${h.voice}</p></div>
+<div class="st"><div><b>${h.runs}</b><span>runs</span></div><div><b>${h.time}</b><span>working</span></div><div><b>86<small style="font-size:16px">%</small></b><span>Opus share</span></div><div style="padding-top:6px">${K.spark(h.spark,96,34,'#bdbdbd','bars')}<span>14 days</span></div></div>
+<div class="btn"><b>Answer Hale</b><b>Open desk</b><b>Message</b></div>`;
+document.getElementById('foot').innerHTML=D.lights.map(l=>`<span style="${l.k=='Access asks'?'color:#ff8a3d':''}">${l.k} · ${l.v}</span>`).join('');
+</script></body></html>

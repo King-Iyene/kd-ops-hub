@@ -1,0 +1,121 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Chain of Command</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ch:#17181a;--brass:#c9a24d;--parch:#efe6d0}
+body{width:1600px;height:1000px;overflow:hidden;background:#101112;font-family:'Bahnschrift Light','Bahnschrift','Segoe UI',sans-serif;color:var(--parch)}
+.plan{position:absolute;left:0;top:0;width:1220px;height:1000px;filter:grayscale(1) sepia(.6) brightness(.9) contrast(.9);opacity:.5}
+.plan svg{width:1220px;height:1000px}
+.vig{position:absolute;left:0;top:0;width:1220px;height:1000px;background:radial-gradient(ellipse at 50% 45%,#17181a00 25%,#101112ee 85%)}
+.top{position:absolute;left:36px;right:36px;top:24px;display:flex;align-items:center;z-index:4}
+.brand{font:700 24px Constantia,Georgia,serif;letter-spacing:.02em;margin-right:36px}
+.brand i{color:var(--brass);font-style:normal}
+.nav{display:flex;gap:2px;font-size:15px}
+.nav span{padding:8px 16px;color:#efe6d0aa;position:relative;letter-spacing:.02em}
+.nav .on{color:var(--parch);box-shadow:inset 0 -2px 0 var(--brass)}
+.nav b{font:600 10px Bahnschrift;position:absolute;top:2px;right:3px;background:var(--brass);color:#17181a;padding:0 5px}
+.lights{margin-left:auto;display:flex;gap:14px;font-size:12px;color:#efe6d0bb;margin-right:380px}
+.lights span{display:flex;gap:6px;align-items:center}.lights i{width:7px;height:7px;border-radius:50%}
+.green{background:#3ddc84}.amber{background:#f5b942}.grey{background:#7d8590}
+.head{position:absolute;left:44px;top:92px;z-index:4}
+.head small{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--brass)}
+.head h1{font:400 38px Constantia,Georgia,serif;margin-top:4px;letter-spacing:-.005em}
+.head p{font-size:14px;color:#efe6d0aa;margin-top:6px}
+svg.wires{position:absolute;left:0;top:0;width:1220px;height:1000px;z-index:2}
+.node{position:absolute;width:214px;height:108px;z-index:3;background:linear-gradient(160deg,#2a2b2ecc,#17181acc);backdrop-filter:blur(14px);border:1px solid #c9a24d55;box-shadow:inset 0 1px 0 #ffffff1c,0 18px 40px #000a;display:flex;gap:12px;align-items:center;padding:0 14px;border-radius:3px}
+.node::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--c);box-shadow:0 0 14px 1px var(--c)}
+.node .nm{font:600 15px Constantia,Georgia,serif;line-height:1.1}
+.node .rl{font-size:12px;color:var(--brass);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.node .ds{font-size:11.5px;color:#efe6d0b0;margin-top:5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.node.sel{border-color:var(--brass);box-shadow:inset 0 1px 0 #ffffff1c,0 0 0 1px var(--brass),0 0 40px #c9a24d33,0 18px 40px #000a}
+.node.gap{background:#17181a66;border:1px dashed #c9a24d88;box-shadow:none;backdrop-filter:none}
+.node.gap::before{display:none}
+.node.root{width:262px;height:116px}
+.chip{position:absolute;z-index:3;font-size:11px;padding:3px 9px 3px 8px;background:#17181af0;border:1px solid var(--brass);color:var(--parch);white-space:nowrap;transform:translateX(-50%);letter-spacing:.02em}
+.chip b{color:var(--brass);font-weight:400;margin-left:6px}
+.legend{position:absolute;left:44px;bottom:30px;z-index:4;display:flex;gap:22px;font-size:12px;color:#efe6d0bb;align-items:center}
+.legend span{display:flex;gap:7px;align-items:center}
+.legend i{width:9px;height:9px;border-radius:50%}
+.drawer{position:absolute;right:0;top:0;width:380px;height:1000px;z-index:5;background:linear-gradient(180deg,#232427e8,#141517f2);backdrop-filter:blur(26px);border-left:1px solid #c9a24d77;box-shadow:-30px 0 60px #000a;padding:92px 30px 24px}
+.drawer .tag{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--brass)}
+.dp{display:flex;gap:16px;align-items:center;margin:14px 0 14px}
+.dp h2{font:400 29px Constantia,Georgia,serif;line-height:1.05}
+.dp div div{font-size:13px;color:#efe6d0b8;margin-top:5px}
+.st{display:inline-block;font-size:11.5px;padding:2px 9px;border:1px solid var(--c);color:var(--c);letter-spacing:.06em;text-transform:uppercase;margin-top:7px}
+.now{border-top:1px solid #c9a24d44;border-bottom:1px solid #c9a24d44;padding:12px 0;margin:6px 0 14px;font:15px/1.4 Constantia,Georgia,serif;font-style:italic}
+.now small{display:block;font:11px Bahnschrift;font-style:normal;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin-bottom:4px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#c9a24d33;border:1px solid #c9a24d33;margin-bottom:14px}
+.stats div{background:#17181a;padding:9px 10px}
+.stats b{display:block;font:400 21px Constantia,Georgia,serif}
+.stats small{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#efe6d0a0}
+.sec{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--brass);margin:16px 0 8px;display:flex;justify-content:space-between}
+.ho{font-size:13px;line-height:1.3;padding:8px 0;border-bottom:1px solid #efe6d018;display:flex;gap:10px}
+.ho em{font-style:normal;color:var(--brass);width:62px;flex:none;font-size:12px}
+.ho span{color:#efe6d0a0;margin-left:auto;font-size:11.5px;flex:none}
+.btns{display:flex;gap:8px;margin-top:16px}
+.btns b{font-weight:400;font-size:13px;padding:8px 14px;border:1px solid var(--brass);color:var(--parch);letter-spacing:.03em}
+.btns b:first-child{background:var(--brass);color:#17181a;font-weight:600}
+.voice{font:14px/1.4 Constantia,Georgia,serif;color:#efe6d0cc}
+</style><style>@font-face{font-family:'Bahnschrift';src:url('file:///C:/Windows/Fonts/bahnschrift.ttf');font-weight:100 900;font-stretch:75% 100%}</style></head><body>
+<div class="plan" id="plan"></div><div class="vig"></div>
+<div class="top"><div class="brand">Crew<i>·</i>HQ</div><div class="nav" id="nav"></div><div class="lights" id="lights"></div></div>
+<div class="head"><small>Agents · reporting lines</small><h1>Chain of command</h1><p>Eight agents on three levels, two posts unfilled. Wires carry hand-offs from the last two hours.</p></div>
+<svg class="wires" id="wires" viewBox="0 0 1220 1000"></svg>
+<div id="nodes"></div>
+<div class="legend" id="legend"></div>
+<div class="drawer" id="drawer"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+document.getElementById('plan').innerHTML=K.office({tone:'blueprint',glow:false,people:false});
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<span class="${i==3?'on':''}">${n}${i==1?'<b>4</b>':''}</span>`).join('');
+document.getElementById('lights').innerHTML=D.lights.map(l=>`<span><i class="${l.c}"></i>${l.k}</span>`).join('');
+// tree
+const X0=140,DX=238,Y=[280,540,810];
+const T=[
+ {id:'hale',x:X0+2*DX,y:Y[0],root:1},
+ {id:'charles',x:X0,y:Y[1],p:'hale',chip:['PAYE note','22 min']},
+ {id:'arthur',x:X0+DX,y:Y[1],p:'hale',chip:['Patch v3','4 min'],sel:1},
+ {id:'amelia',x:X0+2*DX,y:Y[1],p:'hale',chip:['Partner letter','27 min']},
+ {id:'henry',x:X0+3*DX,y:Y[1],p:'hale',chip:['Renewals','1 h']},
+ {gap:D.gaps[0],x:X0+4*DX,y:Y[1],p:'hale'},
+ {id:'edmund',x:X0,y:Y[2],p:'charles',chip:['Wise change check','22 min']},
+ {gap:D.gaps[1],x:X0+DX,y:Y[2],p:'arthur'},
+ {id:'charlotte',x:X0+2*DX,y:Y[2],p:'amelia',chip:['Subject lines','57 min']},
+ {id:'margaret',x:X0+3*DX,y:Y[2],p:'henry',chip:['Monday note','2 h']},
+];
+const key=n=>n.id||('g'+n.gap.t);
+const by={};T.forEach(n=>by[key(n)]=n);
+let w=`<defs><filter id="gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter></defs>`,chips='',nodes='';
+const bw=(n)=>n.root?262:214,bh=(n)=>n.root?116:108;
+T.forEach(n=>{
+ if(!n.p)return;const p=by[n.p];const px=p.x,py=p.y+bh(p)/2,cx=n.x,cy=n.y-bh(n)/2,my=py+(cy-py)*0.5;
+ const d=`M${px} ${py} V${my} H${cx} V${cy}`;
+ const live=!n.gap;
+ w+=`<path d="${d}" fill="none" stroke="#c9a24d" stroke-width="${live?6:3}" opacity="${live?.28:.12}" filter="url(#gl)"/>`;
+ w+=`<path d="${d}" fill="none" stroke="#c9a24d" stroke-width="${live?2:1.4}" ${live?'':'stroke-dasharray="6 6" opacity=".6"'}/>`;
+ if(live){w+=`<path d="${d}" fill="none" stroke="#fff3cf" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 38" stroke-dashoffset="${(cx*3)%39}" opacity=".95"/>`;
+  w+=`<circle cx="${px}" cy="${py}" r="3.5" fill="#c9a24d"/><circle cx="${cx}" cy="${cy}" r="3.5" fill="#c9a24d"/>`;
+  chips+=`<div class="chip" style="left:${cx}px;top:${cy-38}px">${n.chip[0]}<b>${n.chip[1]}</b></div>`;}
+});
+document.getElementById('wires').innerHTML=w;
+T.forEach(n=>{
+ const W=bw(n),H=bh(n);
+ if(n.gap){nodes+=`<div class="node gap" style="left:${n.x-W/2}px;top:${n.y-H/2}px"><div><div class="rl" style="color:#c9a24d;font-size:11px;letter-spacing:.14em;text-transform:uppercase">Post unfilled</div><div class="nm" style="margin-top:3px">${n.gap.t}</div><div class="ds">${n.gap.why}. ${n.gap.fill}.</div></div></div>`;return;}
+ const a=D.by[n.id],c=D.S[a.state];
+ nodes+=`<div class="node ${n.root?'root':''} ${n.sel?'sel':''}" style="left:${n.x-W/2}px;top:${n.y-H/2}px;--c:${c}">${K.avatar(a.id,n.root?60:46,c)}<div style="min-width:0"><div class="nm">${a.name}</div><div class="rl">${a.role}</div><div class="ds">${a.desk}</div></div></div>`;
+});
+document.getElementById('nodes').innerHTML=nodes+chips;
+document.getElementById('legend').innerHTML=Object.entries({working:'Working',idle:'Idle',needs:'Needs you',off:'Offline'}).map(([k,v])=>`<span><i style="background:${D.S[k]};box-shadow:0 0 8px ${D.S[k]}"></i>${v}</span>`).join('')+`<span style="color:var(--brass)">Brass wire: hand-off</span><span style="color:#efe6d0">Dashed: post unfilled</span>`;
+// drawer
+const a=D.by.arthur,c=D.S[a.state];
+const hos=D.handoffs.filter(h=>h[0]=='arthur'||h[1]=='arthur'||h[0]=='hale').slice(0,4);
+document.getElementById('drawer').innerHTML=`<div class="tag">Selected · reports to Hale Stone</div>
+<div class="dp">${K.avatar('arthur',88,c)}<div><h2>${a.name}</h2><div>${a.role} · ${a.model}, ${a.effort} effort</div><span class="st" style="--c:${c}">${K.stateWord[a.state]}</span></div></div>
+<div class="now"><small>At the desk now</small>${a.desk}</div>
+<div class="stats"><div><b>${a.runs}</b><small>Runs</small></div><div><b style="font-size:15px;padding-top:5px;white-space:nowrap">${a.time}</b><small>Time</small></div><div><b>${a.team}</b><small>Team</small></div><div><b>0</b><small>Reports</small></div></div>
+<div class="sec"><span>14 days of runs</span><span>${a.mix[0]}% Opus</span></div>${K.spark(a.spark,320,44,'#c9a24d','bars')}
+<div class="sec"><span>Hand-offs on his wire</span><span>live</span></div>
+${[['Hale','Patch v3 is written; needs your call on the guard','4 min'],['Hale','Ship now fixes 31 accounts today. Waiting costs a day','17 h'],['Charles','Zero-balance cases found in cash replay','2 h']].map(h=>`<div class="ho"><em>${h[0]}</em>${h[1]}<span>${h[2]}</span></div>`).join('')}
+<div class="sec"><span>Waiting on King</span><span>17 h</span></div><div class="ho" style="border:1px solid #c9a24d44;padding:10px 12px;display:block;background:#ff8a3d10;border-left:3px solid #ff8a3d"><b style="font:400 16px Constantia,Georgia,serif">Ship patch v3 now, or wait for the live guard?</b><div style="color:#efe6d0b0;margin-top:4px;font-size:12.5px">Shipping now fixes 31 accounts today. Waiting costs a day but removes the zero-balance risk.</div></div><div class="sec"><span>Voice</span></div><div class="voice">${a.voice}. “Thirty-one accounts. One guard. One day.”</div>
+<div class="btns"><b>Open desk</b><b>Send a note</b><b>Reassign</b></div>`;
+</script></body></html>

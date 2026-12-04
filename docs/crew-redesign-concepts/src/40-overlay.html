@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>40 Overlay</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#1a2420;--bone:#e7e8e0;--or:#ff8a3d;--dim:#9aa59d;--ln:#e7e8e035}
+html,body{width:1600px;height:1000px;overflow:hidden;background:#101714;color:var(--bone);font-family:"Bahnschrift SemiLight","Bahnschrift","Segoe UI",sans-serif}
+.m{font-family:"Lucida Console","Cascadia Mono",monospace}
+body{position:relative}
+#world{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0;transform:translate(-240px,-60px) scale(1.15)}
+.tint{position:absolute;inset:0;background:linear-gradient(180deg,#14201bb0 0,#14201b55 18%,#14201b4d 70%,#14201bc0 100%)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 62% 46%,#0000 40%,#0a100dcc 100%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#e7e8e00b 1px,transparent 1px),linear-gradient(90deg,#e7e8e00b 1px,transparent 1px);background-size:50px 50px}
+svg.hud{position:absolute;left:0;top:0;width:1600px;height:1000px;pointer-events:none}
+.gl{position:absolute;background:#1a2420a8;backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--ln);box-shadow:0 10px 30px #0006,inset 0 1px 0 #ffffff14}
+/* callouts */
+.co{width:232px;padding:9px 11px 10px 12px;border-left:3px solid var(--c);border-radius:0 3px 3px 0}
+.co .hd{display:flex;align-items:center;gap:9px}
+.co .nm{font-size:17px;line-height:1.05;letter-spacing:.01em}
+.co .nm small{display:block;font:10px "Lucida Console",monospace;color:var(--dim);letter-spacing:.06em;margin-top:3px;text-transform:uppercase}
+.st{font:9.5px "Lucida Console",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--c);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.st i{display:block;width:7px;height:7px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.co p{font-size:13.5px;line-height:1.3;margin-top:7px;color:#d3d6cd}
+.co .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:6px;border-top:1px solid #e7e8e01f;font:9.5px "Lucida Console",monospace;color:var(--dim);letter-spacing:.04em}
+.co.big{width:276px;background:#24201ccc;border-color:#ff8a3d77}
+.bt{display:flex;gap:6px;margin-top:9px}
+.bt span{font-size:13px;border:1px solid #e7e8e066;padding:3px 11px;letter-spacing:.03em}
+.bt span:first-child{background:var(--or);border-color:var(--or);color:#1a1008}
+/* corner compass */
+.cp{position:absolute;display:flex;gap:18px;font:11px "Lucida Console",monospace;letter-spacing:.14em;text-transform:uppercase;color:#cfd3c9}
+.cp a{display:block;padding:4px 0;border-bottom:1px solid transparent;white-space:nowrap}
+.cp a b{color:var(--dim);font-weight:normal;margin-right:7px}
+.cp a.on{color:var(--bone);border-bottom-color:var(--bone)}
+.cp a i{display:inline-block;margin-left:7px;background:var(--or);color:#1a1008;font-style:normal;padding:0 5px;letter-spacing:0}
+.brief{left:318px;top:16px;width:590px;height:56px;padding:8px 14px;display:flex;gap:12px;align-items:center}
+.brief p{font-size:13.5px;line-height:1.3;color:#dfe2d8}
+.brief small{display:block;font:9.5px "Lucida Console",monospace;letter-spacing:.14em;color:var(--dim);margin-bottom:2px}
+/* docks */
+.dk h5{font:10.5px "Lucida Console",monospace;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;font-weight:normal;display:flex;justify-content:space-between;padding:12px 16px 10px;border-bottom:1px solid var(--ln)}
+.dk h5 b{color:var(--or);font-weight:normal}
+.dec{padding:11px 16px 11px;border-bottom:1px solid #e7e8e01c;position:relative}
+.dec .r{display:flex;align-items:center;gap:9px;font:10px "Lucida Console",monospace;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.dec .r span:last-child{margin-left:auto}
+.dec h4{font-weight:normal;font-size:16.5px;line-height:1.18;margin:7px 0 5px}
+.dec p{font-size:12.5px;line-height:1.35;color:#b9bfb4}
+.dec .o{display:flex;gap:12px;margin-top:8px;font-size:12.5px}
+.dec .o span{border-bottom:1px solid #e7e8e066;padding-bottom:1px}
+.dec .o span:first-child{color:var(--or);border-color:var(--or)}
+.tbl{padding:4px 16px 0}
+.tbl div{display:grid;grid-template-columns:30px 1fr 52px 58px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #e7e8e01c;font-size:14px}
+.tbl div span.m{font-size:10px;color:var(--dim);letter-spacing:.05em;text-transform:uppercase}
+.tbl .b{color:var(--or)}
+.mt{display:grid;grid-template-columns:repeat(4,1fr);height:100%}
+.mt div{padding:10px 14px;border-right:1px solid #e7e8e01c}
+.mt div:last-child{border:0}
+.mt .w{font:10px "Lucida Console",monospace;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;display:flex;gap:6px;align-items:center}
+.mt h6{font-weight:normal;font-size:15.5px;line-height:1.18;margin:6px 0 9px}
+.lt{display:flex;flex-direction:column;gap:3px;font:10px "Lucida Console",monospace;letter-spacing:.06em;color:#cfd3c9;text-transform:uppercase}
+.lt span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.lt i{display:block;width:7px;height:7px}
+.tag{font:9.5px "Lucida Console",monospace;letter-spacing:.14em;color:#cfd3c9aa;position:absolute;text-transform:uppercase}
+</style><style>@font-face{font-family:'Bahnschrift';src:url('file:///C:/Windows/Fonts/bahnschrift.ttf');font-weight:100 900;font-stretch:75% 100%}</style></head><body>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<div id="world"></div>
+<div class="tint"></div><div class="grid"></div><div class="vig"></div>
+<svg class="hud" id="svg" viewBox="0 0 1600 1000"></svg>
+<div id="ui"></div>
+<script>
+const {S,by,decisions,nav,lights,orders,meetings,handoffs}=D;
+document.getElementById('world').innerHTML=K.office({tone:'cool',glow:true,labels:false,glowBlur:16});
+const s=1.15,tx=-240,ty=-60,ax=760,ay=140;
+const seat={hale:[120,100],charles:[320,100],edmund:[520,100],arthur:[680,130],amelia:[120,300],charlotte:[380,280],henry:[560,300],margaret:[250,470]};
+const P={};for(const k in seat){P[k]=[(ax+seat[k][0]+32)*s+tx,(ay+seat[k][1]+17)*s+ty+8]}
+// label boxes: [x,y,w]
+const L={hale:[352,140,276],amelia:[372,410,232],margaret:[680,632,232],charles:[920,18,232],edmund:[1168,18,232],arthur:[1352,350,232],charlotte:[1000,514,232],henry:[1262,514,232]};
+const ask={
+hale:'King, only you can set Tonye John’s manager to Denzel Iyene. Reply done and I verify.',
+charles:'Cash is tight. PAYE is due 10 Dec with no proven figure.',
+edmund:'Clean except two Wise transfers. They wait for you.',
+arthur:'Patch v3 is written. I still need the live guard before it ships.',
+amelia:'Partner letter is drafted. It needs your signature line.',
+charlotte:'Three subject lines ready. The second tested best.',
+henry:'Two vendor renewals fall next week. Nothing urgent.',
+margaret:'Offline until Monday. Leave a note for her.'};
+const meta={hale:'353 runs · 7 h 51 m',charles:'171 runs · 2 h 29 m',edmund:'97 runs · 11 h 20 m',arthur:'774 runs · 23 h 44 m',amelia:'128 runs · 2 h 9 m',charlotte:'88 runs · 2 h 23 m',henry:'57 runs · 57 min',margaret:'14 runs · 16 min'};
+let svg='',ui='';
+const ids=Object.keys(L);
+const H=id=>id=='hale'?196:(id=='charles'||id=='edmund'?96:92);
+ids.forEach(id=>{
+  const a=by[id],c=S[a.state],[x,y,w]=L[id],h=H(id),d=P[id];
+  // anchor on label: nearest edge midpoint
+  let A;
+  if(id=='hale'||id=='amelia')A=[x+w,y+22];
+  else if(id=='margaret')A=[x+w,y+22];
+  else if(y<100)A=[x+w/2,y+h];
+  else A=[x+w/2,y];
+  // 45deg elbow
+  const dx=A[0]-d[0],dy=A[1]-d[1],sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
+  let m;
+  if(Math.abs(dx)>=Math.abs(dy))m=[d[0]+sx*Math.abs(dy),A[1]];else m=[A[0],d[1]+sy*Math.abs(dx)];
+  const op=a.state=='off'?.55:1;
+  svg+=`<g opacity="${op}"><circle cx="${d[0]}" cy="${d[1]}" r="46" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 5"/><circle cx="${d[0]}" cy="${d[1]}" r="38" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="46 14 6 14" transform="rotate(${ids.indexOf(id)*37} ${d[0]} ${d[1]})"/>`+
+   [0,90,180,270].map(r=>`<path d="M${d[0]+52} ${d[1]}h8" stroke="${c}" stroke-width="2" transform="rotate(${r} ${d[0]} ${d[1]})"/>`).join('')+
+   `<polyline points="${d[0]},${d[1]} ${m[0]},${m[1]} ${A[0]},${A[1]}" fill="none" stroke="${c}" stroke-width="1.5"/><circle cx="${d[0]}" cy="${d[1]}" r="3.4" fill="${c}"/><rect x="${A[0]-3}" y="${A[1]-3}" width="6" height="6" fill="${c}"/></g>`;
+  const big=id=='hale';
+  ui+=`<div class="gl co ${big?'big':''} m0" style="left:${x}px;top:${y}px;width:${w}px;--c:${c}">
+   <div class="hd">${K.avatar(id,30,null,{square:true})}<div class="nm">${a.name}<small>${a.role}</small></div></div>
+   <p>${ask[id]}</p>${big?'<div class="bt"><span>Done</span><span>Not now</span><span>Tell me more</span></div>':''}
+   <div class="ft"><span class="st"><i></i>${K.stateWord[a.state]}</span><span>${meta[id]}</span></div></div>`;
+});
+// room tags + ruler
+svg+=`<g stroke="#e7e8e055" stroke-width="1">${Array.from({length:32},(_,i)=>`<path d="M${340+i*40} 0v${i%5?5:10}"/>`).join('')}${Array.from({length:19},(_,i)=>`<path d="M1600 ${100+i*40}h${i%5?-5:-10}"/>`).join('')}</g>`;
+// corner brackets
+const br=(x,y,sx,sy)=>`<path d="M${x} ${y+sy*34}V${y}H${x+sx*34}" fill="none" stroke="#e7e8e0" stroke-width="1.6"/>`;
+svg+=br(10,10,1,1)+br(1590,10,-1,1)+br(10,990,1,-1)+br(1590,990,-1,-1);
+document.getElementById('svg').innerHTML=svg;
+const lc={green:'#3ddc84',amber:'#ff8a3d',grey:'#7d8590'};
+const cp=(l,t,r,b,items,al)=>`<div class="cp" style="${l!=null?`left:${l}px;`:''}${t!=null?`top:${t}px;`:''}${r!=null?`right:${r}px;`:''}${b!=null?`bottom:${b}px;`:''}">${items.map(i=>`<a class="${i[2]?'on':''}"><b>${i[0]}</b>${i[1]}${i[3]?`<i>${i[3]}</i>`:''}</a>`).join('')}</div>`;
+ui+=cp(30,26,null,null,[['NW1','Today',1],['NW2','Decisions',0,4]]);
+ui+=cp(null,26,34,null,[['NE1','Work'],['NE2','Agents']]);
+ui+=cp(30,null,null,26,[['SW1','Meetings'],['SW2','Memory']]);
+ui+=`<div class="gl brief"><div style="width:6px;align-self:stretch;background:var(--bone);opacity:.7"></div><div><small>HALE · EVENING BRIEF · THU 3 DEC</small><p>Cash is unproven and tight. PAYE is due 10 Dec; Arthur’s patch needs one guard.</p></div></div>`;
+// left decisions dock
+ui+=`<div class="gl dk" style="left:0;top:92px;width:322px;height:748px;border-left:0"><h5><span>Decisions waiting</span><b>4</b></h5>${decisions.map((d,i)=>{const a=by[d.from];return `<div class="dec"><div class="r">${K.avatar(d.from,18,null,{square:true})}<span>${a.first} · ${d.kind}</span><span>${d.age}</span></div><h4>${d.title}</h4><p>${d.body.length>96?d.body.slice(0,d.body.lastIndexOf(' ',96))+'…':d.body}</p><div class="o">${d.opts.slice(0,3).map(o=>`<span>${o}</span>`).join('')}</div></div>`}).join('')}<div class="dec" style="border:0"><div class="r"><span>Today · by hour</span><span>$536 · 1,698 runs · 38 h</span></div><div style="margin-top:9px">${K.spark(D.usage.days.concat([46,40]),290,40,'#e7e8e0','bars')}</div></div></div>`;
+// right work dock
+ui+=`<div class="gl dk" style="right:0;top:646px;width:442px;height:282px;border-right:0"><h5><span>Work · orders</span><b>1 blocked</b></h5><div class="tbl">${orders.map(o=>`<div>${K.avatar(o.who,26,null,{square:true})}<span style="line-height:1.15">${o.t}</span><span class="m">${o.due}</span><span class="m ${o.st=='Blocked'?'b':''}">${o.st}</span></div>`).join('')}</div><h5 style="border-top:1px solid var(--ln);margin-top:4px"><span>Hand-offs · latest</span><b style="color:#9aa59d">6 today</b></h5><div class="tbl"><div style="grid-template-columns:30px 1fr 58px;border:0">${K.avatar('arthur',26,null,{square:true})}<span style="line-height:1.15">Arthur to Hale: patch v3 needs your call</span><span class="m">4 min</span></div></div></div>`;
+// meetings dock
+ui+=`<div class="gl dk" style="left:350px;top:790px;width:770px;height:130px;"><div class="mt">${meetings.map(m=>`<div><div class="w">${m.live?'<span style="width:7px;height:7px;background:#ff8a3d;display:block"></span>LIVE ':''}${m.when.replace('Today ','')}</div><h6>${m.t}</h6><div style="display:flex;gap:4px">${m.who.map(w=>K.avatar(w,22,null,{square:true})).join('')}</div></div>`).join('')}</div></div>`;
+// SE: lights + settings
+ui+=`<div class="gl" style="right:0;top:936px;width:442px;height:64px;border-right:0;border-bottom:0;padding:9px 16px"><div class="lt" style="flex-direction:row;flex-wrap:wrap;gap:4px 16px">${lights.map(l=>`<span><i style="background:${lc[l.c]};box-shadow:0 0 6px ${lc[l.c]}"></i>${l.k} · ${l.v}</span>`).join('')}</div></div>`;
+ui+=cp(null,null,34,12,[['SE','Settings']]);
+// room tag
+ui+=`<div class="tag" style="left:650px;top:112px">AGENTS ROOM · 8 SEATS</div>`;
+document.getElementById('ui').innerHTML=ui;
+</script>
+</body></html>

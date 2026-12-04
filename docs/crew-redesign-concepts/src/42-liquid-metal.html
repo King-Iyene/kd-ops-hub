@@ -1,0 +1,117 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Liquid Metal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:1000px;overflow:hidden;background:#101214;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;color:#d6dde2;position:relative}
+.bg{position:absolute;inset:-40px;filter:blur(20px) brightness(.85) saturate(.9)}
+.rim{position:absolute;inset:0;background:
+ radial-gradient(900px 420px at 14% -6%,#d6dde266,transparent 70%),
+ radial-gradient(700px 360px at 96% 104%,#8be0c52e,transparent 70%),
+ linear-gradient(180deg,#10121480,#101214b8)}
+.plate{position:absolute;border-radius:24px;background:linear-gradient(172deg,#ffffff1c,#ffffff08 38%,#0a0c0e55 100%);backdrop-filter:blur(34px) saturate(1.5) brightness(1.08);
+ box-shadow:inset 0 1.5px 0 #ffffff66,inset 0 -1px 0 #00000088,inset 0 0 22px #ffffff12,0 7px 0 -3px #1b1f22,0 8px 0 -3px #9aa5ad66,0 14px 0 -6px #14171a,0 15px 0 -6px #9aa5ad33,0 34px 50px #000000aa}
+.plate::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;
+ background:conic-gradient(from 200deg at 50% 50%,#ffffff,#7b878f 12%,#e9f0f4 24%,#3b434a 38%,#aeb9c0 50%,#fdffff 60%,#59646b 74%,#c8d2d8 88%,#ffffff);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.plate::after{content:'';position:absolute;left:24px;right:55%;top:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff0,#ffffffcc,#fff0);pointer-events:none;mix-blend-mode:screen}
+.lab{font-family:Bahnschrift,'Segoe UI';font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#aab5bc}
+.num{font-family:Bahnschrift,'Segoe UI';font-weight:600;color:#eef3f6}
+/* rail */
+.rail{left:26px;top:28px;width:226px;height:944px;padding:26px 18px}
+.rail .mark{font-family:Bahnschrift;font-weight:600;font-size:23px;letter-spacing:.06em;color:#f2f6f8;padding:0 8px 22px;border-bottom:1px solid #ffffff22;margin-bottom:16px}
+.rail .mark small{display:block;font:11px 'Segoe UI Variable Text';letter-spacing:.2em;color:#8be0c5;margin-top:5px;text-transform:uppercase}
+.nv{display:flex;align-items:center;gap:13px;height:46px;padding:0 12px;border-radius:12px;font-family:Bahnschrift;font-weight:600;font-size:16px;letter-spacing:.03em;color:#aab5bc;position:relative}
+.nv svg{opacity:.85}
+.nv.on{color:#101214;background:linear-gradient(180deg,#f4f9fb,#b9c4cb 60%,#e1e8ec);box-shadow:inset 0 1px 0 #fff,0 0 22px #d6dde244}
+.nv .b{margin-left:auto;font-size:11px;background:#ff8a3d;color:#1a0d00;border-radius:4px;padding:1px 6px}
+.sub{margin:4px 0 8px 22px;padding-left:18px;border-left:1px solid #ffffff2a}
+.sub div{height:32px;line-height:32px;font-size:14px;color:#8d99a1;position:relative}
+.sub div.on{color:#8be0c5}
+.sub div.on::before{content:'';position:absolute;left:-23px;top:11px;width:9px;height:9px;background:#8be0c5;box-shadow:0 0 12px #8be0c5;transform:rotate(45deg)}
+.crewrow{position:absolute;left:18px;right:18px;bottom:22px;border-top:1px solid #ffffff22;padding-top:16px}
+.crewrow .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+/* header */
+h1{position:absolute;left:290px;top:30px;font-family:Bahnschrift;font-weight:600;font-size:50px;letter-spacing:.01em;background:linear-gradient(180deg,#fff,#aab5bc 55%,#e8eef1);-webkit-background-clip:text;color:transparent;line-height:1}
+.sb{position:absolute;left:292px;top:88px;font-size:14px;color:#9aa6ad}
+.hr{position:absolute;right:28px;top:40px;text-align:right;font-size:12.5px;color:#9aa6ad}
+.hr b{font-family:Bahnschrift;font-weight:600;color:#d6dde2;font-size:15px;letter-spacing:.04em}
+/* lights */
+.lights{left:276px;top:122px;width:1296px;height:122px;padding:20px 26px;display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.L{position:relative;padding-left:0}
+.lens{height:16px;border-radius:5px;margin:11px 0 12px;position:relative;box-shadow:inset 0 2px 3px #000b,0 0 0 2px #0b0d0f,0 0 0 3px #aab5bc77}
+.lens::after{content:'';position:absolute;left:3px;right:30%;top:2px;height:4px;border-radius:3px;background:#ffffff77}
+.L .v{font-family:Bahnschrift;font-weight:600;font-size:21px;color:#eef3f6}
+.ok .lens{background:#8be0c5;box-shadow:inset 0 2px 3px #0006,0 0 0 2px #0b0d0f,0 0 0 3px #aab5bc77,0 0 22px #8be0c5aa}
+.warn .lens{background:#ff9a4d;box-shadow:inset 0 2px 3px #0006,0 0 0 2px #0b0d0f,0 0 0 3px #aab5bc77,0 0 22px #ff8a3dcc}
+.unk .lens{background:#4c555b}
+.L+.L::before{content:'';position:absolute;left:-10px;top:2px;bottom:2px;width:1px;background:linear-gradient(#ffffff00,#ffffff44,#ffffff00)}
+/* drum */
+.drumP{left:276px;top:268px;width:790px;height:704px}
+.ph{position:absolute;left:30px;right:30px;top:24px;display:flex;justify-content:space-between;align-items:baseline}
+.ph h2{font-family:Bahnschrift;font-weight:600;font-size:22px;color:#eef3f6;letter-spacing:.02em}
+.ph h2 em{font:normal 13px 'Segoe UI Variable Text';color:#8d99a1;margin-left:10px}
+.cols{position:absolute;left:84px;right:84px;top:76px;display:grid;grid-template-columns:30px 1fr 126px 90px 74px 92px;gap:10px}
+.drum{position:absolute;left:0;right:0;top:100px;height:520px}
+.row{white-space:nowrap;position:absolute;left:84px;right:84px;height:58px;display:grid;grid-template-columns:30px 1fr 126px 90px 74px 92px;gap:10px;align-items:center;font-size:14.5px;transform-origin:50% 50%}
+.row .i{font-family:Bahnschrift;color:#8d99a1;font-size:13px}
+.row .n{font-family:Bahnschrift;font-weight:600;font-size:19px;color:#eef3f6;letter-spacing:.01em}
+.row .c{color:#aab5bc;font-size:13.5px}
+.tk{display:flex;gap:3px;align-items:flex-end;height:18px}.tk i{width:5px;border-radius:1px;background:#8be0c5}
+.tk i.f{background:#ff8a3d;box-shadow:0 0 8px #ff8a3d}
+.st{font-family:Bahnschrift;font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.lensband{position:absolute;left:62px;right:62px;top:333px;height:72px;border-radius:16px;background:linear-gradient(180deg,#ffffff24,#ffffff0a 50%,#ffffff1c);box-shadow:inset 0 1px 0 #ffffffaa,inset 0 -1px 0 #ffffff55,0 0 0 1px #0007,0 0 40px #ff8a3d22;backdrop-filter:brightness(1.35) contrast(1.05) saturate(1.3);pointer-events:none}
+.cap{position:absolute;top:128px;width:34px;height:460px;border-radius:17px;background:repeating-linear-gradient(180deg,#ffffff00 0 5px,#00000044 5px 6px),linear-gradient(90deg,#4b555c,#f3f8fb 30%,#8a959c 55%,#2f373c 85%,#aeb9c0);box-shadow:0 8px 20px #000a,inset 0 0 0 1px #0008}
+.foot{position:absolute;left:30px;right:30px;bottom:20px;display:flex;justify-content:space-between;font-size:12.5px;color:#8d99a1;border-top:1px solid #ffffff1c;padding-top:12px}
+/* right column */
+.use{left:1084px;top:268px;width:488px;height:236px;padding:22px 26px}
+.use .big{display:flex;gap:26px;margin-top:12px}
+.use .big div{font-size:12px;color:#8d99a1}.use .big b{display:block;font-family:Bahnschrift;font-weight:600;font-size:38px;color:#eef3f6;letter-spacing:-.01em;margin-top:2px}
+.slots{display:flex;gap:7px;align-items:flex-end;height:78px;margin-top:16px}
+.slots i{flex:1;height:100%;border-radius:3px;background:#05070880;box-shadow:inset 0 2px 4px #000c,0 1px 0 #ffffff1c;position:relative;overflow:hidden}
+.slots i b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#d9fff2,#8be0c5);box-shadow:0 0 12px #8be0c588}
+.waste{left:1084px;top:522px;width:488px;height:150px;padding:20px 26px}
+.waste div.r{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #ffffff18;color:#cfd8dd}
+.waste div.r:last-child{border:0}.waste .r b{font-family:Bahnschrift;font-weight:600;color:#8be0c5}
+.warn1{left:1084px;width:488px;height:132px;padding:20px 26px 20px 38px;background:linear-gradient(172deg,#ff8a3d33,#ff8a3d0d 50%,#0a0c0e55)}
+.warn1 .hz{position:absolute;left:0;top:0;bottom:0;width:16px;border-radius:24px 0 0 24px;background:repeating-linear-gradient(135deg,#ff8a3d 0 6px,#1a1006 6px 12px);opacity:.9}
+.warn1 h3{font-family:Bahnschrift;font-weight:600;font-size:19px;color:#fff1e6;margin:6px 0 5px}
+.warn1 p{max-width:430px;font-size:13px;line-height:1.45;color:#e8c9b2}
+.warn1 .a{position:absolute;right:22px;top:18px;display:flex;gap:8px}
+.warn1 .a b{font-family:Bahnschrift;font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:7px 12px;border-radius:7px;border:1px solid #ffd5b866;color:#ffe5d2;background:#ffffff14}
+.warn1 .a b:first-child{background:linear-gradient(180deg,#ffe0c8,#e6a374);color:#2a1305;border-color:#fff}
+</style><style>@font-face{font-family:'Bahnschrift';src:url('file:///C:/Windows/Fonts/bahnschrift.ttf');font-weight:100 900;font-stretch:75% 100%}</style></head><body>
+<div class="bg" id="bg"></div><div class="rim"></div>
+
+<div class="plate rail"><div class="mark">KDOps<small>Crew HQ</small></div><div id="nav"></div>
+ <div class="crewrow"><div class="lab">Crew on the floor</div><div class="g" id="crew"></div></div></div>
+<h1>Systems</h1><div class="sb">Thursday 3 December &nbsp;·&nbsp; everything that keeps the crew running, and what has stopped</div>
+<div class="hr"><b>Hale's note</b><br>One scan failed, one task failed.<br>Nothing is down.</div>
+<div class="plate lights" id="lights"></div>
+<div class="plate drumP"><div class="ph"><h2>Schedules<em>eight rotors, newest run first</em></h2><div class="lab" id="idx"></div></div>
+ <div class="cols lab" style="font-size:10.5px;color:#7f8b93"><span></span><span>Rotor</span><span>Cadence</span><span>Last run</span><span>State</span><span>Last 10</span></div>
+ <div class="cap" style="left:22px"></div><div class="cap" style="right:22px"></div>
+ <div class="drum" id="drum"></div><div class="lensband"></div>
+ <div class="foot"><span>Failed rotors stop on the glass and raise a plate on the right.</span><span>Times are UTC</span></div></div>
+<div class="plate use"><div class="ph" style="left:26px;right:26px;top:20px"><h2 style="font-size:19px">Load, last 14 days</h2><div class="lab">Runs per day</div></div>
+ <div class="big" style="margin-top:46px"><div>Spend<b>$536</b></div><div>Runs<b>1,698</b></div><div>Hours<b>38 h</b></div></div><div class="slots" id="slots"></div></div>
+<div class="plate waste"><div class="lab" style="margin-bottom:8px">Waste found</div><div id="waste"></div></div>
+<div class="plate warn1" style="top:690px"><span class="hz"></span><div class="lab" style="color:#ffb98a">Failed rotor · 5 min ago</div><h3>crew event scan</h3><p>Last three ticks did not finish. Dispatch and monitor still run.</p><div class="a"><b>Run again</b><b>Open log</b></div></div>
+<div class="plate warn1" style="top:838px"><span class="hz"></span><div class="lab" style="color:#ffb98a">Claude · a task failed</div><h3>Patch v3 replay stopped</h3><p>Stopped at step 4. Arthur holds the branch.</p><div class="a"><b>Look</b><b>Retry</b></div></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+document.getElementById('bg').innerHTML=K.office({tone:'cool',glow:true,glowBlur:24});
+const I=(p,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const ic=['M3 16.5h18M6.5 16.5a5.5 5.3 0 0 1 11 .1M12 5.2v2.4M4.8 8.3l1.6 1.5M19.3 8.2l-1.7 1.6','M4.2 5.5h6.8c3 0 2.4 6.3 5.6 6.3h3.2M4 18.4h7c2.2 0 2.6-3 4.3-5M17.8 9.2l2.6 2.7-2.7 2.8','M4 5.2h16.1M3.8 10.6h11.4M4.1 16h7.5M17.2 13.4l2.9 2.9-2.9 3','M9 11.3a3.2 3.4 0 1 0 .1-6.7 3.2 3.4 0 0 0-.1 6.7zM3.3 19.6c.3-3.6 2.9-5.4 5.8-5.4s5.4 1.8 5.8 5.4M16.4 4.9a2.8 3 0 0 1 .3 5.8M17.6 14.4c2 .5 3.2 2 3.4 4.6','M4 9.5h16M6 9.5v9M18 9.5v9M8 5.5h8','M5 4.5h11.5c1.4 0 2.5 1 2.5 2.4V19.5H7.5C6.1 19.5 5 18.5 5 17.1zM5 17c0-1.4 1.1-2.4 2.5-2.4H19M9 8.5h6','M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4'];
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<div class="nv ${i==6?'on':''}">${I(ic[i])}${n}${i==1?'<span class="b">4</span>':''}</div>`+(i==6?`<div class="sub"><div class="on">Systems</div><div>Access asks</div><div>Voices</div><div>Usage</div></div>`:'')).join('');
+document.getElementById('crew').innerHTML=D.agents.map(a=>K.avatar(a.id,36,D.S[a.state])).join('');
+const cls={green:'ok',amber:'warn',grey:'unk'};
+document.getElementById('lights').innerHTML=D.lights.map(l=>`<div class="L ${cls[l.c]}"><div class="lab">${l.k}</div><div class="lens"></div><div class="v">${l.v}</div></div>`).join('');
+// drum
+const centre=3,R=232,th=.33,H=58;let h='';
+D.schedules.forEach((s,i)=>{const d=i-centre;const y=R*Math.sin(d*th),sc=Math.cos(d*th);const bad=s[3]=='failed';
+ const seed=i*7+3;const ticks=Array.from({length:10},(_,k)=>{const f=bad&&k>6;return `<i class="${f?'f':''}" style="height:${f?18:9+((seed*(k+3))%9)}px"></i>`}).join('');
+ h+=`<div class="row" style="top:${262-H/2+y}px;transform:scaleY(${sc.toFixed(3)});opacity:${(sc*sc*1.1).toFixed(2)}"><span class="i">${String(i+1).padStart(2,'0')}</span><span class="n" style="${bad?'color:#ffd2b3':''}">${s[0]}</span><span class="c">${s[1]}</span><span class="c">${s[2]}</span><span class="st" style="color:${bad?'#ff9a4d':'#8be0c5'}">${bad?'Failed':'Ok'}</span><span class="tk">${ticks}</span></div>`});
+document.getElementById('drum').innerHTML=h;document.getElementById('idx').textContent='Rotor 04 of 08';
+document.getElementById('slots').innerHTML=D.usage.days.map(v=>`<i><b style="height:${v/44*100}%"></b></i>`).join('');
+document.getElementById('waste').innerHTML=D.usage.waste.map(w=>`<div class="r"><span>${w[0]}</span><b>${w[1]}</b></div>`).join('');
+</script></body></html>

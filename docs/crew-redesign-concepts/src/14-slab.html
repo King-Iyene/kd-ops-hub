@@ -1,0 +1,73 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Slab</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+body{width:1600px;height:1000px;overflow:hidden;background:#555;font-family:'Lucida Console','Consolas',monospace;color:#0d0d0d;position:relative}
+.bg{position:absolute;left:-760px;top:-230px;width:2665px;filter:grayscale(1) contrast(1.55) brightness(.85)}
+.hat{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#0d0d0d14 0 2px,transparent 2px 9px)}
+.H{font-family:'Haettenschweiler','Impact',sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.01em}
+.slab{background:#b9b9b4d9;backdrop-filter:blur(7px) contrast(1.05);border:4px solid #0d0d0d;box-shadow:10px 10px 0 #0d0d0d}
+.top{position:absolute;left:0;right:0;top:0;height:62px;background:#0d0d0d;display:flex;align-items:stretch;color:#b9b9b4}
+.logo{font-size:44px;line-height:62px;padding:0 24px;background:#c8ff2e;color:#0d0d0d;letter-spacing:.02em}
+.nav{display:flex;margin-left:6px}
+.nav div{font-size:25px;line-height:62px;padding:0 20px;position:relative;border-right:2px solid #333}
+.nav div.on{background:#b9b9b4;color:#0d0d0d}
+.nav b{position:absolute;top:10px;right:5px;font:700 11px 'Lucida Console';background:#ff8a3d;color:#0d0d0d;padding:1px 4px}
+.lights{margin-left:auto;display:flex;align-items:center;gap:14px;padding:0 24px;font-size:10.5px}
+.lights span{display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.04em}
+.lights i{width:11px;height:11px;display:block}
+.sub{position:absolute;left:24px;top:84px;display:flex;gap:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:#b9b9b4e6;border:3px solid #0d0d0d;box-shadow:6px 6px 0 #0d0d0d}
+.sub span{padding:7px 14px;border-right:3px solid #0d0d0d}.sub span:last-child{border-right:0}
+.sub span.on{background:#0d0d0d;color:#c8ff2e}
+.hl{position:absolute;left:24px;top:138px;width:760px;height:152px;padding:0 24px;display:flex;align-items:center;gap:22px;overflow:hidden}
+.hl h1{font-size:150px;line-height:.8;letter-spacing:.005em;margin-top:6px;white-space:nowrap}
+.ft2{margin-top:auto;border-top:4px solid #0d0d0d;padding:7px 12px 0;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between}
+.hl p{font-size:12px;line-height:1.5;max-width:200px;border-left:4px solid #0d0d0d;padding-left:12px}
+.stats{position:absolute;left:810px;right:24px;top:138px;height:152px;display:flex}
+.stat{flex:1;border:4px solid #0d0d0d;margin-left:-4px;padding:10px 14px;background:#b9b9b4d9;backdrop-filter:blur(7px);box-shadow:10px 10px 0 #0d0d0d;position:relative}
+.stat:first-child{margin-left:0}
+.stat .n{font-size:100px;line-height:.86}
+.stat .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;position:absolute;left:14px;bottom:10px;right:12px}
+.stat.acid{background:#c8ff2e}
+.cols{position:absolute;left:24px;right:34px;top:318px;bottom:34px;display:flex;gap:14px}
+.col{display:flex;flex-direction:column;min-width:0;padding:0 0 10px;overflow:hidden}
+.ch{padding:8px 12px 4px;border-bottom:4px solid #0d0d0d;position:relative;display:flex;justify-content:space-between;align-items:flex-start;min-height:96px}
+.ch .t{font-size:46px;line-height:.86;max-width:78%}
+.ch .c{font-size:62px;line-height:.8}
+.bar{height:14px;border-bottom:4px solid #0d0d0d}
+.cards{padding:12px 10px 0;display:flex;flex-direction:column;gap:11px}
+.k{background:#d6d6d1f0;border:3px solid #0d0d0d;box-shadow:5px 5px 0 #0d0d0d;padding:8px 10px 8px}
+.k .w{display:flex;align-items:center;gap:7px;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.k .w i{width:11px;height:11px;border:2px solid #0d0d0d;display:block;flex:none}
+.k .w b{background:#0d0d0d;color:#d6d6d1;padding:2px 6px;font-weight:400}
+.k .w em{margin-left:auto;font-style:normal;opacity:.75}
+.k .tt{font-size:11.5px;line-height:1.38;font-weight:700}
+.k .f{display:flex;justify-content:space-between;margin-top:7px;padding-top:5px;border-top:2px solid #0d0d0d;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.k .f u{text-decoration:none;background:#c8ff2e;padding:0 5px;border:2px solid #0d0d0d}
+.k.hot{background:#c8ff2e}
+.k.dn{opacity:.82}
+.k.dn .tt{text-decoration:line-through;text-decoration-thickness:2px}
+</style></head><body>
+<img class="bg" id="bgimg" src="../_kit/office-real-work.jpg"><div class="hat"></div>
+<div class="top"><div class="H logo">Crew</div><div class="nav H" id="nav"></div><div class="lights" id="lights"></div></div>
+<div class="sub" id="sub"></div>
+<div class="slab hl"><h1 class="H">The Board</h1><p>17 items across 8 people. Four are stuck on you. Oldest has waited 3 days.</p></div>
+<div class="stats" id="stats"></div>
+<div class="cols" id="cols"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window,S=D.S;
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<div class="${i==2?'on':''}">${n}${i==1?'<b>4</b>':''}</div>`).join('');
+const lc={green:S.idle,amber:'#c8ff2e',grey:S.off};
+document.getElementById('lights').innerHTML=D.lights.map(l=>`<span><i style="background:${l.c=='amber'?S.needs:lc[l.c]}"></i>${l.k} ${l.v}</span>`).join('');
+document.getElementById('sub').innerHTML=D.worksub.map((s,i)=>`<span class="${i==0?'on':''}">${s}</span>`).join('');
+document.getElementById('stats').innerHTML=[['4','Need you now',''],['4','Being worked on','acid'],['3','Waiting on a reply',''],['4','Done today','']].map(x=>`<div class="stat H ${x[2]}"><div class="n">${x[0]}</div><div class="l" style="font-family:'Lucida Console'">${x[1]}</div></div>`).join('');
+const B=JSON.parse(JSON.stringify(D.board));
+B['In progress'].push({t:'Cash forecast to 31 Jan, three scenarios',who:'charles',age:'2 h',runs:2},{t:'Reborn kickoff email, first draft',who:'charlotte',age:'25 min',runs:1});
+B['Waiting on a reply'].push({t:'Zoom renewal quote from the account manager',who:'henry',age:'2 d',runs:1});
+B['Queued'].push({t:'Contractor onboarding checklist for Monday',who:'margaret',age:'next',runs:0},{t:'Stop duplicate Fathom pulls (17 runs wasted)',who:'henry',age:'next',runs:0});
+B['Done'].push({t:'Zero-balance guard: spec agreed with Charles',who:'arthur',age:'1 h',runs:2});
+const cfg={'Needs you':[1.5,S.needs],'In progress':[1.08,S.working],'Waiting on a reply':[1.12,S.off],'Queued':[.95,S.off],'Scheduled':[1.1,S.off],'Done':[1.15,S.idle]};
+document.getElementById('cols').innerHTML=Object.entries(B).map(([k,items])=>{const [w,c]=cfg[k];
+ return `<div class="slab col" style="flex:${w} 1 0"><div class="ch"><div class="t H">${k}</div><div class="c H">${items.length}</div></div><div class="bar" style="background:${c}"></div><div class="cards">${items.map((it,i)=>{const a=D.by[it.who];const st=S[a.state];
+ return `<div class="k ${k=='Needs you'&&i==0?'hot':''} ${k=='Done'?'dn':''}"><div class="w"><i style="background:${st}"></i><b>${a.first}</b><em>${it.age}</em></div><div class="tt">${it.t}</div><div class="f"><span>${it.runs} run${it.runs==1?'':'s'}</span>${it.tag?`<u>${it.tag}</u>`:'<span></span>'}</div></div>`}).join('')}</div><div class="ft2"><span>${k=='Done'?'Closed today':'Oldest '+items[0].age}</span><span>${items.reduce((s,i)=>s+i.runs,0)} runs</span></div></div>`}).join('');
+</script></body></html>

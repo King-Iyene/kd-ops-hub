@@ -1,0 +1,65 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Harbour Dock</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:1000px;overflow:hidden;background:#101820;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;color:#f4efe6}
+.bg{position:fixed;inset:0;filter:saturate(.8) brightness(.62) blur(1.5px);transform:scale(1.04)}
+.vig{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,#0a0f14cc 100%)}
+.glass{background:linear-gradient(160deg,#ffffff26,#ffffff0d);backdrop-filter:blur(22px) saturate(1.5);border:1px solid #ffffff2e;box-shadow:inset 0 1px 0 #ffffff40,0 24px 60px #00000066}
+.top{position:absolute;left:40px;right:40px;top:28px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-family:Georgia,serif;font-size:22px;letter-spacing:.04em}
+.brand small{display:block;font:11px 'Segoe UI';letter-spacing:.22em;text-transform:uppercase;opacity:.6;margin-top:2px}
+.lights{display:flex;gap:6px;padding:7px 10px;border-radius:12px;font-size:12px}
+.lights span{display:flex;gap:6px;align-items:center;padding:3px 9px;border-radius:8px;background:#0003}
+.lights i{width:7px;height:7px;border-radius:50%}
+.green{background:#3ddc84}.amber{background:#f5b942}.grey{background:#8a8f98}
+.brief{position:absolute;left:40px;top:110px;width:430px;border-radius:18px;padding:26px 28px}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.65}
+.brief h2{font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 14px;line-height:1.1}
+.brief p{font-size:14.5px;line-height:1.5;margin-bottom:10px;opacity:.92}
+.brief .by{display:flex;gap:10px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff22;font-size:13px}
+.dec{position:absolute;right:40px;top:110px;width:420px;display:flex;flex-direction:column;gap:14px}
+.card{border-radius:16px;padding:18px 20px}
+.card .h{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.card .h b{font-size:15px}.card .h span{font-size:12px;opacity:.65}
+.card .tag{margin-left:auto;font-size:11px;padding:3px 9px;border-radius:6px;background:#ff8a3d33;color:#ffc99e;border:1px solid #ff8a3d66}
+.card h3{font-family:Georgia,serif;font-weight:400;font-size:18px;line-height:1.25;margin-bottom:8px}
+.card p{font-size:13px;opacity:.8;line-height:1.45;margin-bottom:12px}
+.btns{display:flex;gap:8px}.btns b{font-weight:600;font-size:12.5px;padding:7px 14px;border-radius:6px;border:1px solid #ffffff44;background:#ffffff12}
+.btns b:first-child{background:#e9c46a;color:#1a1409;border-color:#e9c46a}
+.pin{position:absolute;padding:6px 12px;border-radius:999px;font-size:12px;display:flex;gap:8px;align-items:center}
+.pin::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:30px;background:linear-gradient(#fff9,transparent)}
+.dock{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;gap:6px;padding:10px;border-radius:20px}
+.dock div{padding:12px 22px 10px;border-radius:12px;font-size:13px;text-align:center;min-width:92px;position:relative}
+.dock div svg{display:block;margin:0 auto 6px}
+.dock .on{background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40}
+.dock .n{position:absolute;top:4px;right:14px;background:#ff8a3d;color:#1a0d00;font-size:10px;font-weight:700;border-radius:8px;padding:1px 6px}
+.strip{position:absolute;right:40px;bottom:40px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px}
+.strip span{font-size:12px;opacity:.7;margin-right:6px}
+.tl{position:absolute;left:40px;bottom:40px;font-size:12px;opacity:.75;padding:10px 14px;border-radius:12px;width:300px}
+.tl .row{display:flex;gap:8px;align-items:flex-end;height:26px;margin-top:6px}
+.tl .row i{flex:1;background:#e9c46a;opacity:.8;border-radius:1px}
+</style></head><body>
+<div class="bg" id="bg"></div><div class="vig"></div>
+<div class="top"><div class="brand">Crew<small>Mission control · Thursday 3 December</small></div>
+<div class="glass lights" id="lights"></div></div>
+<div class="glass brief" id="brief"></div>
+<div class="dec" id="dec"></div>
+<div class="glass dock" id="dock"></div>
+<div class="glass tl"><span>Today, by hour</span><div class="row" id="tl"></div></div>
+<div class="glass strip" id="strip"></div>
+<div id="pins"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+document.getElementById('bg').innerHTML=K.office({tone:'warm',glow:true,glowBlur:18});
+document.getElementById('lights').innerHTML=D.lights.map(l=>`<span><i class="${l.c}"></i>${l.k} · ${l.v}</span>`).join('');
+const b=D.brief;
+document.getElementById('brief').innerHTML=`<div class="eyebrow">${b.when}</div><h2>${b.title}</h2>${b.lines.map(l=>`<p>${l}</p>`).join('')}<div class="by">${K.avatar('hale',34)}<div><b>Hale Stone</b><br><span style="opacity:.6">Chief of Staff · written 1 h ago</span></div></div>`;
+document.getElementById('dec').innerHTML=D.decisions.slice(0,3).map(d=>{const a=D.by[d.from];return `<div class="glass card"><div class="h">${K.avatar(d.from,36,D.S[a.state])}<div><b>${a.first}</b> <span>${a.role}</span></div><div class="tag">${d.kind}</div></div><h3>${d.title}</h3><p>${d.body}</p><div class="btns">${d.opts.map(o=>`<b>${o}</b>`).join('')}</div></div>`}).join('');
+const ic=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${p}</svg>`;
+const ics=['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>','<path d="M4 6h16M4 12h16M4 18h10"/>','<rect x="3" y="4" width="5" height="16"/><rect x="10" y="4" width="5" height="10"/><rect x="17" y="4" width="4" height="13"/>','<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 20c0-3 2-4.5 5-4.5"/>','<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/>','<path d="M12 3c-5 0-8 3-8 7 0 3 2 4 2 6h12c0-2 2-3 2-6 0-4-3-7-8-7zM9 20h6"/>','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'];
+document.getElementById('dock').innerHTML=D.nav.map((n,i)=>`<div class="${i==0?'on':''}">${ic(ics[i])}${n}${i==1?'<span class="n">4</span>':''}</div>`).join('');
+document.getElementById('tl').innerHTML=D.usage.days.map(v=>`<i style="height:${v*2}%"></i>`).join('');
+document.getElementById('strip').innerHTML='<span>Team now</span>'+D.agents.map(a=>K.avatar(a.id,30,D.S[a.state])).join('');
+const pos={hale:[1090,200],charles:[1010,330],arthur:[1385,300],amelia:[1100,440],charlotte:[1180,565]};
+</script></body></html>

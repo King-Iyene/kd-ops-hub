@@ -1,0 +1,112 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pocket</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:1000px;overflow:hidden;background:#d9cdb4;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;color:#1b1d17;position:relative}
+.bg{position:absolute;inset:0;opacity:.5;filter:blur(1.2px) saturate(.6)}
+.wash{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#d9cdb400 0%,#d9cdb4d9 85%),linear-gradient(180deg,#d9cdb499,#d9cdb466)}
+.serif{font-family:'Sitka Text','Sitka Small',Georgia,serif}
+.cap{position:absolute;top:34px;width:372px;font-size:13px;color:#3d4a2c;display:flex;gap:10px;align-items:baseline}
+.cap b{font-family:'Sitka Text',serif;font-size:19px;font-weight:600;color:#1b1d17}
+.cap i{font-style:normal;letter-spacing:.14em;font-size:10.5px;text-transform:uppercase;color:#3d4a2cb0}
+.foot{position:absolute;bottom:34px;left:150px;right:150px;display:flex;justify-content:space-between;font-size:12.5px;color:#3d4a2c}
+.foot span b{font-weight:600;color:#1b1d17}
+.phone{position:absolute;top:92px;width:372px;height:812px;border-radius:58px;background:#1b1d17;padding:10px;box-shadow:0 40px 70px -20px #1b1d1788,0 0 0 1.5px #5a5f4a inset,0 2px 0 #ffffff30 inset}
+.scr{position:relative;width:100%;height:100%;border-radius:48px;overflow:hidden;background:#cdbf9f}
+.scr .ofc{position:absolute;inset:0;filter:saturate(.8)}
+.scr .tint{position:absolute;inset:0;background:linear-gradient(180deg,#e6dcc4e6 0%,#d9cdb4d0 40%,#cdbf9fe8 100%)}
+.isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:14px;background:#0c0d0a;z-index:9}
+.sb{position:absolute;top:14px;left:30px;right:30px;display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;z-index:8}
+.pad{position:absolute;top:56px;left:18px;right:18px;bottom:92px}
+.sheet{background:linear-gradient(160deg,#f3ecdbd9,#e7dcc3b3);backdrop-filter:blur(18px) saturate(1.2);border:1px solid #ffffff90;box-shadow:0 1px 0 #fff9 inset,0 10px 24px -12px #3d4a2c66;border-radius:22px}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;height:68px;border-radius:30px;display:flex;justify-content:space-around;align-items:center;padding:0 6px;background:linear-gradient(160deg,#f3ecdbe6,#e4d8bde0);backdrop-filter:blur(20px);border:1px solid #ffffffa0;box-shadow:0 10px 22px -10px #1b1d1766}
+.bar div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:500;color:#3d4a2cc0;width:58px;padding:7px 0 5px;border-radius:20px;position:relative}
+.bar div.on{background:#3d4a2c;color:#f3ecdb}
+.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bar .n{position:absolute;top:2px;right:8px;background:#ff8a3d;color:#1b1d17;font-size:9.5px;font-weight:700;border-radius:8px;padding:0 5px}
+.eb{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#3d4a2c99}
+.av{display:inline-block;border-radius:50%;line-height:0;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 9px;border-radius:8px;background:#3d4a2c14;border:1px solid #3d4a2c30;color:#3d4a2c;font-weight:500}
+.chip i{width:7px;height:7px;border-radius:50%}
+.btn{display:block;text-align:center;font-weight:600;font-size:15px;padding:15px 0;border-radius:18px;border:1.5px solid #3d4a2c;color:#3d4a2c}
+.btn.p{background:#3d4a2c;color:#f3ecdb}
+.reach{position:absolute;right:-90px;bottom:-110px;width:420px;height:420px;border-radius:50%;border:1.5px dashed #3d4a2c55;pointer-events:none}
+.reach2{position:absolute;right:-30px;bottom:-50px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#3d4a2c16,#3d4a2c06);pointer-events:none}
+</style></head><body>
+<div class="bg" id="bg"></div><div class="wash"></div>
+<div class="cap" style="left:150px"><i>01</i><b>Today</b><span>one thumb, one scroll</span></div>
+<div class="cap" style="left:614px"><i>02</i><b>Decisions</b><span>swipe to answer</span></div>
+<div class="cap" style="left:1078px"><i>03</i><b>An agent</b><span>bottom sheet, half open</span></div>
+<div class="phone" style="left:150px"><div class="scr" id="s1"></div></div>
+<div class="phone" style="left:614px"><div class="scr" id="s2"></div></div>
+<div class="phone" style="left:1078px"><div class="scr" id="s3"></div></div>
+<div class="foot"><span><b>Swipe right</b> approve or take option one &nbsp;·&nbsp; <b>left</b> hold &nbsp;·&nbsp; <b>press and hold</b> tell me more</span><span>Dashed arc: thumb reach, right hand. Every action lives inside it.</span></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window, S=D.S;
+const vb=(svg,v)=>svg.replace('viewBox="0 0 1600 1000"',`viewBox="${v}"`);
+document.getElementById('bg').innerHTML=K.office({tone:'paper',glow:true});
+const av=(id,s)=>{const c=S[D.by[id].state];return `<span class="av" style="box-shadow:0 0 0 2px ${c},0 0 ${Math.round(s/2.4)}px ${c}aa">${K.avatar(id,s)}</span>`};
+const ic=['<path d="M3.2 16.4c1.4-3.6 4.6-5.8 8.9-5.7 4.1.1 7.2 2.2 8.6 5.8M2.6 19.7h18.9M12.2 3.3v2.9M5.1 6.1l1.9 2M19 6.3l-1.8 1.9"/>','<path d="M12 21v-8.5M12 12.5C12 9 7 8.5 5.4 4.6M12 12.5c.1-3.4 5-4 6.7-7.9M5 3.9l-.3 3.7M5 4l3.6.4M18.9 3.8l.2 3.7M19 3.9l-3.6.4"/>','<path d="M3.6 4.6h16.8v14.9H3.6zM9.2 4.8v14.4M14.7 4.5v9"/>','<circle cx="9" cy="8.2" r="3.1"/><path d="M3.1 19.6c.2-3.7 2.6-5.7 5.9-5.7s5.8 2 6 5.7M15.6 5.5c2.2-.5 3.9.9 3.9 2.9 0 1.5-.9 2.6-2.2 3M16.5 14.3c2.5.2 4.1 1.9 4.4 4.9"/>','<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="11.8" r="1.2"/><circle cx="19" cy="12.2" r="1.2"/>'];
+const labs=['Today','Decisions','Work','Agents','More'];
+const bar=on=>`<div class="bar">${labs.map((l,i)=>`<div class="${i==on?'on':''}"><svg viewBox="0 0 24 24">${ic[i]}</svg>${l}${i==1?'<span class="n">4</span>':''}</div>`).join('')}</div>`;
+const chrome=(bgv)=>`<div class="ofc">${vb(K.office({tone:'warm',glow:true,people:true}),bgv)}</div><div class="tint"></div><div class="isl"></div><div class="sb"><span>18:42</span><span style="letter-spacing:.1em">5G &nbsp;▮▮▮</span></div>`;
+
+// ---- 1 Today
+const b=D.brief, nd=D.decisions.length;
+document.getElementById('s1').innerHTML=chrome('740 120 780 650')+`<div class="pad">
+ <div class="eb">Thursday 3 December</div>
+ <div class="serif" style="font-size:29px;line-height:1.1;margin:4px 0 12px">Good evening, King.</div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+  <span class="chip"><i style="background:#3ddc84"></i>Computer connected</span><span class="chip"><i style="background:#f5b942"></i>1 Claude task failed</span><span class="chip"><i style="background:#f5b942"></i>1 access ask</span></div>
+ <div class="sheet" style="padding:16px 16px 14px">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${av('hale',38)}<div><div style="font-weight:600;font-size:14px">${b.title}</div><div style="font-size:11.5px;color:#3d4a2c99">Chief of Staff · 1 h ago</div></div></div>
+  ${b.lines.slice(0,3).map(l=>`<p style="font-size:13.5px;line-height:1.45;margin-bottom:7px">${l}</p>`).join('')}
+  <div style="font-size:12px;color:#3d4a2c;font-weight:600;margin-top:4px">Read the rest &nbsp;›</div></div>
+ <div class="sheet" style="margin-top:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;background:linear-gradient(160deg,#3d4a2cf2,#2f3a22f2);color:#f3ecdb">
+  <div class="serif" style="font-size:46px;line-height:1;color:#ff8a3d">${nd}</div>
+  <div style="flex:1"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7">Waiting on you</div><div style="font-size:13.5px;line-height:1.35;margin-top:2px">Oldest: ship patch v3 now, or wait for the live guard</div></div><div style="font-size:22px;opacity:.8">›</div></div>
+ <div style="margin-top:14px"><div class="eb" style="margin-bottom:8px">The team now</div>
+  <div style="display:flex;justify-content:space-between;padding:0 3px">${D.agents.map(a=>av(a.id,34)).join('')}</div></div>
+ <div class="sheet" style="margin-top:14px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+  <div style="width:8px;height:8px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 8px #ff8a3d"></div>
+  <div style="flex:1"><div style="font-weight:600;font-size:13.5px">Cash week: PAYE and payroll</div><div style="font-size:11.5px;color:#3d4a2c99">Live now · Hale, Charles, Edmund</div></div><span class="chip" style="background:#3d4a2c;color:#f3ecdb;border:0">Join</span></div>
+</div>`+bar(0);
+
+// ---- 2 Decisions
+const d3=D.decisions[2], d4=D.decisions[3], d2=D.decisions[1];
+document.getElementById('s2').innerHTML=chrome('740 120 780 650')+`<div class="pad">
+ <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="serif" style="font-size:27px">Decisions</div><div style="font-size:12.5px;color:#3d4a2c">3 of 4 &nbsp;<span style="letter-spacing:3px;color:#3d4a2c55">● ● <span style="color:#3d4a2c">●</span> ●</span></div></div>
+ <div style="position:relative;height:470px;margin-top:14px">
+  <div class="sheet" style="position:absolute;left:14px;right:14px;top:30px;height:430px;transform:scale(.92);opacity:.55"></div>
+  <div class="sheet" style="position:absolute;left:8px;right:8px;top:14px;height:440px;transform:scale(.96) rotate(1.4deg);opacity:.8;padding:16px"><div style="font-size:12px;color:#3d4a2c99">${D.by[d4.from].first} · ${d4.kind}</div><div class="serif" style="font-size:17px;margin-top:6px">${d4.title}</div></div>
+  <div class="sheet" style="position:absolute;left:0;right:0;top:0;height:458px;transform:translateX(16px) rotate(3.2deg);padding:18px 18px 16px;box-shadow:0 22px 34px -14px #1b1d1788,0 1px 0 #fff9 inset;background:linear-gradient(160deg,#f7f1e2,#ebe0c8)">
+   <div style="position:absolute;top:18px;left:-6px;border:2.5px solid #3d4a2c;color:#3d4a2c;font-weight:700;letter-spacing:.14em;font-size:15px;padding:3px 10px;border-radius:5px;transform:rotate(-8deg);opacity:.0">HOLD</div>
+   <div style="position:absolute;top:62px;right:12px;border:2.5px solid #3d4a2c;color:#3d4a2c;font-weight:700;letter-spacing:.14em;font-size:15px;padding:3px 10px;border-radius:5px;transform:rotate(9deg);background:#3d4a2c14">SHIP NOW</div>
+   <div style="display:flex;gap:10px;align-items:center">${av(d3.from,42)}<div><div style="font-weight:600;font-size:14.5px">Arthur Hargreaves</div><div style="font-size:12px;color:#3d4a2c99">Engineering · ${d3.age} ago</div></div></div>
+   <div style="margin:18px 0 8px"><span class="chip" style="background:#ff8a3d26;border-color:#ff8a3d77;color:#7a3a10">${d3.kind} · ${d3.wait}</span></div>
+   <div class="serif" style="font-size:25px;line-height:1.18;margin-bottom:12px">${d3.title}</div>
+   <p style="font-size:14px;line-height:1.5;color:#2b2e24;margin-bottom:14px">${d3.body}</p>
+   <div style="border-top:1px solid #3d4a2c33;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="font-size:12px"><div class="eb">Ship now</div><b style="font-size:17px" class="serif">31 accounts</b><div style="color:#3d4a2c99">fixed today</div></div>
+    <div style="font-size:12px"><div class="eb">Wait</div><b style="font-size:17px" class="serif">1 day</b><div style="color:#3d4a2c99">zero-balance risk gone</div></div></div>
+   <p class="serif" style="font-style:italic;font-size:13.5px;margin-top:14px;color:#3d4a2c">“Patch v3 is written. I still need the live guard before it ships.” Arthur</p>
+  </div></div>
+ <div style="display:flex;gap:10px;margin-top:20px"><div class="btn" style="flex:1">Wait for guard</div><div class="btn p" style="flex:1.2">Ship now</div></div>
+ <div style="text-align:center;font-size:11.5px;color:#3d4a2c;margin-top:12px;letter-spacing:.04em">‹ hold &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; press and hold: tell me more &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ship ›</div>
+ <div class="reach"></div><div class="reach2"></div>
+</div>`+bar(1);
+
+// ---- 3 Agent sheet
+const ch=D.by.charles;
+document.getElementById('s3').innerHTML=`<div class="ofc">${vb(K.office({tone:'warm',glow:true,labels:true}),'700 120 900 700')}</div><div class="tint" style="background:linear-gradient(180deg,#e6dcc400 0%,#d9cdb400 30%,#cdbf9f00 100%)"></div><div style="position:absolute;left:0;right:0;top:0;height:64px;background:linear-gradient(#1b1d17dd,#1b1d1700);z-index:7"></div><div class="isl"></div><div class="sb" style="color:#fff"><span>18:42</span><span style="letter-spacing:.1em">5G &nbsp;▮▮▮</span></div>
+ <div style="position:absolute;top:58px;left:20px;font-size:11.5px;color:#f5efe0;background:#1b1d17aa;border-radius:8px;padding:4px 10px;backdrop-filter:blur(8px)">Agents room · 3 working</div>
+ <div class="sheet" style="position:absolute;left:8px;right:8px;top:262px;bottom:92px;border-radius:30px 30px 22px 22px;padding:10px 18px 0;background:linear-gradient(170deg,#f6f0e0f0,#e9decaf2)">
+  <div style="width:42px;height:4.5px;border-radius:3px;background:#3d4a2c55;margin:0 auto 14px"></div>
+  <div style="display:flex;gap:14px;align-items:center">${av('charles',66)}<div style="flex:1"><div class="serif" style="font-size:22px;line-height:1.1">${ch.name}</div><div style="font-size:12.5px;color:#3d4a2c99;margin:2px 0 6px">${ch.role} · ${ch.voice}</div><span class="chip"><i style="background:#9b6bff;box-shadow:0 0 7px #9b6bff"></i>Working · 2 h 29 m today</span></div></div>
+  <p class="serif" style="font-size:15.5px;line-height:1.45;font-style:italic;margin:14px 0 12px;padding-left:12px;border-left:3px solid #3d4a2c">“${ch.say}”</p>
+  <div class="eb" style="margin-bottom:6px">On his desk</div>
+  ${[['PAYE figure for 10 Dec payment','In progress · 1 h'],['Malik’s two invoices, changed bank details','Done · 16 min ago'],['Alejandro Ortiz’s $1,000 promise','Waiting · 5 d']].map(r=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-top:1px solid #3d4a2c22"><span style="max-width:200px">${r[0]}</span><span style="color:#3d4a2c99;font-size:11.5px;text-align:right">${r[1]}</span></div>`).join('')}
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:12px 0 14px"><div><div class="eb">Model</div><div style="font-size:14px;font-weight:600">${ch.model} · ${ch.effort} effort</div></div><div style="text-align:right"><div class="eb" style="margin-bottom:3px">14 days · ${ch.runs} runs</div>${K.spark(ch.spark,120,26,'#3d4a2c')}</div></div>
+  <div style="display:flex;gap:10px"><div class="btn p" style="flex:1.3;padding:13px 0;font-size:14px">Message Charles</div><div class="btn" style="flex:1;padding:13px 0;font-size:14px">Runs</div></div>
+ </div>`+bar(3);
+</script></body></html>

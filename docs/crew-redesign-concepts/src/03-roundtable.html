@@ -1,0 +1,110 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Roundtable</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1a1c;--iv:#f2ecdd;--cu:#c8764a;--iv2:#f2ecddaa;--iv3:#f2ecdd55}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--bg);font-family:Corbel,'Segoe UI',sans-serif;color:var(--iv);position:relative}
+.cap{font-family:'Perpetua Titling MT','Palatino Linotype',serif;letter-spacing:.14em;text-transform:uppercase}
+#floor{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0;transform:translate(-752px,-42px) scale(1.35);filter:grayscale(.55) hue-rotate(-18deg) saturate(.7) brightness(.8) contrast(1.15);-webkit-mask-image:radial-gradient(circle at 1150px 420px,#000 0,#000 230px,transparent 400px);mask-image:radial-gradient(circle at 1150px 420px,#000 0,#000 230px,transparent 400px)}
+#floor svg{width:1600px;height:1000px}
+.tint{position:absolute;inset:0;background:radial-gradient(circle at 800px 525px,#0b1a1c00 0,#0b1a1c55 360px,#0b1a1c 680px)}
+svg.l{position:absolute;left:0;top:0}
+.node{position:absolute;width:0;height:0}
+.node .halo{position:absolute;left:-70px;top:-70px;width:140px;height:140px;border-radius:50%}
+.node .pt{position:absolute;left:-44px;top:-44px;width:88px;height:88px;border-radius:50%;padding:3px;background:var(--bg)}
+.node .pt svg{border-radius:50%}
+.lab{position:absolute;width:176px;top:-34px;line-height:1.3}
+.lab.r{left:58px}.lab.lft{right:58px;text-align:right}
+.lab b{font:400 14.5px 'Perpetua Titling MT',serif;letter-spacing:.13em;text-transform:uppercase;display:block}
+.lab i{font-style:normal;font-size:12.5px;display:block;margin:1px 0 4px}
+.lab p{font-size:12.5px;color:var(--iv2);line-height:1.32}
+.disc{position:absolute;left:620px;border-radius:50%;width:360px;height:360px}
+.d1{top:315px;background:radial-gradient(circle at 50% 22%,#f2ecdd22,#f2ecdd0c 60%,#0b1a1c66);backdrop-filter:blur(16px) saturate(1.3);border:1px solid #f2ecdd55;box-shadow:inset 0 1px 0 #f2ecdd55,inset 0 -30px 60px #0b1a1c55,0 30px 80px #00000070;z-index:5;text-align:center}
+.dk{background:linear-gradient(180deg,#f2ecdd14,#f2ecdd06);backdrop-filter:blur(14px);border:1px solid #f2ecdd33;box-shadow:0 20px 50px #00000060}
+.dk span{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:12px;color:var(--iv2);white-space:nowrap}
+.dk span b{font:400 10.5px 'Perpetua Titling MT',serif;letter-spacing:.16em;color:var(--cu);margin-right:7px}
+.d1 .in{position:absolute;inset:0;padding:0 40px}
+.d1 .ey{position:absolute;left:0;right:0;top:38px;font-size:11px;color:var(--cu)}
+.d1 .who{position:absolute;left:0;right:0;top:64px;display:flex;justify-content:center;align-items:center;gap:9px;font-size:13px}
+.d1 h2{position:absolute;left:46px;right:46px;top:104px;font:400 24px/1.16 Corbel;letter-spacing:-.005em}
+.d1 p{position:absolute;left:44px;right:44px;top:178px;font-size:13px;line-height:1.38;color:var(--iv2)}
+.d1 .ch{position:absolute;left:0;right:0;top:272px;display:flex;justify-content:center;gap:0;font-size:13.5px}
+.d1 .ch span{padding:5px 12px;border-right:1px solid #f2ecdd33}.d1 .ch span:last-child{border:0}
+.d1 .ch span:first-child{color:var(--cu);font-weight:700;box-shadow:inset 0 -1px 0 var(--cu)}
+.d1 .ft{position:absolute;left:0;right:0;bottom:22px;font-size:11px;color:var(--iv3)}
+.mg{position:absolute;width:224px}
+.mg h4{font:400 12px 'Perpetua Titling MT',serif;letter-spacing:.2em;color:var(--cu);padding-bottom:9px;margin-bottom:11px;border-bottom:1px solid #c8764a66;text-transform:uppercase}
+.mg .n{font-size:13.5px;line-height:1.42;margin-bottom:12px;padding-left:12px;position:relative;color:#f2ecddde}
+.mg .n::before{content:'';position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:var(--cu)}
+.mg .sm{font-size:12.5px;color:var(--iv2)}
+.mg .li{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px;border-bottom:1px solid #f2ecdd14;padding-bottom:7px}
+.mg .li s{width:8px;height:8px;border-radius:50%;flex:none}.mg .li em{margin-left:auto;font-style:normal;color:var(--iv2);font-size:12px;text-align:right}
+.brand{position:absolute;left:40px;top:34px;line-height:1.5}
+.brand b{font:400 24px 'Perpetua Titling MT',serif;letter-spacing:.3em}
+.brand span{display:block;font-size:12px;color:var(--iv2);letter-spacing:.04em}
+.head{position:absolute;left:0;right:0;top:30px;text-align:center}
+.head .cap{font-size:11px;color:var(--cu);letter-spacing:.24em}
+.head div:last-child{font:400 25px Corbel;margin-top:7px;letter-spacing:-.005em}
+.nv{position:absolute;white-space:nowrap;font:400 12.5px 'Perpetua Titling MT',serif;letter-spacing:.14em;text-transform:uppercase;color:var(--iv2);transform:translate(-50%,-50%)}
+.nv.on{color:var(--iv)}
+.nv.on::after{content:'';position:absolute;left:50%;top:-12px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--cu)}
+.nv u{font:700 10px Corbel;text-decoration:none;color:#1a0f08;background:var(--cu);border-radius:7px;padding:0 5px;margin-left:5px;letter-spacing:0;vertical-align:1px}
+</style></head><body>
+<div id="floor"></div><div class="tint"></div>
+<svg class="l" id="arcs" width="1600" height="1000"></svg>
+<div class="brand"><b>Crew</b><span>Thursday 3 December, 16:42</span></div>
+<div class="head"><div class="cap">Good evening · The table</div><div>Four decisions wait. Hale needs one answer first.</div></div>
+<div id="nodes"></div>
+<div class="disc dk" id="d4" style="top:387px"></div><div class="disc dk" id="d3" style="top:351px"></div><div class="disc dk" id="d2" style="top:315px;top:351px"></div>
+<div class="disc d1" id="d1" style="top:315px"></div>
+<div class="mg" style="left:40px;top:150px" id="ml"></div>
+<div class="mg" style="left:1336px;top:150px" id="mr"></div>
+<div id="navs"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+const CX=800,CY=525,R=318;
+document.getElementById('floor').innerHTML=K.office({tone:'cool',glow:true,people:true,glowBlur:20});
+/* discs (decision stack) */
+const dd=D.decisions;
+const short=['Hale','Pay Krizza Mae Alim','Ship patch v3, or wait?','NDI letter: closing paragraph'];
+[ ['d2',1],['d3',2],['d4',3] ].forEach(([id,k])=>{const el=document.getElementById(id);el.style.top=(315+k*36)+'px';el.style.zIndex=4-k;
+ const d=dd[k];el.innerHTML=`<span><b>${k+1}</b>${D.by[d.from].first}: ${short[k]}</span>`;});
+const d=dd[0],a=D.by[d.from];
+document.getElementById('d1').innerHTML=`<div class="in"><div class="ey cap">${d.kind} · ${d.age}</div>
+<div class="who">${K.avatar(d.from,30,D.S[a.state])}<b style="font-weight:600">${a.first}</b><span style="color:var(--iv2)">${a.role}</span></div>
+<h2>${d.title}</h2><p>${d.body}</p>
+<div class="ch">${d.opts.map(o=>`<span>${o}</span>`).join('')}</div><div class="ft cap">1 of 4 · tab for next</div></div>`;
+/* ring */
+let arcs=`<defs><radialGradient id="rg"><stop offset="0" stop-color="#c8764a" stop-opacity="0"/><stop offset="1" stop-color="#c8764a" stop-opacity=".1"/></radialGradient></defs>
+<circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#rg)" stroke="#f2ecdd" stroke-opacity=".28" stroke-width="1"/>
+<circle cx="${CX}" cy="${CY}" r="${R-26}" fill="none" stroke="#f2ecdd" stroke-opacity=".16" stroke-dasharray="1 7" stroke-linecap="round" stroke-width="2"/>
+<circle cx="${CX}" cy="${CY}" r="${R+22}" fill="none" stroke="#f2ecdd" stroke-opacity=".09"/>`;
+for(let i=0;i<120;i++){const t=i/120*Math.PI*2,r1=R+22,r2=R+(i%5?27:33);arcs+=`<path d="M${CX+Math.cos(t)*r1} ${CY+Math.sin(t)*r1}L${CX+Math.cos(t)*r2} ${CY+Math.sin(t)*r2}" stroke="#f2ecdd" stroke-opacity="${i%5?.12:.3}"/>`}
+const order=['hale','charles','edmund','arthur','amelia','charlotte','henry','margaret'];
+const pos={};order.forEach((id,i)=>{const t=(-67.5+i*45)*Math.PI/180;pos[id]={x:CX+Math.cos(t)*R,y:CY+Math.sin(t)*R,left:Math.cos(t)<0}});
+// hand-off arcs (bowed toward the centre)
+D.handoffs.forEach(([f,t],i)=>{const p=pos[f],q=pos[t];const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;const cx=CX+(mx-CX)*.38,cy=CY+(my-CY)*.38;
+ arcs+=`<path d="M${p.x} ${p.y}Q${cx} ${cy} ${q.x} ${q.y}" fill="none" stroke="#c8764a" stroke-opacity=".55" stroke-width="1.2" ${i%2?'stroke-dasharray="2 5"':''}/>`;
+ const bx=.25*p.x+.5*cx+.25*q.x,by=.25*p.y+.5*cy+.25*q.y;arcs+=`<circle cx="${bx}" cy="${by}" r="2.8" fill="#c8764a"/>`;});
+// nav arc
+arcs+=`<path d="M${CX+470*Math.cos(Math.PI*.2)} ${CY+470*Math.sin(Math.PI*.2)}A470 470 0 0 1 ${CX-470*Math.cos(Math.PI*.2)} ${CY+470*Math.sin(Math.PI*.2)}" fill="none" stroke="#f2ecdd" stroke-opacity=".2"/>`;
+document.getElementById('arcs').innerHTML=arcs;
+/* nodes */
+document.getElementById('nodes').innerHTML=order.map(id=>{const a=D.by[id],p=pos[id],c=D.S[a.state];
+ const w={idle:'Idle',working:'Working',needs:'Needs you',off:'Offline'}[a.state];
+ return `<div class="node" style="left:${p.x}px;top:${p.y}px"><div class="halo" style="background:radial-gradient(circle,${c}${a.state==='off'?'30':'88'} 0,${c}00 68%)"></div>
+ <div class="pt" style="box-shadow:0 0 0 2px ${c},0 0 22px ${c}${a.state==='off'?'44':'cc'}">${K.avatar(id,82)}</div>
+ <div class="lab ${p.left?'lft':'r'}"><b>${a.first}</b><i style="color:${c}">${a.role} · ${w}</i><p>${a.desk}</p></div></div>`}).join('');
+/* margins */
+const gaps=D.gaps;
+document.getElementById('ml').innerHTML=`<h4>Hale’s brief</h4>${D.brief.lines.map(l=>`<div class="n">${l}</div>`).join('')}
+<h4 style="margin-top:34px">Gaps in the team</h4>${gaps.map(g=>`<div class="n"><b style="font-weight:600">${g.t}</b><br><span class="sm">${g.why}. ${g.fill}.</span></div>`).join('')}
+<h4 style="margin-top:30px">Hand-offs just now</h4>${D.handoffs.slice(0,3).map(h=>`<div class="n"><b style="font-weight:600">${D.by[h[0]].first} to ${D.by[h[1]].first}</b> <span class="sm">· ${h[3]}</span><br><span class="sm">${h[2]}</span></div>`).join('')}`;
+const col={green:'#3ddc84',amber:'#f5b942',grey:'#7d8590'};
+document.getElementById('mr').innerHTML=`<h4>Systems</h4>${D.lights.map(l=>`<div class="li"><s style="background:${col[l.c]};box-shadow:0 0 8px ${col[l.c]}"></s>${l.k}<em>${l.v}</em></div>`).join('')}
+<h4 style="margin-top:34px">Fourteen days</h4><div style="display:flex;align-items:flex-end;justify-content:space-between"><div><div style="font:300 40px/1 Corbel">${D.usage.cost}</div><div class="sm" style="font-size:12px;color:var(--iv2);margin-top:3px">${D.usage.runs.toLocaleString()} runs · ${D.usage.hours}</div></div>${K.spark(D.usage.days,96,44,'#c8764a','bars')}</div>
+<h4 style="margin-top:30px">Meetings</h4>${D.meetings.slice(0,3).map(m=>`<div class="li" style="display:block"><b style="font-weight:600">${m.t}</b><br><span style="color:var(--iv2);font-size:12px">${m.when} · ${m.who.map(i=>D.by[i].first).join(', ')}${m.live?' · <b style="color:#3ddc84;font-weight:400">live</b>':''}</span></div>`).join('')}<h4 style="margin-top:30px">Waste check</h4>${D.usage.waste.map(w=>`<div class="li" style="font-size:12.5px;gap:8px"><span>${w[0]}</span><em style="white-space:nowrap">${w[1]}</em></div>`).join('')}`;
+/* nav along the arc */
+document.getElementById('navs').innerHTML=D.nav.map((n,i)=>{const th=(126-i*12)*Math.PI/180;const x=CX+Math.cos(th)*455,y=CY+Math.sin(th)*455;const rot=(126-i*12)-90;
+ return `<div class="nv ${n==='Today'||n==='Agents'?'on':''}" style="left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${rot}deg)">${n}${n==='Decisions'?'<u>4</u>':''}</div>`}).join('');
+</script></body></html>

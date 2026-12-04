@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Departures</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:1000px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 20%,#1a1a17,#0b0b0a 70%);color:#f1efe6;font-family:'Lucida Console','Consolas',monospace}
+.abs{position:absolute}
+.bah{font-family:'Bahnschrift SemiBold','Bahnschrift SemiCondensed','Bahnschrift',sans-serif;font-weight:600}
+.nav{position:absolute;left:40px;top:20px;display:flex;gap:6px}
+.nav span{font:600 13px 'Bahnschrift SemiBold','Bahnschrift';letter-spacing:.16em;text-transform:uppercase;padding:9px 16px 8px;border:1px solid #3a3a34;color:#bdb9aa;background:#12120f;position:relative}
+.nav .on{background:#e8b93a;color:#0b0b0a;border-color:#e8b93a}
+.nav sup{position:absolute;top:-6px;right:-6px;background:#ff8a3d;color:#120800;font:700 10px 'Bahnschrift';padding:1px 5px}
+.lights{position:absolute;right:40px;top:22px;display:flex;gap:16px;font-size:11px;color:#bdb9aa}
+.lights span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.lights i{width:8px;height:8px;border-radius:50%;display:block}
+.board{position:absolute;left:40px;top:72px;width:1520px;height:660px;background:linear-gradient(#141412,#0e0e0c);border:1px solid #34342e;border-radius:6px;box-shadow:0 0 0 6px #070706,0 0 0 7px #2a2a25,0 30px 60px #000a}
+.board:after{content:'';position:absolute;inset:0;border-radius:6px;pointer-events:none;background:linear-gradient(112deg,#ffffff0d 0,#ffffff05 28%,transparent 28.2%,transparent 62%,#ffffff07 62.2%,#ffffff03 70%,transparent 70.2%)}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#777,#222);}
+.f{display:inline-block;position:relative;width:16px;height:25px;margin-right:2px;background:linear-gradient(#2d2d28 0,#1f1f1b 49%,#080807 50%,#151513 51%,#1c1c19 100%);border-radius:2px;color:#f1efe6;font:600 19px/25px 'Bahnschrift SemiBold','Bahnschrift SemiCondensed','Bahnschrift',sans-serif;text-align:center;vertical-align:top;box-shadow:inset 0 0 0 1px #00000088}
+.f:before{content:'';position:absolute;left:-1px;right:-1px;top:12px;height:1px;background:#000;z-index:2}
+.f.g{color:#e8b93a}
+.f.inv{background:linear-gradient(#f0c24a 0,#e8b93a 49%,#6a5210 50%,#d8a92f 51%,#e8b93a 100%);color:#0b0b0a}
+.f.dim{color:#8f8c80}
+.f.fl i{display:block;transform:scaleY(.5) translateY(-6px);transform-origin:50% 0;opacity:.9}
+.f.fl:after{content:'';position:absolute;left:0;right:0;top:12px;height:12px;background:linear-gradient(#0b0b0a,#1e1e1b);}
+.row{position:absolute;left:36px;right:36px;height:29px;display:flex;align-items:center;border-bottom:1px solid #1e1e1a}
+.col{position:absolute;white-space:nowrap}
+.hd{font-size:10.5px;letter-spacing:.2em;color:#e8b93a;text-transform:uppercase}
+.sub span{font-size:11px;letter-spacing:.12em;color:#8f8c80;padding:0 14px 5px 0;margin-right:6px;text-transform:uppercase}
+.sub .on{color:#e8b93a;border-bottom:1px solid #e8b93a}
+.conc{position:absolute;left:40px;top:760px;width:1520px;height:216px;overflow:hidden;border:1px solid #34342e;border-radius:6px;box-shadow:0 0 0 6px #070706,0 0 0 7px #2a2a25}
+.conc .o{position:absolute;left:0;width:1520px;height:1126px;top:-72px;filter:brightness(1.15) saturate(1)}
+.conc:before{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#0b0b0aee 0,#0b0b0a99 22%,#0b0b0a22 60%,#0b0b0a66 100%),linear-gradient(#0b0b0a88,transparent 30%,transparent 70%,#0b0b0acc)}
+.conc .lab{position:absolute;z-index:3;left:28px;top:20px}
+</style><style>@font-face{font-family:'Bahnschrift';src:url('file:///C:/Windows/Fonts/bahnschrift.ttf');font-weight:100 900;font-stretch:75% 100%}</style></head><body>
+<div class="nav" id="nav"></div>
+<div class="lights" id="lights"></div>
+<div class="board" id="board"></div>
+<div class="conc" id="conc"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+const U=s=>s.toUpperCase().replace(/[’']/g,"'");
+function flap(str,n,o={}){str=U(str).slice(0,n);let h='';for(let i=0;i<n;i++){const ch=str[i]||' ';const cls=['f',o.g?'g':'',o.inv?'inv':'',o.dim?'dim':'',(o.fl&&o.fl.includes(i))?'fl':''].join(' ');h+=`<b class="${cls}"><i style="font-style:normal">${ch===' '?'&nbsp;':ch.replace('&','&amp;')}</i></b>`;}return h;}
+document.getElementById('nav').innerHTML=D.nav.map(n=>`<span class="${n==='Work'?'on':''}">${n}${n==='Decisions'?'<sup>4</sup>':''}</span>`).join('');
+document.getElementById('lights').innerHTML=D.lights.map(l=>`<span><i style="background:${{green:'#3ddc84',amber:'#ff8a3d',grey:'#7d8590'}[l.c]};box-shadow:0 0 8px ${{green:'#3ddc84',amber:'#ff8a3d',grey:'#7d8590'}[l.c]}"></i>${l.k.toUpperCase()} ${l.v.toUpperCase()}</span>`).join('');
+
+const now=new Date(2026,11,3,17,42,8);
+let B=`<div class="screw" style="left:12px;top:12px"></div><div class="screw" style="right:12px;top:12px"></div><div class="screw" style="left:12px;bottom:12px"></div><div class="screw" style="right:12px;bottom:12px"></div>`;
+B+=`<div class="col bah" style="left:36px;top:22px;font-size:46px;letter-spacing:.22em;line-height:1;color:#f1efe6">DEPARTURES</div>`;
+B+=`<div class="col sub" style="left:38px;top:78px">${D.worksub.map((s,i)=>`<span class="${i?'':'on'}">${s}</span>`).join('')}</div>`;
+// clock + date
+B+=`<div class="col" style="right:36px;top:18px;text-align:right"><div>${flap('17','2')}<span class="bah" style="color:#e8b93a;font-size:22px;vertical-align:top;line-height:25px;margin-right:3px">:</span>${flap('42','2')}<span class="bah" style="color:#e8b93a;font-size:22px;vertical-align:top;line-height:25px;margin-right:3px">:</span>${flap('08','2',{g:1})}</div><div class="hd" style="margin-top:9px;color:#8f8c80">Thursday 3 December &nbsp;·&nbsp; 16 items on the board</div></div>`;
+// column heads
+const X={age:36,item:140,ag:960,st:1170,runs:1410};
+B+=`<div class="col hd" style="left:${X.age}px;top:116px">Age</div><div class="col hd" style="left:${X.item}px;top:116px">Work item</div><div class="col hd" style="left:${X.ag}px;top:116px">Agent</div><div class="col hd" style="left:${X.st}px;top:116px">Status</div><div class="col hd" style="left:${X.runs}px;top:116px">Runs</div>`;
+B+=`<div class="abs" style="left:36px;right:36px;top:138px;height:1px;background:#e8b93a55"></div>`;
+const stMap={'Needs you':'NEEDS YOU','In progress':'IN PROGRESS','Waiting on a reply':'WAITING','Queued':'QUEUED','Scheduled':'SCHEDULED','Done':'DONE'};
+let y=148,k=0;
+Object.entries(D.board).forEach(([sec,items])=>items.forEach(it=>{
+ const a=D.by[it.who],c=D.S[a.state];const needs=sec==='Needs you',done=sec==='Done';
+ const fl=(k===12)?[0,1,2]:null; // a status that is mid-flip
+ B+=`<div class="row" style="top:${y}px">
+  <div class="col" style="left:0">${flap(it.age.replace(/^Thu /,'').replace(' ',''),5,{dim:1})}</div>
+  <div class="col" style="left:${X.item-36}px">${flap(it.t,44,{dim:done})}</div>
+  <div class="col" style="left:${X.ag-36}px;display:flex;align-items:center;gap:10px"><span style="display:flex;border-radius:3px;box-shadow:0 0 0 1.5px ${c},0 0 10px ${c}aa">${K.avatar(it.who,24,null,{square:1})}</span><span>${flap(a.first,9,{g:1})}</span></div>
+  <div class="col" style="left:${X.st-36}px">${flap(stMap[sec],11,{inv:needs,g:!needs&&!done,dim:done,fl})}</div>
+  <div class="col" style="left:${X.runs-36}px">${flap(String(it.runs).padStart(2,'0'),2,{dim:1})}</div></div>`;
+ y+=29;k++;}));
+B+=`<div class="col hd" style="left:36px;bottom:14px;color:#8f8c80">Tap a row to open the file &nbsp;·&nbsp; flaps turn when an agent moves an item</div><div class="col hd" style="right:36px;bottom:14px">4 need you &nbsp;·&nbsp; 2 under way &nbsp;·&nbsp; 2 waiting &nbsp;·&nbsp; 5 queued or scheduled &nbsp;·&nbsp; 3 done</div>`;
+document.getElementById('board').innerHTML=B;
+
+// concourse
+const off=K.office({tone:'night',glow:true,labels:false,glowBlur:18}).replace('viewBox="0 0 1600 1000"','viewBox="560 150 1040 770"');
+document.getElementById('conc').innerHTML=`<div class="o">${off}</div><div class="lab"><div class="hd">Concourse</div><div class="bah" style="font-size:22px;letter-spacing:.14em;margin:6px 0 8px">AGENTS' FLOOR</div><div style="font-size:11px;color:#bdb9aa;line-height:1.7;letter-spacing:.06em">1 NEEDS YOU &nbsp;·&nbsp; 3 WORKING<br>3 IDLE &nbsp;·&nbsp; 1 OFFLINE</div></div>
+<div class="abs" style="right:24px;bottom:16px;z-index:3;display:flex;gap:6px">${D.agents.map(a=>K.avatar(a.id,30,D.S[a.state])).join('')}</div>`;
+</script></body></html>

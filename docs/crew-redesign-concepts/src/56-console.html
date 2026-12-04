@@ -1,0 +1,110 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Console</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ch:#151515;--wh:#eee8dc;--br:#b9944c;--brl:#d9b974;--cond:'Bahnschift SemiCondensed','Tw Cen MT Condensed','Tw Cen MT',sans-serif;--mono:'Lucida Console',Consolas,monospace}
+body{width:1600px;height:1000px;overflow:hidden;background:#2a1a10;color:var(--wh);font-family:'Tw Cen MT','Segoe UI',sans-serif;position:relative}
+#wood{position:absolute;inset:0}
+.hdr{position:absolute;left:0;top:0;width:1600px;height:104px}
+.plate{position:absolute;left:34px;top:22px;width:230px;height:56px;background:linear-gradient(160deg,#dcc080,#a98342 55%,#c9a45f);color:#2a1d0a;border-radius:2px;box-shadow:0 2px 6px #000a,inset 0 0 0 2px #00000022,inset 0 1px 0 #fff8;padding:8px 14px}
+.plate b{font:700 25px var(--cond);letter-spacing:.14em;text-transform:uppercase;display:block;line-height:1}
+.plate span{font:12px var(--mono);letter-spacing:.04em}
+.keys{position:absolute;left:290px;top:30px;display:flex;gap:7px}
+.key{width:104px;height:42px;background:linear-gradient(#f3eee2,#d4cdbc);border-radius:3px;box-shadow:0 4px 0 #6d6450,0 6px 8px #000a;color:#1b1a17;font:700 15px var(--cond);letter-spacing:.12em;text-transform:uppercase;text-align:center;padding-top:15px;position:relative}
+.key i{position:absolute;left:8px;top:7px;width:7px;height:7px;border-radius:50%;background:#3a352a}
+.key.on{transform:translateY(3px);box-shadow:0 1px 0 #6d6450,0 2px 4px #000a;background:linear-gradient(#e6dfcf,#c8bfa8)}
+.key.on i{background:var(--brl);box-shadow:0 0 8px 2px #d9b974}
+.key em{position:absolute;right:7px;top:5px;font:700 10px var(--mono);background:#b8372c;color:#fff;padding:1px 4px;border-radius:2px;font-style:normal;letter-spacing:0}
+.leds{position:absolute;right:34px;top:20px;display:grid;grid-template-columns:auto auto;gap:5px 26px;font:12px var(--mono);color:#e9dcc3}
+.leds div{display:flex;align-items:center;gap:7px}
+.leds i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}
+.glass{position:absolute;left:20px;top:104px;width:1560px;height:862px;background:linear-gradient(180deg,#0e0e0dee,#151514f2);border:1px solid #b9944c66;border-radius:4px;box-shadow:inset 0 0 0 1px #00000099,inset 0 0 60px #000a,0 0 0 4px #0c0804,0 12px 30px #000c}
+.sheen{position:absolute;left:20px;top:104px;width:1560px;height:862px;pointer-events:none;background:linear-gradient(112deg,#ffffff0f 0,#ffffff05 24%,transparent 24.3%),linear-gradient(112deg,transparent 52%,#ffffff08 52.2%,#ffffff03 66%,transparent 66.3%);border-radius:4px}
+.strip{position:absolute;top:122px;width:140px;height:826px;background:linear-gradient(180deg,#232322,#171716);border:1px solid #ffffff12;border-top:3px solid #3a3a37;box-shadow:inset 0 1px 0 #ffffff14,0 6px 14px #000a}
+.strip .stb{position:absolute;left:-1px;right:-1px;top:-3px;height:3px}
+.scr{position:absolute;left:8px;right:8px;top:10px;height:62px;background:#0a0a09;border:1px solid #000;box-shadow:inset 0 1px 4px #000,0 1px 0 #ffffff12;padding:7px 6px;display:flex;gap:6px;align-items:center}
+.scr .n1{font:13px var(--cond);color:#b5ad9b;letter-spacing:.06em;line-height:1}
+.scr .n2{font:700 20px var(--cond);color:var(--wh);line-height:1.02;letter-spacing:.01em}
+.scr .rl{font:8.5px var(--mono);white-space:nowrap;color:var(--br);margin-top:3px;letter-spacing:0;text-transform:uppercase}
+.lcd{position:absolute;left:8px;right:8px;top:80px;height:84px;background:#0a0a09;border:1px solid #000;box-shadow:inset 0 1px 4px #000,0 1px 0 #ffffff12;padding:6px 7px;font:9.5px/1.38 var(--mono);color:#d9d2c0}
+.lcd b{display:flex;justify-content:space-between;font:700 9px var(--mono);letter-spacing:.14em;margin-bottom:3px}
+.lbl{position:absolute;left:0;right:0;text-align:center;font:700 11px var(--cond);letter-spacing:.2em;color:var(--br);text-transform:uppercase}
+.btns{position:absolute;left:8px;right:8px;top:704px;display:flex;flex-direction:column;gap:7px}
+.bt{height:29px;background:linear-gradient(#34342f,#222220);border:1px solid #000;border-radius:2px;box-shadow:0 3px 0 #0a0a0a,0 4px 4px #000a,inset 0 1px 0 #ffffff1a;font:700 12px var(--cond);letter-spacing:.16em;text-align:center;line-height:27px;color:#b5ad9b;position:relative}
+.bt i{position:absolute;left:7px;top:10px;width:8px;height:8px;border-radius:50%;background:#2a2a27;box-shadow:inset 0 0 0 1px #000}
+.bt.on{color:#1b1307;background:linear-gradient(#e2c581,#b18c45);transform:translateY(2px);box-shadow:0 1px 0 #0a0a0a,0 1px 3px #000a}
+.bt.on i{background:#fff6d8;box-shadow:0 0 6px 2px #fff6d8}
+.bt.red.on{background:linear-gradient(#d65b4b,#9d2f24);color:#fff2ea}
+.ft{position:absolute;left:8px;right:8px;top:772px;font:9.5px/1.45 var(--mono);color:#b5ad9b;letter-spacing:.01em}
+.mix{display:flex;height:5px;margin:4px 0 3px;background:#0a0a09}
+.mix i{display:block}
+.ch{position:absolute;left:10px;top:806px;font:700 11px var(--mono);color:#6e6a5e}
+.master{position:absolute;left:1236px;top:122px;width:326px;height:826px;background:linear-gradient(180deg,#232322,#171716);border:1px solid #ffffff12;border-top:3px solid var(--br);box-shadow:inset 0 1px 0 #ffffff14,0 6px 14px #000a}
+.mon{position:absolute;left:12px;top:30px;width:300px;height:188px;background:#000;border:6px solid #0b0b0a;box-shadow:0 0 0 1px #ffffff22,inset 0 0 20px #000;overflow:hidden}
+.mon .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#00000030 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000a);}
+.mon .tag{position:absolute;left:8px;bottom:6px;font:700 9px var(--mono);letter-spacing:.14em;color:#eee8dc;background:#000a;padding:2px 5px}
+.big{position:absolute;left:12px;right:12px;top:248px;display:flex;gap:6px}
+.big div{flex:1;background:#0a0a09;border:1px solid #000;box-shadow:inset 0 1px 4px #000;padding:6px 8px}
+.big small{display:block;font:700 9px var(--mono);letter-spacing:.14em;color:var(--br)}
+.big b{font:700 25px var(--mono);color:var(--wh);letter-spacing:-.02em}
+.scn{position:absolute;left:12px;top:352px;width:150px}
+.scn .bt{margin-bottom:8px;text-align:left;padding-left:26px;letter-spacing:.1em}
+.say{position:absolute;left:12px;top:524px;width:150px;font:13.5px/1.35 'Tw Cen MT',sans-serif;color:#d9d2c0;border-top:1px solid #ffffff1a;padding-top:10px}
+.say small{display:block;font:9px var(--mono);letter-spacing:.14em;color:var(--br);margin-bottom:4px}
+.foot{position:absolute;left:0;right:0;top:934px;height:66px;display:flex;align-items:center;justify-content:center;font:13px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#d9c9a8;text-shadow:0 -1px 0 #000b}
+.foot span{margin:0 22px;opacity:.9}.foot b{color:var(--brl)}
+</style></head><body>
+<svg id="wood" width="1600" height="1000"><defs><filter id="w" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0035 0.16" numOctaves="4" seed="11"/><feColorMatrix values="0.34 0 0 0 0.13  0.19 0 0 0 0.075  0.09 0 0 0 0.04  0 0 0 0 1"/></filter><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".1"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient></defs><rect width="1600" height="1000" filter="url(#w)"/><rect width="1600" height="1000" fill="url(#sh)"/></svg>
+<div class="hdr"><div class="plate"><b>Crew HQ</b><span>Desk 1 &#183; Agents</span></div><div class="keys" id="keys"></div><div class="leds" id="leds"></div></div>
+<div class="glass"></div>
+<div id="strips"></div>
+<div class="master" id="master"></div>
+<div class="sheen"></div>
+<div class="foot"><span><b>Fader</b> picks the model</span><span><b>Knob</b> sets how hard it thinks</span><span><b>Meter</b> is today’s load</span><span><b>Mute</b> stops new work</span><span>Opus costs about five times Sonnet per run</span></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+document.getElementById('keys').innerHTML=D.nav.map((n,i)=>`<div class="key ${i==3?'on':''}"><i></i>${n}${i==1?'<em>4</em>':''}</div>`).join('');
+const lc={green:'#6fdc7a',amber:'#e8a63a',grey:'#8a8a78'};
+document.getElementById('leds').innerHTML=D.lights.map(l=>`<div><i style="color:${lc[l.c]};background:${lc[l.c]}"></i>${l.k} ${l.v}</div>`).join('');
+const stopY={Opus:30,Sonnet:166,Haiku:302};
+const effAng={Auto:-120,Low:-40,Medium:40,High:120};
+const ask={hale:1,charles:1,arthur:1};
+function knob(eff){const cx=60,cy=58,R=52;const a=effAng[eff];let s='';
+ Object.entries(effAng).forEach(([k,ag])=>{const r=ag*Math.PI/180;const x=cx+Math.sin(r)*R,y=cy-Math.cos(r)*R;
+  const x1=cx+Math.sin(r)*30,y1=cy-Math.cos(r)*30,x2=cx+Math.sin(r)*37,y2=cy-Math.cos(r)*37;
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k==eff?'#d9b974':'#6e6a5e'}" stroke-width="${k==eff?3:2}"/><text x="${x}" y="${y+3}" text-anchor="middle" font-family="Lucida Console" font-size="8.5" letter-spacing=".5" fill="${k==eff?'#eee8dc':'#8a8678'}">${k=='Medium'?'MED':k.toUpperCase()}</text>`});
+ const r=a*Math.PI/180;
+ return `<svg width="120" height="120" viewBox="0 0 120 120">${s}<circle cx="${cx}" cy="${cy}" r="27" fill="#0a0a09"/><circle cx="${cx}" cy="${cy}" r="24" fill="url(#kg)" stroke="#000"/><circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#ffffff22" stroke-dasharray="1.2 2.2" stroke-width="5" opacity=".5"/><circle cx="${cx}" cy="${cy}" r="14" fill="#201f1c" stroke="#b9944c" stroke-width="1.5"/><line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(r)*22}" y2="${cy-Math.cos(r)*22}" stroke="#eee8dc" stroke-width="3" stroke-linecap="round"/></svg>`}
+function fader(model,load){const y0=stopY[model];
+ let tick='';Object.entries(stopY).forEach(([m,y])=>{tick+=`<line x1="50" x2="60" y1="${y+26}" y2="${y+26}" stroke="#8a8678"/><line x1="82" x2="90" y1="${y+26}" y2="${y+26}" stroke="#8a8678"/><text x="46" y="${y+30}" text-anchor="end" font-family="Lucida Console" font-size="9" letter-spacing=".6" fill="${m==model?'#d9b974':'#6e6a5e'}" font-weight="${m==model?700:400}">${m.toUpperCase()}</text>`});
+ const segs=34,lit=Math.round(load*segs);let ms='';for(let i=0;i<segs;i++){const on=(segs-1-i)<lit;const hot=(segs-1-i)>=segs-3;const col=on?(hot?'#e0503f':(segs-1-i)>segs*.7?'#e9cf8e':'#b9944c'):'#26251f';ms+=`<rect x="102" y="${i*10.4+4}" width="14" height="7.6" fill="${col}" ${on?`style="filter:drop-shadow(0 0 3px ${hot?'#e0503f':'#b9944c88'})"`:''}/>`}
+ return `<svg width="126" height="372" viewBox="0 0 126 372" style="position:absolute;left:7px;top:324px"><rect x="68" y="8" width="8" height="356" rx="3" fill="#050505" stroke="#000"/><rect x="71" y="8" width="2" height="356" fill="#ffffff10"/>${tick}<g transform="translate(0 ${y0+4})"><rect x="55" y="0" width="34" height="44" rx="3" fill="url(#cap)" stroke="#000"/><rect x="55" y="0" width="34" height="44" rx="3" fill="none" stroke="#ffffff30"/><line x1="55" x2="89" y1="22" y2="22" stroke="#d9b974" stroke-width="3"/><g stroke="#00000066"><path d="M58 8H86M58 12H86M58 32H86M58 36H86"/></g></g>${ms}</svg>`}
+const strips=D.agents.map((a,i)=>{const sc=D.S[a.state],x=40+i*148;
+ const load=Math.min(1,a.spark[13]/25);
+ const muted=a.state=='off';
+ const now=a.state=='off'?'Offline until Monday':a.desk;
+ const [fn,...ln]=a.name.split(' ');
+ return `<div class="strip" style="left:${x}px"><div class="stb" style="background:${sc};box-shadow:0 0 14px 2px ${sc}${a.state=='off'?'66':''}"></div>
+ <div class="scr">${K.avatar(a.id,34,sc,{square:true})}<div><div class="n1">${fn}</div><div class="n2">${ln.join(' ')}</div><div class="rl">${a.role}</div></div></div>
+ <div class="lcd"><b style="color:${sc}"><span>NOW</span><span>${K.stateWord[a.state].toUpperCase()}</span></b>${now}</div>
+ <div class="lbl" style="top:172px">Effort</div><div style="position:absolute;left:10px;top:182px">${knob(a.effort)}</div>
+ <div class="lbl" style="top:306px;">Model</div>${fader(a.model,load)}
+ <div class="btns"><div class="bt ${muted?'on red':''}"><i></i>MUTE</div><div class="bt ${ask[a.id]?'on':''}"><i></i>ASK FIRST</div></div>
+ <div class="ft">${a.runs} runs &#183; ${a.time}<div class="mix"><i style="width:${a.mix[0]}%;background:#b9944c"></i><i style="width:${a.mix[1]}%;background:#6e6a5e"></i></div>OPUS ${a.mix[0]}% SONN ${a.mix[1]}%</div>
+</div>`}).join('');
+document.getElementById('strips').innerHTML=`<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#4a4a45"/><stop offset=".5" stop-color="#2b2b28"/><stop offset="1" stop-color="#171715"/></linearGradient><radialGradient id="kg" cx=".35" cy=".3"><stop offset="0" stop-color="#4b4a44"/><stop offset="1" stop-color="#171715"/></radialGradient></defs></svg>`+strips;
+// master
+const u=D.usage;
+const mb=(v)=>{let s='';const segs=34;const lit=Math.round(v/50*segs);for(let i=0;i<segs;i++){const on=(segs-1-i)<lit;const hot=(segs-1-i)>=segs-3;s+=`<rect x="0" y="${i*10.4}" width="14" height="7.6" fill="${on?(hot?'#e0503f':'#d9b974'):'#26251f'}"/>`}return `<svg width="14" height="354">${s}</svg>`};
+document.getElementById('master').innerHTML=`<div class="lbl" style="top:8px;font-size:12px">Master &#183; The office, live</div>
+<div class="mon">${K.office({tone:'night',glow:true,glowBlur:12,labels:true})}<div class="scan"></div><div class="tag">AGENTS’ ROOM &#183; 3 AT DESKS</div></div>
+<div class="big"><div><small>COST</small><b>${u.cost}</b></div><div><small>RUNS</small><b>${u.runs}</b></div><div><small>TIME</small><b>${u.hours}</b></div></div>
+<div class="lbl" style="top:332px;left:12px;text-align:left">Scenes</div>
+<div class="scn" style="top:352px"><div class="bt on"><i></i>NORMAL WEEK</div><div class="bt"><i></i>MONTH-END</div><div class="bt"><i></i>QUIET</div><div class="bt red" style="margin-top:14px"><i></i>MUTE ALL</div></div>
+<div class="say"><small>HALE, 1 H AGO</small>Two things need you. Neither is urgent.<div style="margin-top:12px;font:11px 'Lucida Console';color:#b5ad9b;line-height:1.5">Decisions waiting<br><b style="font:700 24px 'Lucida Console';color:#ff8a3d">4</b> <span style="color:#ff8a3d">needs you</span></div></div>
+<div class="lbl" style="top:332px;left:186px;width:130px">Daily cap</div>
+<div style="position:absolute;left:190px;top:354px;display:flex;gap:6px">${mb(37)}${mb(44)}</div>
+<svg width="70" height="372" viewBox="0 0 70 372" style="position:absolute;left:246px;top:348px"><rect x="31" y="8" width="8" height="356" rx="3" fill="#050505" stroke="#000"/>${[0,10,20,30,40,50].map((v,k)=>`<line x1="20" x2="28" y1="${36+k*60}" y2="${36+k*60}" stroke="#8a8678"/><text x="16" y="${39+k*60}" text-anchor="end" font-family="Lucida Console" font-size="9" fill="#6e6a5e">${50-v}</text>`).join('')}<g transform="translate(0 66)"><rect x="18" y="0" width="34" height="44" rx="3" fill="url(#cap)" stroke="#000"/><line x1="18" x2="52" y1="22" y2="22" stroke="#d9b974" stroke-width="3"/></g></svg>
+<div style="position:absolute;left:190px;top:728px;font:10px/1.45 'Lucida Console';color:#b5ad9b;width:130px">Spent $44 of the<br>$45 cap today.<br>Yesterday $37.</div>
+<div style="position:absolute;left:12px;top:772px;right:12px"><div style="font:700 9px 'Lucida Console';letter-spacing:.14em;color:#b9944c;margin-bottom:5px">LAST 14 DAYS</div>${K.spark(u.days,300,42,'#b9944c','bars')}</div>`;
+</script></body></html>

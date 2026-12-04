@@ -1,0 +1,124 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>The Day Reel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ch:#181716;--sf:#f0a830;--cr:#f1e9d6;--dim:#f1e9d699;--hair:#f1e9d61f}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--ch);font-family:'Tw Cen MT','Segoe UI',sans-serif;color:var(--cr);position:relative}
+.mono{font-family:Consolas,monospace}
+body::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 72% 22%,#f0a83018,transparent 55%),linear-gradient(180deg,#1d1b19,#141312)}
+.abs{position:absolute}
+.nav{left:0;top:0;width:1600px;height:52px;display:flex;align-items:center;padding:0 40px;border-bottom:1px solid var(--hair);gap:0}
+.nav .br{font:700 22px 'Tw Cen MT';letter-spacing:.22em;margin-right:46px}
+.nav a{font-size:17px;letter-spacing:.06em;padding:0 16px;color:var(--dim);height:52px;display:flex;align-items:center;position:relative}
+.nav a.on{color:var(--cr)}.nav a.on::after{content:'';position:absolute;left:16px;right:16px;bottom:-1px;height:3px;background:var(--sf)}
+.nav a u{text-decoration:none;font:700 11px Consolas;background:var(--sf);color:#1a1205;padding:1px 6px;margin-left:7px}
+.nav .lt{margin-left:auto;display:flex;gap:16px;font:12px Consolas;color:var(--dim)}
+.nav .lt span{display:flex;align-items:center;gap:6px}.nav .lt i{width:7px;height:7px;display:block}
+.title{left:40px;top:60px}
+.title h1{font:700 50px/1 'Tw Cen MT';letter-spacing:-.01em}
+.title p{font:12.5px Consolas;color:var(--dim);margin-top:8px;letter-spacing:.04em}
+.sub{right:40px;top:76px;display:flex;font-size:15px;border:1px solid var(--hair)}
+.sub span{padding:7px 14px;color:var(--dim);border-right:1px solid var(--hair)}.sub span:last-child{border:0}
+.sub .on{background:var(--cr);color:#1a1814;font-weight:700}
+.legend{left:360px;top:78px;display:flex;gap:20px;font:11.5px Consolas;color:var(--dim)}
+.legend span{display:flex;align-items:center;gap:7px}.legend i{width:20px;height:10px;display:block}
+.big{left:40px;top:146px}
+.big .lbl{font:11.5px Consolas;letter-spacing:.14em;color:var(--sf)}
+.big .tm{font:300 112px/1 'Tw Cen MT';letter-spacing:-.02em;margin-top:6px}
+.big .tm small{font:400 30px Consolas;color:var(--dim);letter-spacing:0}
+.big .st{font-size:16px;color:var(--dim);margin-top:10px;line-height:1.35;width:300px}
+.ev{left:392px;top:140px;width:520px}
+.ev h5{font:11.5px Consolas;letter-spacing:.14em;color:var(--dim);font-weight:400;margin-bottom:8px;border-bottom:1px solid var(--hair);padding-bottom:7px}
+.ev div{display:flex;gap:11px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #f1e9d610;font-size:15.5px;line-height:1.2}
+.ev div b{font:12.5px Consolas;color:var(--sf);font-weight:400;width:42px;flex:none;padding-top:2px}
+.ev div span{flex:1}.ev div em{font:normal 11.5px Consolas;color:var(--dim);white-space:nowrap;padding-top:3px}
+.ev div.now{background:linear-gradient(90deg,#f0a83026,transparent);margin:0 -8px;padding-left:8px}
+.thumb{left:946px;top:124px;width:400px;height:260px;background:#0d0c0b;border:1px solid #f0a830aa;padding:12px 0 0;box-shadow:0 0 0 1px #00000099,0 18px 40px #000a}
+.thumb .win{position:relative;margin:0 14px;width:372px;height:232px;overflow:hidden;background:#111}
+.thumb .win>div{position:absolute;inset:0}
+.thumb .win .tc{position:absolute;left:8px;bottom:6px;font:12px Consolas;background:#000b;color:var(--sf);padding:2px 7px;letter-spacing:.06em}
+.thumb .win .cap{position:absolute;right:8px;top:7px;font:11px Consolas;background:#000b;color:var(--cr);padding:2px 7px}
+.sprk{position:absolute;left:0;right:0;height:9px}
+.stats{left:1372px;top:134px;width:188px}
+.stats div{border-bottom:1px solid var(--hair);padding:2px 0 7px;margin-bottom:9px}
+.stats b{font:300 44px/1 'Tw Cen MT';display:block}.stats b small{font-size:20px;color:var(--dim)}
+.stats span{font:11px Consolas;letter-spacing:.12em;color:var(--dim)}
+.lane{left:40px;width:152px;height:56px;display:flex;align-items:center;gap:10px}
+.lane b{font-size:17px;display:block;line-height:1;font-weight:700}
+.lane span{white-space:nowrap;font:10px Consolas;color:var(--dim);display:block;margin-top:4px;line-height:1.3}
+.tp{left:40px;top:898px;width:1520px;height:88px;border:1px solid var(--hair);background:linear-gradient(180deg,#ffffff10,#ffffff06);backdrop-filter:blur(16px);display:flex;align-items:center;padding:0 22px;gap:26px}
+.tp .btns{display:flex;gap:2px}
+.tp .btns div{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--hair);margin-right:-1px}
+.tp .btns .pl{width:64px;background:var(--sf);border-color:var(--sf);color:#1a1205}
+.tp .rd{font:300 52px/1 'Tw Cen MT';letter-spacing:.01em;width:208px}
+.tp .rd small{font:15px Consolas;color:var(--dim)}
+.tp .spd{display:flex;font:13px Consolas;border:1px solid var(--hair)}
+.tp .spd span{padding:8px 13px;border-right:1px solid var(--hair);color:var(--dim)}.tp .spd span:last-child{border:0}.tp .spd .on{background:var(--cr);color:#1a1814}
+.tp .jump{display:flex;gap:18px;font-size:15px;color:var(--dim);margin-left:auto}
+.tp .jump span{white-space:nowrap;border-bottom:1px solid var(--dim);padding-bottom:2px}
+.tp .jump .lv{color:var(--sf);border-color:var(--sf);font-weight:700}
+</style></head><body>
+<div class="abs nav" id="nav"></div>
+<div class="abs title"><h1>Replay</h1><p>THURSDAY 3 DECEMBER · 00:00 TO 24:00 · REWOUND TO 16:42</p></div>
+<div class="abs legend"><span><i style="background:var(--sf)"></i>Agent run</span><span><i style="background:#ff8a3d;height:10px;clip-path:polygon(0 0,100% 0,50% 100%)"></i>Asked you</span><span><i style="border:1px solid var(--cr)"></i>Meeting</span><span><i style="background:repeating-linear-gradient(135deg,#f1e9d655 0 2px,transparent 2px 5px);border:1px dashed #f1e9d666"></i>Still to come</span></div>
+<div class="abs sub" id="sub"></div>
+<div class="abs big"><div class="lbl">PLAYHEAD</div><div class="tm">16:42<small>:07</small></div><div class="st">Three agents working, Hale waiting on you. Cash week meeting ends in eight minutes.</div></div>
+<div class="abs ev" id="ev"></div>
+<div class="abs thumb"><div class="win" id="win"></div></div>
+<div class="abs stats" id="stats"></div>
+<svg class="abs" style="left:0;top:0" width="1600" height="1000" id="tl"></svg>
+<div id="lanes"></div>
+<div class="abs tp" id="tp"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+const X0=200,W=1360,HW=W/24,PH=16.7,PX=X0+PH*HW,LY=428,LH=56;
+const hx=h=>X0+h*HW;
+document.getElementById('nav').innerHTML='<div class="br">CREW</div>'+D.nav.map(n=>`<a class="${n==='Work'?'on':''}">${n}${n==='Decisions'?'<u>4</u>':''}</a>`).join('')+`<div class="lt">${D.lights.map(l=>`<span><i style="background:${{green:'#3ddc84',amber:'#f5b942',grey:'#7d8590'}[l.c]}"></i>${l.k}</span>`).join('')}</div>`;
+document.getElementById('sub').innerHTML=D.worksub.map(s=>`<span class="${s==='Replay'?'on':''}">${s}</span>`).join('');
+/* thumbnail office */
+document.getElementById('win').innerHTML='<div>'+K.office({tone:'night',glow:true,people:true,glowBlur:12}).replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMid slice"')+'</div><span class="cap">SNAPSHOT</span><span class="tc">16:42:07 · 3 WORKING · 1 ASKS</span>';
+document.getElementById('win').firstChild.style.cssText='position:absolute;inset:auto;left:-262px;top:-30px;width:608px;height:380px';
+/* events */
+const E=[['16:41','arthur','Patch v3 is written. The live guard is still missing.','working',1],['16:38','arthur','Hand-off to Hale: needs your call on the guard','4 min ago'],['16:31','edmund','Reconciliation clean except two Wise transfers','11 min ago'],['16:20','charles','Hand-off to Edmund: check the Wise account change','22 min ago'],['16:00','hale','Cash week: PAYE and payroll started with Charles and Edmund','live']];
+document.getElementById('ev').innerHTML='<h5>WHAT WAS HAPPENING</h5>'+E.map(e=>`<div class="${e[4]?'now':''}"><b>${e[0]}</b>${K.avatar(e[1],22,D.S[D.by[e[1]].state],{square:true})}<span>${e[2]}</span><em>${e[3]}</em></div>`).join('');
+document.getElementById('stats').innerHTML=[['1,698','RUNS TODAY'],['$536','SPENT'],['38<small> h</small>','AGENT HOURS'],['4','ASKS OF YOU']].map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+/* RNG */
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const prof={hale:[[[0,.4],[6.5,12.5],[13,16.7]],.8],charles:[[[7,12],[13.5,16.7]],.6],edmund:[[[8,11.5],[14,15.5],[16.1,16.7]],.5],arthur:[[[0,3],[5.5,12.5],[13,16.7]],.95],amelia:[[[9,12],[14,16]],.45],charlotte:[[[8.5,11.5],[15,16.7]],.5],henry:[[[10,10.9],[15.2,15.8]],.35],margaret:[[[10.1,10.45]],.9]};
+const asks={hale:[14.2,16.33],charles:[11],arthur:[16.63],amelia:[15.67]};
+let s=`<defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="#f1e9d640"/></pattern></defs>`;
+// film perforations
+const perf=(y)=>{let o='';for(let x=44;x<1560;x+=26)o+=`<rect x="${x}" y="${y}" width="12" height="7" rx="1.5" fill="#0c0b0a" stroke="#f1e9d633"/>`;return o};
+s+=`<rect x="40" y="384" width="1520" height="506" fill="#0e0d0c" stroke="#f1e9d633"/>`+perf(388)+perf(877);
+// lane bands
+D.agents.forEach((a,i)=>{const y=LY+i*LH;s+=`<rect x="${X0}" y="${y}" width="${W}" height="${LH-3}" fill="${i%2?'#201e1c':'#1b1a18'}"/>`;
+ // past/future shade
+ s+=`<rect x="${PX}" y="${y}" width="${X0+W-PX}" height="${LH-3}" fill="url(#hat)" opacity=".7"/>`;
+ const [wins,dens]=prof[a.id];
+ wins.forEach(([a0,a1])=>{let t=a0;while(t<a1-.05){const len=Math.min(a1-t,.06+rnd()*.5*dens);const gap=.02+rnd()*(1.1-dens)*.28;s+=`<rect x="${hx(t)}" y="${y+10}" width="${Math.max(2,len*HW-1.5)}" height="${LH-23}" fill="#f0a830" opacity="${.55+rnd()*.45}"/>`;t+=len+gap}});
+ (asks[a.id]||[]).forEach(t=>{s+=`<path d="M${hx(t)-7} ${y+1}h14l-7 12z" fill="#ff8a3d"/><path d="M${hx(t)} ${y+13}V${y+LH-8}" stroke="#ff8a3d" stroke-width="1.5"/>`});
+ if(a.id==='margaret')s+=`<rect x="${hx(13)}" y="${y+3}" width="${W+X0-hx(13)}" height="${LH-9}" fill="url(#hat)"/><text x="${hx(13.4)}" y="${y+32}" font-family="Consolas" font-size="12" fill="#f1e9d6aa">OFFLINE UNTIL MONDAY</text>`;
+});
+// future scheduled
+const fut=[['hale',17.5,18.2,'Patch v3 go / no-go'],['arthur',17.5,18.2,''],['henry',17,17.6,'Vendor renewals'],["edmund",19,20.2,'Month-end reconciliation'],['charles',17.2,17.8,'PAYE figure'],['charlotte',18,19,'Subject line test']];
+fut.forEach(([id,a0,a1,t])=>{const y=LY+D.agents.findIndex(a=>a.id===id)*LH;s+=`<rect x="${hx(a0)}" y="${y+10}" width="${(a1-a0)*HW}" height="${LH-23}" fill="none" stroke="#f0a830" stroke-dasharray="4 3" opacity=".9"/>`+(t?`<text x="${hx(a0)+6}" y="${y+LH-17}" font-family="Tw Cen MT" font-size="13" fill="#f1e9d6dd">${t}</text>`:'')});
+// meeting (hale..edmund lanes) 16:00–16:50
+s+=`<rect x="${hx(16)}" y="${LY+2}" width="${.833*HW}" height="${3*LH-8}" fill="#f1e9d614" stroke="#f1e9d6"/><text x="${hx(16.9)}" y="${LY+LH*2+30}" font-family="Tw Cen MT" font-size="14" font-weight="700" fill="#f1e9d6">Cash week</text>`;
+// hand-off lines
+[['arthur','hale',16.63],['charles','edmund',16.33],['amelia','hale',15.45],['charlotte','amelia',15.0],['henry','charles',15.7]].forEach(([f,t,h])=>{const yf=LY+D.agents.findIndex(a=>a.id===f)*LH+LH/2-2,yt=LY+D.agents.findIndex(a=>a.id===t)*LH+LH/2-2;s+=`<path d="M${hx(h)} ${yf}V${yt}" stroke="#f1e9d6" stroke-width="1.2" stroke-dasharray="3 2" opacity=".85"/><circle cx="${hx(h)}" cy="${yf}" r="3" fill="#f1e9d6"/><path d="M${hx(h)-4} ${yt+(yt>yf?-6:6)}l4 ${yt>yf?6:-6}l4 ${yt>yf?-6:6}" stroke="#f1e9d6" fill="none"/>`});
+// ruler
+s+=`<rect x="${X0}" y="398" width="${W}" height="26" fill="#242220"/>`;
+for(let h=0;h<=24;h++){const x=hx(h);const maj=h%3==0;s+=`<path d="M${x} ${maj?404:411}V424" stroke="#f1e9d6" stroke-opacity="${maj?.8:.4}"/>`;if(h<24)s+=`<text x="${x+4}" y="415" font-family="Consolas" font-size="${maj?13:11}" fill="#f1e9d6" fill-opacity="${maj?1:.6}">${String(h).padStart(2,'0')}</text>`}
+// gridlines
+for(let h=0;h<=24;h+=3)s+=`<path d="M${hx(h)} ${LY}V${LY+8*LH-3}" stroke="#f1e9d6" stroke-opacity=".08"/>`;
+// playhead + stem
+s+=`<path d="M${PX} 384V${LY+8*LH}" stroke="#f0a830" stroke-width="2"/><path d="M${PX-17} 398h34v18l-17 8l-17-8z" fill="#f0a830"/><text x="${PX}" y="412" text-anchor="middle" font-family="Consolas" font-size="11" font-weight="700" fill="#1a1205">16:42</text><path d="M${PX} ${LY+8*LH}l-6 8h12z" fill="#f0a830"/>`;
+document.getElementById('tl').innerHTML=s;
+document.getElementById('lanes').innerHTML=D.agents.map((a,i)=>`<div class="abs lane" style="top:${LY+i*LH-1}px">${K.avatar(a.id,36,D.S[a.state])}<div><b>${a.first}</b><span>${a.runs} runs · ${a.time.replace(/ /g,"")}</span></div></div>`).join('');
+/* transport */
+const ic=p=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter">${p}</svg>`;
+document.getElementById('tp').innerHTML=`<div class="btns"><div>${ic('<path d="M5.5 4.5v15.2M19 5l-9.5 7.2 9.5 6.8z"/>')}</div><div>${ic('<path d="M12.3 5.2l-8.5 6.9 8.6 6.9zM21 5l-8.6 7.2 8.5 6.9z"/>')}</div><div class="pl">${ic('<path d="M7 4.6l12.6 7.5L7.2 19.6z" fill="currentColor"/>')}</div><div>${ic('<path d="M3.2 5l8.6 7 -8.5 7zM11.9 5.2l8.7 6.9-8.7 7z"/>')}</div><div>${ic('<path d="M18.6 4.6v15M5 4.9l9.6 7.3L5 19z"/>')}</div></div>
+<div class="rd">16:42<small>:07</small></div><div class="spd"><span>1×</span><span class="on">4×</span><span>16×</span><span>60×</span></div>
+<svg width="360" height="40" viewBox="0 0 360 40">${D.usage.days.concat(D.usage.days.slice(2,12)).map((v,i)=>`<rect x="${i*15}" y="${40-v*.85}" width="11" height="${v*.85}" fill="${i/24<PH/24?'#f0a830':'#f1e9d633'}" opacity=".85"/>`).join('')}</svg>
+<div class="jump"><span>Previous ask</span><span>Next hand-off</span><span>Meetings only</span><span class="lv">Jump to live</span></div>`;
+</script></body></html>

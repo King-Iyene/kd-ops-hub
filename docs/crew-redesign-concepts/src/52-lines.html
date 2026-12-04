@@ -1,0 +1,136 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lines</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#1c1f22;--paper:#f6f4ee;--teal:#1f8a86;--rust:#b4532a;--ochre:#d49a1f;--plum:#7b3f73}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;position:relative}
+.blob{position:absolute;border-radius:50%;filter:blur(70px)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#1c1f2209 1px,transparent 1px),linear-gradient(90deg,#1c1f2209 1px,transparent 1px);background-size:40px 40px}
+.top{position:absolute;left:40px;right:40px;top:18px;height:70px}
+.brand{position:absolute;left:0;top:2px;font:600 22px 'Gill Sans MT',sans-serif;letter-spacing:.02em}
+.brand small{font:500 11px 'Gill Sans MT';letter-spacing:.2em;color:#6a6d6f;margin-left:10px}
+.nav{position:absolute;left:250px;top:2px;display:flex;gap:26px;font:500 15px 'Gill Sans MT',sans-serif;letter-spacing:.03em}
+.nav span{padding-bottom:6px;color:#55595c;position:relative}
+.nav span.on{color:var(--ink);font-weight:600;border-bottom:3px solid var(--ink)}
+.nav i{position:absolute;right:-14px;top:-4px;font:600 10px 'Gill Sans MT';background:var(--rust);color:#fff;min-width:15px;text-align:center;padding:1px 3px;border-radius:2px;font-style:normal}
+.sub{position:absolute;left:250px;top:40px;display:flex;gap:18px;font:13px 'Segoe UI Variable Text';color:#6a6d6f}
+.sub span.on{color:var(--ink);font-weight:600}
+.sub span.on:after{content:'';display:block;height:2px;background:linear-gradient(90deg,var(--teal),var(--ochre));margin-top:3px}
+.lights{position:absolute;right:0;top:4px;display:flex;gap:16px;font:12px 'Segoe UI Variable Text';color:#44484b}
+.lights i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:1px;transform:rotate(45deg)}
+svg#map{position:absolute;left:0;top:0}
+.gl{background:linear-gradient(160deg,#ffffffd9,#ffffff8c);backdrop-filter:blur(18px) saturate(1.3);border:1px solid #ffffffcc;box-shadow:0 1px 0 #fff inset,0 14px 40px #1c1f2214,0 0 0 1px #1c1f2211}
+.panel{position:absolute;left:1160px;width:400px;padding:18px 20px}
+.panel h3{font:600 12px 'Gill Sans MT';letter-spacing:.2em;text-transform:uppercase;color:#6a6d6f;margin-bottom:10px}
+.ls{display:flex;gap:12px;padding:9px 0;border-top:1px solid #1c1f2214;align-items:flex-start}
+.ls:first-of-type{border-top:0}
+.ls .sw{width:6px;align-self:stretch;border-radius:3px;flex:none}
+.ls b{font:600 15px 'Gill Sans MT';display:block}
+.ls p{font-size:12.5px;line-height:1.4;color:#44484b;margin-top:1px}
+.ls em{font-style:normal;font:600 11px 'Gill Sans MT';letter-spacing:.08em;text-transform:uppercase;float:right;margin-top:3px}
+.jr{position:relative;padding-left:34px;margin-top:6px}
+.jr:before{content:'';position:absolute;left:11px;top:10px;bottom:20px;width:6px;background:linear-gradient(var(--teal),var(--rust));border-radius:3px}
+.jr div{position:relative;padding:6px 0;font-size:13.5px;display:flex;justify-content:space-between}
+.jr div:before{content:'';position:absolute;left:-30px;top:9px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.jr div span{color:#6a6d6f;font:12px 'Gill Sans MT'}
+.jr div.now{font-weight:600}
+.jr div.now:before{border-color:var(--ink);box-shadow:0 0 0 4px #ff8a3d88,0 0 14px #ff8a3d;background:#ff8a3d}
+.jr div.todo{color:#8a8d8f}
+.jr div.todo:before{border-color:#b8b9ba}
+.dep{position:absolute;left:40px;right:40px;top:836px;height:140px;background:#1c1f22;color:#f1eee6;border-radius:4px;padding:0;box-shadow:0 20px 40px #1c1f2233;display:flex;overflow:hidden}
+.dep .hd{width:150px;background:#2a2e32;padding:16px 18px;font:600 14px 'Gill Sans MT';letter-spacing:.14em;text-transform:uppercase;color:#ffc24d;line-height:1.3;flex:none}
+.dep .hd small{display:block;font:400 11px 'Segoe UI Variable Text';letter-spacing:.02em;text-transform:none;color:#a9acae;margin-top:8px}
+.dep .col{flex:1;padding:8px 18px}
+.dep .col+.col{border-left:1px solid #ffffff1c}
+.dr{display:flex;align-items:center;gap:12px;height:41px;border-bottom:1px solid #ffffff14;font:15px 'Gill Sans MT'}
+.dr:last-child{border:0}
+.dr .t{width:62px;white-space:nowrap;color:#ffc24d;font-weight:600}
+.dr .l{width:5px;height:22px;border-radius:2px;flex:none}
+.dr .f{width:150px;white-space:nowrap;font-weight:600;font-size:15px;flex:none}
+.dr .m{flex:1;font:12.5px 'Segoe UI Variable Text';color:#d4d1c8;line-height:1.25}
+.dr .s{font:600 11px 'Gill Sans MT';letter-spacing:.1em;text-transform:uppercase;width:112px;text-align:right;white-space:nowrap}
+</style></head><body>
+<div class="grid"></div>
+<div class="blob" style="left:620px;top:200px;width:420px;height:320px;background:#1f8a8626"></div>
+<div class="blob" style="left:60px;top:560px;width:380px;height:240px;background:#d49a1f26"></div>
+<div class="blob" style="left:1000px;top:380px;width:360px;height:300px;background:#7b3f7322"></div>
+<svg id="map" width="1600" height="1000"></svg>
+<div class="top"><div class="brand">Crew HQ</div><div class="nav" id="nav"></div><div class="sub" id="sub"></div><div class="lights" id="lights"></div></div>
+<div class="gl panel" style="top:100px;height:388px" id="stat"></div>
+<div class="gl panel" style="top:504px;height:316px" id="jr"></div>
+<div class="gl" style="position:absolute;left:922px;top:112px;width:216px;padding:14px 16px" id="fig"></div><div class="gl" style="position:absolute;left:922px;top:646px;width:216px;padding:14px 16px;font-size:12px;line-height:1.5;color:#44484b" id="key"></div><div class="dep" id="dep"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+const LC={teal:'#1f8a86',rust:'#b4532a',ochre:'#d49a1f',plum:'#7b3f73'};
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<span class="${i==2?'on':''}">${n}${i==1?'<i>4</i>':''}</span>`).join('');
+document.getElementById('sub').innerHTML=D.worksub.map((n,i)=>`<span class="${i==3||i==4?'on':''}">${n}</span>`).join('');
+const lc={green:'#2f9e5f',amber:'#d98a16',grey:'#8a8d8f'};
+document.getElementById('lights').innerHTML=D.lights.map(l=>`<span><i style="background:${lc[l.c]}"></i>${l.k}: ${l.v}</span>`).join('');
+// geometry
+const HX=850,HY=430,off={ochre:-10.5,teal:-3.5,rust:3.5,plum:10.5};
+const Y=k=>HY+off[k];
+const lines={
+ ochre:[[110,165],[560,165],[560+(Y('ochre')-165),Y('ochre')],[HX,Y('ochre')]],
+ teal:[[110,310],[640,310],[640+(Y('teal')-310),Y('teal')],[HX,Y('teal')]],
+ rust:[[110,600],[640,600],[640+(600-Y('rust')),Y('rust')],[HX,Y('rust')]],
+ plum:[[110,740],[520.5,740],[520.5+(740-Y('plum')),Y('plum')],[HX,Y('plum')]]};
+const trunk=1075;
+function rp(pts,r=26){let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<pts.length-1;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],[x2,y2]=pts[i+1];const l1=Math.hypot(x1-x0,y1-y0),l2=Math.hypot(x2-x1,y2-y1);const a=Math.min(r,l1/2),b=Math.min(r,l2/2);const sx=x1-(x1-x0)/l1*a,sy=y1-(y1-y0)/l1*a,ex=x1+(x2-x1)/l2*b,ey=y1+(y2-y1)/l2*b;d+=` L${sx.toFixed(1)} ${sy.toFixed(1)} Q${x1} ${y1} ${ex.toFixed(1)} ${ey.toFixed(1)}`}const L=pts[pts.length-1];return d+` L${L[0]} ${L[1]}`}
+let s=`<defs><filter id="gb" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter></defs>`;
+// zones
+[[330,'Zone 2 · working desks'],[170,'Zone 1 · decisions']].forEach(([r,t],i)=>{s+=`<circle cx="${HX+30}" cy="${HY}" r="${r}" fill="${i?'#ffffff66':'none'}" stroke="#1c1f2233" stroke-dasharray="3 7" stroke-width="1.5"/>`});
+s+=`<text x="${HX+30}" y="${HY+186}" text-anchor="middle" font-family="'Gill Sans MT'" font-size="11" letter-spacing="2" fill="#7a7d7f">ZONE 1 · DECISIONS</text>`;
+s+=`<text x="${HX-40}" y="${HY+342}" text-anchor="middle" font-family="'Gill Sans MT'" font-size="11" letter-spacing="2" fill="#7a7d7f">ZONE 2 · WORKING DESKS</text>`;
+// casing + lines
+Object.entries(lines).forEach(([k,p])=>{const pp=[...p,[trunk,p[p.length-1][1]]];s+=`<path d="${rp(pp)}" stroke="#f6f4ee" stroke-width="12" fill="none" stroke-linecap="round"/>`});
+Object.entries(lines).forEach(([k,p])=>{const pp=[...p,[trunk,p[p.length-1][1]]];s+=`<path d="${rp(pp)}" stroke="${LC[k]}" stroke-width="7" fill="none" stroke-linecap="butt"/>`});
+// interchange capsule + terminus
+s+=`<rect x="${HX-14}" y="${HY-30}" width="28" height="60" rx="14" fill="#ff8a3d" opacity=".5" filter="url(#gb)"/>`;
+s+=`<rect x="${HX-12}" y="${HY-27}" width="24" height="54" rx="12" fill="#fff" stroke="#1c1f22" stroke-width="4"/><rect x="${HX-17}" y="${HY-32}" width="34" height="64" rx="17" fill="none" stroke="#ff8a3d" stroke-width="2.5"/>`;
+s+=`<rect x="${trunk-6}" y="${HY-24}" width="12" height="48" fill="#1c1f22"/>`;
+// station helper
+const stations=[
+ ['ochre',110,165,'charlotte','b'],['ochre',300,165,'amelia','b'],['ochre',470,165,'Reborn kickoff|Fri 10:00','s'],
+ ['teal',110,310,'henry','b'],['teal',300,310,'charles','b'],['teal',470,310,'edmund','b'],
+ ['rust',110,600,'arthur','b'],['rust',290,600,'Claude Code|3 tasks queued','s'],['rust',470,600,'Live guard|Not built yet','x'],
+ ['plum',110,740,'margaret','b'],['plum',300,740,'Onboarding|Contractors, Monday','s']];
+function lab(x,y,t1,t2,pos){const yy=pos=='a'?y-62:y+26;return `<text x="${x}" y="${yy+11}" text-anchor="middle" font-family="'Gill Sans MT'" font-weight="600" font-size="15" fill="#1c1f22" stroke="#f6f4ee" stroke-width="4" paint-order="stroke">${t1}</text><text x="${x}" y="${yy+27}" text-anchor="middle" font-family="Segoe UI Variable Text" font-size="11.5" fill="#55595c" stroke="#f6f4ee" stroke-width="3.5" paint-order="stroke">${t2}</text>`}
+stations.forEach(([k,x,y,id,kind])=>{
+ let name,role,pos=(k=='rust'||k=='plum')?'b':'a';
+ if(kind=='b'){const a=D.by[id];name=a.first;role=a.role;const c=D.S[a.state];
+  s+=`<circle cx="${x}" cy="${y}" r="17" fill="${c}" opacity="${a.state=='off'?.25:.45}" filter="url(#gb)"/><circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="#1c1f22" stroke-width="4.5"/><circle cx="${x}" cy="${y}" r="21" fill="none" stroke="${c}" stroke-width="3"/>`}
+ else{[name,role]=id.split('|');
+  const c=kind=='x'?'#ff8a3d':'#1c1f22';
+  if(kind=='x')s+=`<circle cx="${x}" cy="${y}" r="16" fill="#ff8a3d" opacity=".5" filter="url(#gb)"/><circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#1c1f22" stroke-width="4"/><path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" stroke="#ff8a3d" stroke-width="2.6"/><circle cx="${x}" cy="${y}" r="17" fill="none" stroke="#ff8a3d" stroke-width="2.5"/>`;
+  else s+=`<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#1c1f22" stroke-width="3.5"/>`}
+ s+=lab(x,y,name,role,pos)});
+// Hale & You labels
+s+=`<text x="${HX+26}" y="${HY+52}" text-anchor="start" font-family="'Gill Sans MT'" font-weight="600" font-size="19" fill="#1c1f22">Hale Stone</text><text x="${HX+26}" y="${HY+68}" text-anchor="start" font-family="Segoe UI Variable Text" font-size="11.5" fill="#8a4a16">Interchange · Needs you</text>`;
+s+=`<text x="${trunk}" y="${HY-52}" text-anchor="middle" font-family="'Gill Sans MT'" font-weight="600" font-size="19" fill="#1c1f22">You</text><text x="${trunk}" y="${HY-38}" text-anchor="middle" font-family="Segoe UI Variable Text" font-size="11.5" fill="#55595c">Terminus · 4 decisions</text>`;
+// handoff tags: [x,y,w,color,from,to,text,time, leader x,y]
+const tags=[
+ [118,196,178,'ochre','charlotte','amelia','Subject lines, Reborn sequence','57 min',205,165],
+ [118,342,176,'teal','henry','charles','Renewals total for next week','1 h',205,310],
+ [304,342,176,'teal','charles','edmund','Check Wise account change','22 min',385,310],
+ [690,226,214,'ochre','amelia','hale','Partner letter drafted, signature open','27 min',650,255],
+ [456,528,196,'rust','arthur','hale','Patch v3 written, needs your call','4 min',690,550],
+ [150,684,200,'plum','hale','margaret','Note left for Monday: onboarding','2 h',205,740]];
+let tg='';
+tags.forEach(([x,y,w,k,f,t,txt,tm,lx,ly])=>{
+ s+=`<g><rect x="${x}" y="${y}" width="${w}" height="40" rx="3" fill="#fff" stroke="${LC[k]}" stroke-width="1.5"/><rect x="${x}" y="${y}" width="5" height="40" fill="${LC[k]}"/><text x="${x+13}" y="${y+16}" font-family="'Gill Sans MT'" font-weight="600" font-size="12.5" fill="#1c1f22">${D.by[f].first} to ${D.by[t].first}<tspan fill="#7a7d7f" font-weight="400" dx="6">${tm}</tspan></text><text x="${x+13}" y="${y+32}" font-family="Segoe UI Variable Text" font-size="11" fill="#44484b">${txt}</text></g>`});
+// trains (little capsules) on lines
+const train=(x,y,a,k)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-16" y="-8" width="32" height="16" rx="5" fill="#fff" stroke="${LC[k]}" stroke-width="3"/><path d="M-4 -4L5 0L-4 4Z" fill="${LC[k]}"/></g>`;
+s+=train(205,165,0,'ochre')+train(205,310,0,'teal')+train(385,310,0,'teal')+train(654,259,45,'ochre')+train(690,550,-45,'rust')+train(205,740,180,'plum');
+document.getElementById('map').innerHTML=s;
+// side panels
+const stat=[['teal','Cash line','Good service','#1f8a86','Henry, Charles and Edmund. Wise account change waits for a check.'],['rust','Build line','Delay','#b4532a','Held at the Live guard. Patch v3 can run, but the guard is not built.'],['ochre','Growth line','Good service','#8a6410','Reborn sequence on time; letter waits for your signature.'],['plum','People line','Suspended','#7b3f73','Margaret is offline until Monday. Notes are held at Onboarding.']];
+document.getElementById('stat').innerHTML=`<h3>Line status</h3>`+stat.map(r=>`<div class="ls"><div class="sw" style="background:${LC[r[0]]}"></div><div style="flex:1"><em style="color:${r[3]}">${r[2]}</em><b>${r[1]}</b><p>${r[4]}</p></div></div>`).join('')+`<div style="display:flex;gap:16px;border-top:1px solid #1c1f2214;padding-top:11px;margin-top:2px;font-size:12px;color:#44484b">Station rings:${[['idle','Idle'],['working','Working'],['needs','Needs you'],['off','Offline']].map(([s,t])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;border:3px solid ${D.S[s]};margin-right:5px;vertical-align:-1px"></i>${t}</span>`).join('')}</div>`;
+const fl=D.flow, ft=['09:12','09:14','09:40','10:05','10:50','Now'];
+document.getElementById('jr').innerHTML=`<h3>Flow · Pay Krizza Mae Alim</h3><div style="font-size:12.5px;color:#55595c">Longest journey today, 6 stops, 1 h 38 m so far</div><div class="jr">${fl.map((f,i)=>`<div class="${i==5?'now':i<5?'':'todo'}"><b style="font-weight:${i==5?600:500}">${f}</b><span>${ft[i]}</span></div>`).join('')}</div><div style="display:flex;gap:10px;margin-top:10px"><span style="background:#1c1f22;color:#fff;padding:7px 18px;font:600 13px 'Gill Sans MT';letter-spacing:.06em">Approve</span><span style="border:1.5px solid #1c1f22;padding:6px 16px;font:600 13px 'Gill Sans MT'">Ask Edmund</span><span style="font-size:12px;color:#8a4a16;align-self:center;margin-left:auto">Waiting on you 5 h</span></div>`;
+document.getElementById('fig').innerHTML=[['31','hand-offs today'],['41 min','average journey'],['17 h','longest wait, Arthur']].map(([a,b])=>`<div style="display:flex;align-items:baseline;gap:10px;padding:3px 0"><span style="font:600 26px 'Gill Sans MT';width:92px;white-space:nowrap;color:#1c1f22">${a}</span><span style="font-size:12px;color:#55595c;line-height:1.25">${b}</span></div>`).join('');
+document.getElementById('key').innerHTML=`<b style="font:600 11px 'Gill Sans MT';letter-spacing:.18em;color:#6a6d6f">READING THE MAP</b><br>Coloured ring: how the agent is doing.<br>Tall capsule: where lines meet.<br>Cross: held up, nothing moves.<br>Arrow: a hand-off on its way.`;
+// departures
+const hs=D.handoffs;const st=['On time','Held for you','On time','On time','On time','For Monday'];const sc=['#6fd68f','#ffa35a','#6fd68f','#6fd68f','#6fd68f','#c4c7ca'];const lk=['rust','teal','ochre','ochre','teal','plum'];
+const row=i=>`<div class="dr"><span class="t">${hs[i][3]}</span><span class="l" style="background:${LC[lk[i]]}"></span><span class="f">${D.by[hs[i][0]].first} &#8594; ${D.by[hs[i][1]].first}</span><span class="m">${hs[i][2]}</span><span class="s" style="color:${sc[i]}">${st[i]}</span></div>`;
+document.getElementById('dep').innerHTML=`<div class="hd">Departures<small>Hand-offs in the last 2 hours</small></div><div class="col">${[0,1,2].map(row).join('')}</div><div class="col">${[3,4,5].map(row).join('')}</div>`;
+</script></body></html>

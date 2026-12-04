@@ -1,0 +1,116 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Split Cockpit</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#14171a;--ember:#e8683a;--bone:#ece6da;--hair:#ece6da26;--dim:#ece6da99}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--g);font-family:Bahnschrift,'Segoe UI',sans-serif;color:var(--bone);position:relative}
+.mono{font-family:'Cascadia Mono',Consolas,monospace}
+/* left: office */
+.off{position:absolute;left:0;top:0;width:832px;height:1000px;overflow:hidden;background:#0f1215}
+.off>svg.base{position:absolute;inset:0;filter:saturate(.9) contrast(1.05)}
+.off>svg.ov{position:absolute;inset:0;width:832px;height:1000px}
+.seam{position:absolute;left:831px;top:0;width:1px;height:1000px;background:var(--ember);opacity:.8}
+.hud{position:absolute;left:24px;top:22px;font-size:11px;letter-spacing:.08em;color:#ece6dacc;background:#14171ad9;border:1px solid var(--hair);padding:10px 14px;line-height:1.6;backdrop-filter:blur(10px)}
+.hud b{color:var(--bone);font-weight:400;font-family:Bahnschrift;font-size:17px;letter-spacing:.02em;display:block;margin-bottom:2px}
+.cnt{position:absolute;left:24px;bottom:22px;display:flex;gap:0;background:#14171ad9;border:1px solid var(--hair);backdrop-filter:blur(10px);font-size:11px}
+.cnt div{padding:9px 14px;border-right:1px solid var(--hair);line-height:1.35;color:var(--dim)}
+.cnt div:last-child{border:0}
+.cnt b{display:block;font:300 24px Bahnschrift;color:var(--bone);letter-spacing:0}
+/* right: console */
+.con{position:absolute;left:832px;top:0;width:768px;height:1000px;background:linear-gradient(180deg,#191d20f2,#14171af2);backdrop-filter:blur(24px)}
+.nav{height:56px;display:flex;align-items:stretch;border-bottom:1px solid var(--hair);padding-left:56px}
+.nav a{display:flex;align-items:center;padding:0 14px;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);position:relative}
+.nav a.on{color:var(--bone)}
+.nav a.on::after{content:'';position:absolute;left:14px;right:14px;bottom:-1px;height:2px;background:var(--ember)}
+.nav a i{font-style:normal;font:10px 'Cascadia Mono';background:var(--ember);color:#1a0d06;padding:1px 5px;margin-left:7px}
+.nav .lights{margin-left:auto;display:flex;align-items:center;gap:7px;padding-right:20px}
+.nav .lights s{width:9px;height:9px;display:block;border-radius:1px}
+.tabs{position:absolute;left:0;top:56px;bottom:0;width:56px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+.tabs div{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);padding:14px 0;text-align:left;width:56px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);border-top:1px solid var(--hair);display:flex;align-items:center;justify-content:flex-start;gap:8px;white-space:nowrap}
+.tabs div:last-child{border-top:1px solid var(--hair)}
+.tabs div.on{background:linear-gradient(90deg,#e8683a22,transparent);color:var(--bone);box-shadow:inset -2px 0 0 var(--ember)}
+.tabs div em{font:normal 10px 'Cascadia Mono';opacity:.75}
+.body{position:absolute;left:56px;top:56px;right:0;bottom:36px;padding:20px 28px 0 28px;overflow:hidden}
+.title{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.title h1{font:300 40px/1 Bahnschrift;letter-spacing:-.01em}
+.title p{font-size:11.5px;color:var(--dim);margin-top:7px;letter-spacing:.04em}
+.filters{display:flex;gap:0;font-size:11px;border:1px solid var(--hair)}
+.filters span{padding:6px 10px;border-right:1px solid var(--hair);color:var(--dim)}
+.filters span:last-child{border:0}.filters .on{background:var(--bone);color:#14171a}
+.band{margin-top:9px}
+.bh{display:flex;align-items:center;gap:10px;height:22px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.bh b{font-weight:400;color:var(--bone)}
+.bh i{flex:1;height:1px;background:var(--hair)}
+.bh em{font:normal 11px 'Cascadia Mono';color:var(--bone)}
+.bh.n b{color:var(--ember)}
+.row{display:flex;align-items:center;gap:11px;padding:0 10px;border-bottom:1px solid #ece6da14;position:relative}
+.row .t{flex:1;font-size:13.5px;line-height:1.25;min-width:0}
+.row .m{font:11px 'Cascadia Mono';color:var(--dim);white-space:nowrap;text-align:right;width:112px}
+.row.big{height:50px}.row.sm{height:34px}
+.row.big .t{font-size:14.5px}
+.row.sel{background:linear-gradient(90deg,#e8683a2e,#e8683a0a);box-shadow:inset 3px 0 0 var(--ember),0 0 0 1px #e8683a55}
+.row .tag{font:10px 'Cascadia Mono';border:1px solid #ece6da40;padding:1px 6px;color:var(--dim);margin-left:6px;white-space:nowrap}
+.row.dn .t{color:#ece6dab0}
+.row .ck{width:11px;height:11px;border:1px solid #ece6da66;flex:none}
+.row.dn .ck{background:#ece6da40}
+.foot{position:absolute;left:56px;right:0;bottom:0;height:36px;border-top:1px solid var(--hair);display:flex;align-items:center;padding:0 28px;font:11px 'Cascadia Mono';color:var(--dim);gap:22px}
+.foot b{color:var(--bone);font-weight:400}
+</style><style>@font-face{font-family:'Bahnschrift';src:url('file:///C:/Windows/Fonts/bahnschrift.ttf');font-weight:100 900;font-stretch:75% 100%}</style></head><body>
+<div class="off" id="off"></div><div class="seam"></div>
+<svg id="leader" style="position:absolute;left:0;top:0;pointer-events:none;z-index:5" width="1600" height="1000"></svg>
+<div class="con">
+  <div class="nav" id="nav"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="body" id="body"></div>
+  <div class="foot mono" id="foot"></div>
+</div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;
+/* ---------- office ---------- */
+const svg=K.office({tone:'cool',glow:true,people:true,glowBlur:16}).replace('viewBox="0 0 1600 1000"','viewBox="720 0 832 1000"').replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMid meet"').replace('<svg ','<svg class="base" ');
+const ids=['hale','charles','edmund','arthur','amelia','charlotte','henry','margaret'];
+const seats=[[120,100],[320,100],[520,100],[680,130],[120,300],[380,280],[560,300],[250,470]];
+let ov='<svg class="ov" viewBox="720 0 832 1000"><defs><pattern id="gr" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#ffffff10" stroke-width="1"/></pattern></defs>';
+ov+='<rect x="720" y="0" width="832" height="1000" fill="url(#gr)"/><rect x="720" y="0" width="832" height="1000" fill="#0b0e11" opacity=".18"/>';
+// room labels
+const lab=(x,y,t,sub)=>`<g font-family="Cascadia Mono" font-size="12" letter-spacing="1.6"><rect x="${x}" y="${y-13}" width="${t.length*8.6+18}" height="20" fill="#14171aee" stroke="#ece6da44"/><text x="${x+9}" y="${y+1}" fill="#ece6da">${t}</text></g>`;
+ov+=lab(764,168-14,'AGENTS ROOM · 8 DESKS');ov+=lab(796,748,'LOUNGE');ov+=lab(1186,748,'KITCHEN');
+// desk tags
+seats.forEach(([sx,sy],i)=>{const a=D.by[ids[i]];const c=D.S[a.state];const x=760+sx,y=140+sy;const w=a.first.length*8+(a.state==='needs'?96:a.state==='working'?72:a.state==='off'?66:50);const cx=x+32;
+ const word={idle:'idle',working:'working',needs:'needs you',off:'offline'}[a.state];
+ ov+=`<g font-family="Cascadia Mono" font-size="11.5"><rect x="${cx-w/2}" y="${y+76}" width="${w}" height="20" fill="#14171af0" stroke="${c}" stroke-opacity=".9"/><rect x="${cx-w/2}" y="${y+76}" width="3" height="20" fill="${c}"/><text x="${cx-w/2+10}" y="${y+90}" fill="#ece6da">${a.first.toUpperCase()} <tspan fill="${c}">${word}</tspan></text></g>`;
+ ov+=`<text x="${x-6}" y="${y-14}" font-family="Cascadia Mono" font-size="10" fill="#ece6da88">D0${i+1}</text>`;
+});
+// selected desk (Arthur)
+const ax=760+680+32,ay=140+130+17;
+ov+=`<circle cx="${ax}" cy="${ay}" r="52" fill="none" stroke="#e8683a" stroke-width="1.5" stroke-dasharray="3 5"/><path d="M${ax-72} ${ay}h10M${ax+62} ${ay}h10M${ax} ${ay-72}v10M${ax} ${ay+62}v0" stroke="#e8683a" stroke-width="1.5"/>`;
+// corner marks
+[[728,8],[1544,8],[728,992],[1544,992]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1;ov+=`<path d="M${x} ${y+sy*18}V${y}H${x+sx*18}" fill="none" stroke="#ece6da99" stroke-width="1.4"/>`});
+ov+='</svg>';
+const leg=[['working','#9b6bff'],['idle','#3ddc84'],['needs you','#ff8a3d'],['offline','#7d8590']];
+document.getElementById('off').innerHTML=svg+ov+`<div class="hud mono" style="left:auto;right:24px;top:22px;width:250px"><span style="display:block;margin-bottom:6px;color:var(--bone)">WING GLOW KEY</span>${leg.map(l=>`<span style="display:inline-block;width:110px;margin-bottom:3px"><i style="display:inline-block;width:9px;height:9px;background:${l[1]};margin-right:8px;box-shadow:0 0 8px ${l[1]}"></i>${l[0].toUpperCase()}</span>`).join('')}</div>`+`
+<div class="hud mono"><b>Virtual office · KD Squares</b>LIVE  ·  2 PEOPLE HERE  ·  16:42 BST<br>SELECTED  D04 ARTHUR  ·  X 1472  Y 287</div>
+<div class="cnt mono"><div><b>3</b>WORKING</div><div><b>3</b>IDLE</div><div><b style="color:#ff8a3d">1</b>NEEDS YOU</div><div><b style="color:#7d8590">1</b>OFFLINE</div><div><b>774</b>RUNS · ARTHUR</div></div>`;
+/* ---------- console ---------- */
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<a class="${n==='Work'?'on':''}">${n}${n==='Decisions'?'<i>4</i>':''}</a>`).join('')+`<div class="lights">${D.lights.map(l=>`<s title="${l.k}" style="background:${{green:'#3ddc84',amber:'#f5b942',grey:'#7d8590'}[l.c]}"></s>`).join('')}</div>`;
+const cnt={Board:16,Orders:4,Ideas:3,'Hand-offs':6,Flow:'',Replay:'',  'Claude Code':3,Schedules:8};
+document.getElementById('tabs').innerHTML=D.worksub.map(s=>`<div class="${s==='Board'?'on':''}">${s}${cnt[s]!==''?`<em>${cnt[s]}</em>`:''}</div>`).join('');
+const B=D.board;
+const bandNames={'Needs you':'n'};
+let html=`<div class="title"><div><h1>Board</h1><p class="mono">16 ITEMS · 8 AGENTS · UPDATED 14 S AGO</p></div><div class="filters mono"><span class="on">ALL</span><span>ARTHUR 4</span><span>HALE 2</span><span>MINE</span></div></div>`;
+const limit={'Needs you':4,'In progress':2,'Waiting on a reply':2,'Queued':2,'Scheduled':2,'Done':3};
+Object.entries(B).forEach(([name,items])=>{
+  const big=name==='Needs you',sel=(t)=>t.startsWith('Fix stopping');
+  html+=`<div class="band"><div class="bh ${big?'n':''}"><b>${name}</b><em>${items.length}</em><i></i>${big?'<span class="mono" style="color:var(--ember)">ANSWER TO CLEAR</span>':''}</div>`;
+  items.slice(0,limit[name]).forEach(it=>{const a=D.by[it.who];const c=D.S[a.state];
+   html+=`<div class="row ${big?'big':'sm'} ${sel(it.t)&&big?'sel':''} ${name==='Done'?'dn':''}" ${sel(it.t)&&big?'id="selrow"':''}>${name==='Done'?'<span class="ck"></span>':K.avatar(it.who,big?28:22,c,{square:true})}<div class="t">${it.t}${it.tag?`<span class="tag">${it.tag}</span>`:''}</div><div class="m">${a.first.toUpperCase()} · ${it.age}<br>${it.runs} RUN${it.runs==1?'':'S'}</div></div>`;});
+  if(items.length>limit[name])html+=`<div class="mono" style="font-size:10.5px;color:var(--dim);padding:5px 10px">+ ${items.length-limit[name]} MORE</div>`;
+  html+='</div>';
+});
+document.getElementById('body').innerHTML=html;
+document.getElementById('foot').innerHTML='<span><b>Hale</b> asked for 2 answers</span><span>Next schedule tick <b>16:43</b></span><span style="margin-left:auto">J / K move · ENTER open · ⌥ drag to reassign</span>';
+// leader line to selected desk
+requestAnimationFrame(()=>{const r=document.getElementById('selrow').getBoundingClientRect();const y=r.top+r.height/2;const px=752,py=287;
+ document.getElementById('leader').innerHTML=`<path d="M${r.left+3} ${y}H870 L840 ${y} L${px+20} ${py+(y>py?1:-1)*0} " fill="none" stroke="#e8683a" stroke-width="1.5"/><circle cx="${px}" cy="${py}" r="4" fill="#e8683a"/>`;
+ document.getElementById('leader').innerHTML=`<path d="M${r.left} ${y}H${px+120}L${px+4} ${py}" fill="none" stroke="#e8683a" stroke-width="1.5" stroke-dasharray="0"/><circle cx="${px}" cy="${py}" r="3.5" fill="#e8683a"/><circle cx="${r.left}" cy="${y}" r="3.5" fill="#e8683a"/>`;});
+</script></body></html>

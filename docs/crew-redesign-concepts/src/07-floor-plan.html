@@ -1,0 +1,134 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Floor Plan</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ls:#e6e0d3;--ch:#26282b;--cl:#b5654a;--soft:#26282bb0}
+body{width:1600px;height:1000px;overflow:hidden;background:var(--ls);color:var(--ch);font-family:'Gill Sans MT','Gill Sans',Calibri,sans-serif;position:relative}
+body::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 40% 30%,#fffaf066,transparent 60%),repeating-linear-gradient(0deg,#26282b05 0 1px,transparent 1px 4px)}
+.G{font-family:Garamond,'Palatino Linotype',Georgia,serif}
+.top{position:absolute;left:0;right:0;top:0;height:84px;border-bottom:1px solid #26282b55;display:flex;align-items:center;padding:0 40px}
+.top .t{width:330px}.top .t b{font:400 26px 'Gill Sans MT';letter-spacing:.3em;text-transform:uppercase;display:block}
+.top .t i{font:italic 16px Garamond;color:var(--soft)}
+.nav{display:flex;gap:2px;flex:1;justify-content:center}
+.nav div{padding:8px 16px 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:8px;position:relative}
+.nav div em{font:normal 11px 'Gill Sans MT';width:19px;height:19px;border:1px solid var(--ch);display:flex;align-items:center;justify-content:center;letter-spacing:0}
+.nav div.on{background:var(--cl);color:var(--ls)}.nav div.on em{border-color:var(--ls)}
+.nav div u{text-decoration:none;font:italic 13.5px Garamond;letter-spacing:0;text-transform:none;color:var(--soft);margin-left:2px}
+.nav div.on u{color:#e6e0d3d0}
+.lt{width:230px;font-size:12px;line-height:1.5;text-align:right;color:var(--soft)}
+.lt i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:7px}
+#plan{position:absolute;left:20px;top:96px}
+.panel{position:absolute;left:1180px;top:104px;width:380px;height:652px;background:linear-gradient(160deg,#ffffffb0,#ffffff55);backdrop-filter:blur(12px);border:1px solid #26282b66;box-shadow:0 1px 0 #fff inset,0 18px 40px #26282b22;padding:20px 24px}
+.panel .k{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cl)}
+.panel h1{font:400 44px/1 Garamond;margin:4px 0 12px}
+.panel .live{border-top:1px solid var(--ch);border-bottom:1px solid #26282b44;padding:12px 0;margin-bottom:12px}
+.panel .live b{font:600 21px/1.15 Garamond;display:block}
+.panel .live span{font-size:12.5px;color:var(--soft);letter-spacing:.04em}
+.pr{display:flex;gap:8px;margin:10px 0 8px}
+.q{font:italic 16.5px/1.3 Garamond;border-left:2px solid var(--cl);padding-left:11px;margin:8px 0}
+.q small{display:block;font:11.5px 'Gill Sans MT';font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-top:2px}
+.panel h5{font:400 11.5px 'Gill Sans MT';letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:12px 0 4px;border-bottom:1px solid #26282b33;padding-bottom:4px}
+.mt{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px dotted #26282b44;font-size:14px}
+.mt span{font:italic 14px Garamond;color:var(--soft)}
+.bt{display:flex;gap:8px;margin-top:12px}.bt div{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--ch);padding:7px 13px}.bt div:first-child{background:var(--ch);color:var(--ls)}
+.tb{position:absolute;left:1180px;top:776px;width:380px;height:200px;border:2px solid var(--ch);display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto auto auto}
+.tb div{border:1px solid #26282b66;padding:5px 9px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);line-height:1.3}
+.tb div b{display:block;font:400 17px Garamond;letter-spacing:0;text-transform:none;color:var(--ch)}
+</style></head><body>
+<div class="top"><div class="t"><b>Crew HQ</b><i>Ground floor plan · the office is the menu</i></div><div class="nav" id="nav"></div><div class="lt" id="lt"></div></div>
+<svg id="plan" width="1140" height="890" viewBox="0 0 1140 890"></svg>
+<div class="panel" id="panel"></div>
+<div class="tb" id="tb"></div>
+<script src="../_kit/data.js"></script><script src="../_kit/kit.js"></script>
+<script>
+const {D,K}=window;const INK='#26282b',CL='#b5654a',LS='#e6e0d3';
+const rooms=[['foyer',20,20,240,230],['chief',260,20,220,230],['lib',480,20,280,230],['board',760,20,300,230],['work',20,250,540,310],['agents',560,250,500,310],['engine',20,560,280,240],['kitchen',300,560,260,240],['lounge',560,560,260,240],['stairs',820,560,240,240]];
+const muted=['kitchen','lounge','stairs'];
+let s=`<defs><pattern id="hch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="${INK}" stroke-opacity=".16"/></pattern><pattern id="pap" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#efeadf"/></pattern>
+<filter id="bl"><feGaussianBlur stdDeviation="9"/></filter></defs><g transform="translate(40,50)" font-family="Gill Sans MT">`;
+const F=(x,y,w,h,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff80" stroke="${INK}" stroke-width="1.2" ${extra}/>`;
+const Ci=(x,y,r,extra='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff80" stroke="${INK}" stroke-width="1.2" ${extra}/>`;
+// room floors
+rooms.forEach(([id,x,y,w,h])=>{s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${muted.includes(id)?'#e2dccd':'#efeadf'}"/>`;if(muted.includes(id))s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#hch)"/>`});
+// selected room overlay
+s+=`<rect x="760" y="20" width="300" height="230" fill="${CL}" fill-opacity=".2"/>`;
+// grid lines + bubbles
+const gx=[20,260,480,760,1060],gy=[20,250,560,800];
+gx.forEach((x,i)=>{s+=`<path d="M${x} -2V-10" stroke="${INK}"/><circle cx="${x}" cy="-24" r="11" fill="none" stroke="${INK}"/><text x="${x}" y="-20" text-anchor="middle" font-size="12">${'ABCDE'[i]}</text>`});
+gy.forEach((y,i)=>{s+=`<path d="M-2 ${y}H-10" stroke="${INK}"/><circle cx="-24" cy="${y}" r="11" fill="none" stroke="${INK}"/><text x="-24" y="${y+4}" text-anchor="middle" font-size="12">${i+1}</text>`});
+// dimension lines
+const dim=(x1,x2,y,t)=>`<path d="M${x1} ${y}H${x2}M${x1} ${y-5}V${y+5}M${x2} ${y-5}V${y+5}" stroke="${INK}" stroke-width=".8"/><path d="M${x1-4} ${y+4}l8 -8M${x2-4} ${y+4}l8 -8" stroke="${INK}"/><text x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="12" font-family="Garamond" font-style="italic" fill="${INK}">${t}</text>`;
+s+=dim(20,260,-2,'6.0 m')+dim(260,480,-2,'5.5 m')+dim(480,760,-2,'7.0 m')+dim(760,1060,-2,'7.5 m')+dim(20,1060,826,'Overall 26.0 m');
+// walls
+s+=`<g fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="miter">${rooms.map(([id,x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</g><rect x="20" y="20" width="1040" height="780" fill="none" stroke="${INK}" stroke-width="9"/>`;
+// doors
+const door=(x,y,l,o,sg)=>{let g='';if(o==='h'){g=`<path d="M${x} ${y}H${x+l}" stroke="${LS}" stroke-width="8"/><path d="M${x} ${y}V${y+sg*l}" stroke="${INK}" stroke-width="1.6"/><path d="M${x+l} ${y}A${l} ${l} 0 0 ${sg>0?1:0} ${x} ${y+sg*l}" fill="none" stroke="${INK}" stroke-width=".8" stroke-dasharray="3 2"/>`}
+ else{g=`<path d="M${x} ${y}V${y+l}" stroke="${LS}" stroke-width="8"/><path d="M${x} ${y}H${x+sg*l}" stroke="${INK}" stroke-width="1.6"/><path d="M${x} ${y+l}A${l} ${l} 0 0 ${sg>0?0:1} ${x+sg*l} ${y}" fill="none" stroke="${INK}" stroke-width=".8" stroke-dasharray="3 2"/>`}return g};
+[[90,20,50,'h',1],[200,250,48,'h',1],[260,120,44,'v',1],[330,250,44,'h',1],[710,250,44,'h',-1],[880,250,50,'h',-1],[560,400,50,'v',-1],[210,560,48,'h',1],[380,560,48,'h',1],[300,650,40,'v',1],[560,650,40,'v',1],[480,120,40,'v',-1],[760,120,40,'v',1],[640,560,48,'h',1],[900,560,48,'h',1]].forEach(d=>s+=door(...d));
+// ---------- furniture ----------
+// foyer
+s+=F(150,50,100,32,'rx="16"')+Ci(200,100,9)+Ci(38,40,13,'fill="#8aa07a" fill-opacity=".6"')+F(238,176,14,56)+`<path d="M24 100V170" stroke="${INK}" stroke-width="6"/>`+[0,1,2].map(i=>F(36,104+i*22,14,16,`fill="${CL}" fill-opacity=".25"`)).join('');
+// chief
+s+=F(340,110,110,44)+Ci(395,178,11)+F(278,180,92,34,'rx="6"')+`<g>${F(412,114,32,24,`fill="${CL}" fill-opacity=".3"`)}<circle cx="444" cy="114" r="9" fill="${CL}"/><text x="444" y="118" text-anchor="middle" font-size="11" fill="${LS}">4</text></g>`;
+// library
+for(let i=0;i<19;i++)s+=`<rect x="${728}" y="${34+i*10}" width="20" height="7" fill="${['#8b3a2f','#2f5a46','#2c3e5a','#b8923a'][i%4]}" fill-opacity=".55" stroke="${INK}" stroke-width=".6"/>`;
+for(let i=0;i<14;i++)s+=`<rect x="${560+i*10}" y="222" width="7" height="20" fill="${['#8b3a2f','#2f5a46','#2c3e5a','#b8923a'][i%4]}" fill-opacity=".55" stroke="${INK}" stroke-width=".6"/>`;
+s+=Ci(630,140,32)+[[630,92],[630,188],[582,140],[678,140]].map(([x,y])=>Ci(x,y,9)).join('')+F(500,196,40,30,'rx="8"')+F(500,160,40,30,'rx="8"');
+// board room
+s+=`<rect x="900" y="26" width="120" height="7" fill="${INK}"/>`+F(820,100,190,64,'rx="6"');
+for(let i=0;i<6;i++){s+=Ci(840+i*30,90,8)+Ci(840+i*30,174,8)}
+s+=Ci(808,132,8)+Ci(1022,132,8);
+// work room clusters
+const flags={'0-1':1,'1-0':1,'2-1':1,'3-0':1};
+for(let i=0;i<2;i++)for(let j=0;j<4;j++){const x=50+j*130,y=322+i*104;s+=F(x,y,60,22)+F(x,y+26,60,22)+Ci(x+30,y-9,8)+Ci(x+30,y+58,8)+F(x+6,y+3,16,10,'fill="#26282b" fill-opacity=".25"')+F(x+6,y+29,16,10,'fill="#26282b" fill-opacity=".25"');if(flags[j+'-'+i])s+=`<path d="M${x+52} ${y+2}v-16l12 6l-12 6" fill="${D.S.needs}" stroke="${INK}" stroke-width=".8"/>`}
+s+=F(570-30,330,20,170,'fill="#26282b" fill-opacity=".1"');
+// 4 right-hand workroom: board and pigeonholes
+s+=`<g>`+Array.from({length:6},(_,i)=>F(500,282+i*0,0,0)).join('')+`</g>`;
+s+=F(474,262,70,16,`fill="${CL}" fill-opacity=".2"`)+Array.from({length:6},(_,i)=>`<path d="M${480+i*11} 262V278" stroke="${INK}" stroke-width=".8"/>`).join('');
+// agents room
+const ids=['hale','charles','edmund','arthur','amelia','charlotte','henry','margaret'];
+const ap=[];ids.forEach((id,i)=>{const x=620+(i%4)*120,y=i<4?330:460;ap.push([id,x,y]);const a=D.by[id],c=D.S[a.state];
+ s+=`<ellipse cx="${x+32}" cy="${y+28}" rx="${a.state==='off'?42:62}" ry="${a.state==='off'?34:50}" fill="${c}" opacity="${a.state==='off'?.2:.5}" filter="url(#bl)"/>`;
+ s+=F(x,y,64,28)+F(x+10,y+5,22,13,'fill="#26282b" fill-opacity=".3"')+`<circle cx="${x+32}" cy="${y+51}" r="20" fill="${c}" fill-opacity=".25"/>`;
+});
+// engine room
+s+=`<text x="0" y="0"></text>`;
+D.lights.forEach((l,i)=>{const x=40+i*50,c={green:'#3ddc84',amber:'#f5b942',grey:'#7d8590'}[l.c];s+=F(x,722,38,66)+`<circle cx="${x+19}" cy="${735}" r="4.5" fill="${c}" stroke="${INK}" stroke-width=".8"/><path d="M${x+6} 750h26M${x+6} 758h26M${x+6} 766h26" stroke="${INK}" stroke-width=".8"/><text x="${x+19}" y="716" text-anchor="middle" font-size="10" fill="${INK}">${['Computer','Claude','Queue','Timers','Access'][i]}</text>`});
+s+=Ci(80,654,28)+`<path d="M80 654L96 636" stroke="${CL}" stroke-width="2.4"/><circle cx="80" cy="654" r="3" fill="${INK}"/>`+`<g transform="translate(228,652)">${Ci(0,0,34)}${Array.from({length:8},(_,i)=>`<path d="M0 0L${Math.cos(i*Math.PI/4)*34} ${Math.sin(i*Math.PI/4)*34}" stroke="${INK}" stroke-width=".9"/>`).join('')}<circle r="6" fill="${INK}"/></g>`;
+s+=`<path d="M60 722V690H160V620H200" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="1 4"/>`;
+// kitchen, lounge, stairs
+s+=F(310,572,240,18)+Ci(430,690,30)+[[430,650],[430,730],[390,690],[470,690]].map(([x,y])=>Ci(x,y,8)).join('');
+s+=F(580,740,130,40,'rx="8"')+Ci(760,650,40,`fill="${CL}" fill-opacity=".15"`)+F(580,590,24,80,'rx="6"');
+for(let i=0;i<12;i++)s+=`<path d="M840 ${600+i*15}H1040" stroke="${INK}" stroke-width=".9"/>`;s+=`<path d="M940 780V610l-10 14M940 610l10 14" stroke="${INK}" fill="none"/>`;
+// muted labels
+[['KITCHEN',430,780],['LOUNGE',740,720],['STAIRS · UP',940,792]].forEach(([t,x,y])=>s+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="11" letter-spacing="3" fill="${INK}" fill-opacity=".55">${t}</text>`);
+// leader to panel
+s+=`<path d="M1060 135H1120" stroke="${CL}" stroke-width="2"/><circle cx="1060" cy="135" r="4.5" fill="${CL}"/><path d="M1114 129l8 6-8 6" fill="none" stroke="${CL}" stroke-width="2"/>`;
+// agents portraits (as foreignObject-free: use nested svg via data) -> placed after as HTML overlay
+const tags=[[1,'Today','Foyer · brief is ready',34,205,'foyer'],[2,'Decisions','Chief of Staff · 4 waiting',274,36],[3,'Work','Workroom · 16 on the board',34,508],[4,'Agents','Agents’ room · 1 asking',574,266],[5,'Meetings','Boardroom · Cash week live',774,36,'sel'],[6,'Memory','Library · 22 lessons today',494,36],[7,'Settings','Engine room · 1 failed',34,576]];
+tags.forEach(([n,a,b,x,y,sel])=>{const w=176,h=38;const on=sel==='sel';
+ s+=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${on?CL:'#efeadf'}" fill-opacity="${on?1:.96}" stroke="${on?CL:INK}" stroke-width="1.2"/><rect x="${x}" y="${y}" width="26" height="${h}" fill="${on?'#8f4a33':INK}"/><text x="${x+13}" y="${y+24}" text-anchor="middle" font-size="15" fill="${LS}">${n}</text><text x="${x+36}" y="${y+16}" font-size="13.5" letter-spacing="2.4" fill="${on?LS:INK}">${a.toUpperCase()}</text><text x="${x+36}" y="${y+31}" font-size="13.5" font-family="Garamond" font-style="italic" fill="${on?'#f1ebe0':'#26282bc0'}">${b}</text></g>`});
+// agent names
+ap.forEach(([id,x,y])=>{s+=`<text x="${x+32}" y="${y+88}" text-anchor="middle" font-size="12.5" letter-spacing="1.5" fill="${INK}">${D.by[id].first.toUpperCase()}</text>`});
+// room names on muted + extra
+s+='</g>';
+document.getElementById('plan').innerHTML=s;
+/* portraits overlay (HTML absolutely positioned over plan) */
+const P=document.createElement('div');P.style.cssText='position:absolute;left:20px;top:96px;width:1140px;height:890px;pointer-events:none';
+const ox=40,oy=50;let ph='';
+ap.forEach(([id,x,y])=>{const c=D.S[D.by[id].state];ph+=`<div style="position:absolute;left:${ox+x+32-16}px;top:${oy+y+51-16}px;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 2px ${c},0 0 12px ${c};background:#fff">${K.avatar(id,32)}</div>`});
+[['hale',860],['charles',915],['edmund',970]].forEach(([id,x])=>{const c=D.S[D.by[id].state];ph+=`<div style="position:absolute;left:${ox+x-13}px;top:${oy+174-13}px;width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px ${c},0 0 10px ${c}">${K.avatar(id,26)}</div>`});
+P.innerHTML=ph;document.body.appendChild(P);
+/* chrome */
+const rn={Today:'Foyer',Decisions:'Chief of Staff',Work:'Workroom',Agents:'Agents’ room',Meetings:'Boardroom',Memory:'Library',Settings:'Engine room'};
+document.getElementById('nav').innerHTML=D.nav.map((n,i)=>`<div class="${n==='Meetings'?'on':''}"><em>${i+1}</em>${n}</div>`).join('');
+const col={green:'#3ddc84',amber:'#f5b942',grey:'#7d8590'};
+document.getElementById('lt').innerHTML=D.lights.slice(0,3).map(l=>`${l.k}: ${l.v}<i style="background:${col[l.c]}"></i>`).join('<br>');
+const m=D.meetings[0];
+document.getElementById('panel').innerHTML=`<div class="k">5 · Boardroom</div><h1>Meetings</h1>
+<div class="live"><span style="color:${CL};letter-spacing:.16em;text-transform:uppercase;font-size:11.5px">Live now · ends 16:50</span><b>${m.t}</b><div class="pr">${m.who.map(i=>`<div style="display:flex;align-items:center;gap:7px;margin-right:6px">${K.avatar(i,28,D.S[D.by[i].state])}<span style="font-size:13px;color:var(--ch)">${D.by[i].first}</span></div>`).join('')}</div><span>Three seats taken, five empty. You may listen in.</span></div>
+<div class="q">“The figure is unproven. I would not pay yet.”<small>Charles · 16:38</small></div>
+<div class="q" style="border-color:#26282b66">“Reconciliation is clean except two Wise transfers.”<small>Edmund · 16:31</small></div>
+<h5>Still to come</h5>${D.meetings.slice(1).map(x=>`<div class="mt"><div>${x.t}<br><span>${x.who.map(i=>D.by[i].first).join(', ')}</span></div><span style="text-align:right">${x.when}</span></div>`).join('')}
+<h5>Action items from last time</h5><div class="mt"><div>Confirm the Reborn cohort day<br><span>Amelia</span></div><span>Fri</span></div><div class="bt"><div>Listen in</div><div>Open notes</div></div>`;
+document.getElementById('tb').innerHTML=`<div style="grid-column:1/3"><b style="font-size:21px">KDOps · Crew HQ</b>Ground floor plan · all seven sections</div><div>Scale<b>1 : 100</b></div><div>Sheet<b>05 of 07 · Meetings</b></div><div>Drawn<b>Hale Stone</b></div><div>Checked<b>King Iyene</b></div><div>Date<b>3 Dec · 16:42</b></div><div>Glow key<b style="font-size:13px;display:flex;gap:7px;align-items:center;margin-top:3px"><i style="width:9px;height:9px;border-radius:50%;background:#9b6bff"></i>work<i style="width:9px;height:9px;border-radius:50%;background:#3ddc84"></i>idle<i style="width:9px;height:9px;border-radius:50%;background:#ff8a3d"></i>ask<i style="width:9px;height:9px;border-radius:50%;background:#7d8590"></i>off</b></div>`;
+</script></body></html>
