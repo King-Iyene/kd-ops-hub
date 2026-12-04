@@ -1647,3 +1647,9 @@ input[type=number] {
 
 /* The Office and Crew HQ are one world: while you are in it the KDOps sidebar is collapsed and takes the HQ's dark green-black glass. */
 .kd-world-sidebar { --sidebar-background: 150 14% 7%; --sidebar-foreground: 60 10% 86%; --sidebar-accent: 150 10% 15%; --sidebar-accent-foreground: 0 0% 100%; --sidebar-border: 150 8% 20%; --sidebar-primary: 24 100% 62%; --sidebar-primary-foreground: 20 40% 8%; --sidebar-ring: 24 100% 62%; }
+
+/* Overlay: in the dark theme the time-of-day glows and brand gradients are the Overlay orange and bone instead of teal / cyan / navy, whatever the hour */
+html.dark[data-tod], html.dark { --tod-aurora-1: 24 90% 52%; --tod-aurora-2: 36 80% 56%; --tod-aurora-3: 150 14% 14%; --tod-glow: 24 100% 62%; }
+html.dark .kd-gradient-primary { background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(24 80% 40%) 100%); }
+html.dark .kd-gradient-brand { background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.7) 60%, hsl(36 80% 48%) 100%); }
+html.dark .kd-text-gradient { background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(36 90% 66%) 100%); -webkit-background-clip: text; background-clip: text; }

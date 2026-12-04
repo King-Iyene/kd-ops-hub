@@ -329,7 +329,7 @@ export function ChatWidget() {
           style={{ height: 'min(560px, calc(100dvh - 5rem))' }}
         >
           {/* ── Header ─────────────────────────────────────────────── */}
-          <div className="flex items-center justify-between gap-2 px-4 py-3 bg-gradient-to-r from-primary to-cyan-500 text-white shrink-0">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 bg-gradient-to-r from-primary to-cyan-500 dark:to-primary/60 text-white shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {view === 'history' ? (
                 <button
@@ -463,7 +463,7 @@ export function ChatWidget() {
 
                   {!loadingHistory && messages.length === 0 && (
                     <div className="flex flex-col items-center py-8 text-center px-2">
-                      <div className="kd-animate-float h-12 w-12 rounded-2xl bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center mb-3 shadow-[var(--shadow-md)]">
+                      <div className="kd-animate-float h-12 w-12 rounded-2xl bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60 flex items-center justify-center mb-3 shadow-[var(--shadow-md)]">
                         <Sparkles className="h-6 w-6 text-white" />
                       </div>
                       <p className="text-sm font-medium mb-0.5">How can I help?</p>
@@ -481,7 +481,7 @@ export function ChatWidget() {
                   {/* Typing indicator */}
                   {sending && (
                     <div className="flex gap-2 items-end kd-animate-fade-in">
-                      <div className="h-6 w-6 rounded-full bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
+                      <div className="h-6 w-6 rounded-full bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60 flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
                         <Bot className="h-3 w-3 text-white" />
                       </div>
                       <div className="bg-muted rounded-2xl rounded-bl-sm px-3.5 py-2.5 flex items-center gap-1">
@@ -571,7 +571,7 @@ export function ChatWidget() {
         onClick={open ? handleClose : handleOpen}
         className={`
           fixed right-4 z-40 h-14 w-14 rounded-full
-          bg-gradient-to-br from-primary to-cyan-500
+          bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60
           text-white shadow-lg shadow-primary/30
           hover:shadow-primary/50 hover:scale-105 active:scale-95
           kd-transition flex items-center justify-center
@@ -604,7 +604,7 @@ function WidgetBubble({ message }: { message: WidgetMessage }) {
     <div className={`flex gap-2 items-end kd-animate-fade-in ${isUser ? 'flex-row-reverse' : ''}`}>
 
       {!isUser && (
-        <div className="h-6 w-6 rounded-full bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
+        <div className="h-6 w-6 rounded-full bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60 flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
           <Bot className="h-3 w-3 text-white" />
         </div>
       )}

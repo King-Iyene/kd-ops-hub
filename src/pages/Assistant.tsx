@@ -353,7 +353,7 @@ export default function Assistant() {
       {/* ── Page header ─────────────────────────────────────────────── */}
       <div className="px-4 sm:px-6 py-3 border-b bg-card/80 backdrop-blur-sm flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center shadow-[var(--shadow-sm)] shrink-0">
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60 flex items-center justify-center shadow-[var(--shadow-sm)] shrink-0">
             <Bot className="h-5 w-5 text-white" />
           </div>
           <div className="min-w-0">
@@ -726,7 +726,7 @@ function ConvItem({
 function EmptyState({ onSuggestion }: { onSuggestion: (text: string) => void }) {
   return (
     <div className="flex flex-col items-center text-center py-10 px-4">
-      <div className="kd-animate-float inline-flex h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-cyan-500 items-center justify-center mb-5 shadow-[var(--shadow-md)]">
+      <div className="kd-animate-float inline-flex h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60 items-center justify-center mb-5 shadow-[var(--shadow-md)]">
         <Sparkles className="h-8 w-8 text-white" />
       </div>
       <h2 className="kd-display text-2xl font-semibold mb-1.5">How can I help today?</h2>
@@ -766,7 +766,7 @@ function MessageBubble({ message }: { message: Message }) {
         className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)] ${
           isUser
             ? 'bg-muted border'
-            : 'bg-gradient-to-br from-primary to-cyan-500'
+            : 'bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60'
         }`}
       >
         {isUser
@@ -826,7 +826,7 @@ function MessageBubble({ message }: { message: Message }) {
 function TypingIndicator() {
   return (
     <div className="flex gap-3 kd-animate-fade-in">
-      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
+      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-cyan-500 dark:to-primary/60 flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]">
         <Bot className="h-4 w-4 text-white" />
       </div>
       <div className="bg-muted/60 rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-1">
