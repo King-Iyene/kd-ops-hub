@@ -108,7 +108,7 @@ if (
 // `defaultTheme="system"` honours the OS preference on first load; user
 // pick is then persisted in localStorage by next-themes.
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+  <ThemeProvider attribute="class" defaultTheme="dark" storageKey="kd-theme-overlay" enableSystem disableTransitionOnChange>
     <App />
     {import.meta.env.PROD && <SpeedInsights />}
   </ThemeProvider>,
