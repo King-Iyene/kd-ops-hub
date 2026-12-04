@@ -3,7 +3,7 @@
 // Any compass item other than Today opens that screen as a large glass sheet over a dimmed office; Esc or Close goes back to the office.
 // The section, sub-view, open profile and focused decision live in the address (?view=&sub=&agent=&focus=), as they did before.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CrewAgent } from '../crewDb';
 import { ago } from '../helpers';
 import { useCrewMeetings, useCrewOrders } from '../useCrew';
@@ -53,6 +53,7 @@ function decisionLine(i: HqData['items'][number]): { title: string; kind: string
 
 export function HqLayer() {
   const [sp, setSp] = useSearchParams();
+  const goTo = useNavigate();
   const view: HqView = isView(sp.get('view')) ? (sp.get('view') as HqView) : 'today';
   const sub = sp.get('sub');
   const agentId = sp.get('agent');
@@ -119,6 +120,12 @@ export function HqLayer() {
       {/* the office shows through a cool green-black wash with a faint grid and a vignette, so the glass reads */}
       <div className="hql-tint" aria-hidden /><div className="hql-grid" aria-hidden /><div className="hql-vig" aria-hidden />
       <p className="sr-only" role="status" aria-live="polite">{data.items.length} decision{data.items.length === 1 ? '' : 's'} waiting for you{live.length ? `, ${live.length} meeting${live.length === 1 ? '' : 's'} live` : ''}</p>
+
+      {/* the way back: close the open screen to see the office, or go to the full office page */}
+      <div className="hql-office">
+        {sheetOpen ? <button type="button" className="hql-focus" onClick={() => setSp(new URLSearchParams())}>◀ Office</button> : null}
+        <button type="button" className="hql-focus" onClick={() => goTo('/office')}>Full office ↗</button>
+      </div>
 
       {/* corner compass */}
       {CORNERS.map((c) => (
