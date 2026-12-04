@@ -3,8 +3,8 @@ import { estimateSeconds, splitSentences } from '../voicePlayer';
 
 describe('splitSentences', () => {
   it('splits a message into sentences', () => {
-    expect(splitSentences('PAYE is due on 10 December. Charles needs the bank balance! Can you send it today?')).toEqual([
-      'PAYE is due on 10 December.', 'Charles needs the bank balance!', 'Can you send it today?',
+    expect(splitSentences('PAYE is due on 10 December. Charles needs the bank balance! Can you send it to me today please?')).toEqual([
+      'PAYE is due on 10 December.', 'Charles needs the bank balance!', 'Can you send it to me today please?',
     ]);
   });
   it('joins a very short sentence to the one before', () => {
