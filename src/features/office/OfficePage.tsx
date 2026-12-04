@@ -51,6 +51,7 @@ import { OfflineRow, PersonRow, PlaceRow, SideTitle, SpaceRow, Tabs, shortWhere 
 import { useLastSeen } from './useLastSeen';
 import { PersonCard, type CardAction } from './PersonCard';
 import { SkyControl } from './SkyControl';
+import { AgentOverlay, type Spot as AgentSpot } from './overlay/AgentOverlay';
 import { SkyPanel } from './SkyPanel';
 import { ambient } from './ambient';
 import { GamesDialog } from './GamesDialog';
@@ -350,12 +351,17 @@ function OfficeRoom() {
   const isSuper = profile?.role === 'super_admin';
   // the AI executives: everybody sees them in the Executive Wing; only the owner can open one to talk (the database enforces it too)
   const agentInfos = useMemo<AgentInfo[]>(
-    () => (template === 'team' ? crewAgents ?? [] : []).map((a) => ({ id: a.id, slug: a.slug, name: a.name, title: a.title, color: a.color, status: a.status, department: a.department })),
+    () => (template === 'team' ? crewAgents ?? [] : []).map((a) => ({ id: a.id, slug: a.slug, name: a.name, title: a.title, color: a.color, status: a.status, department: a.department, activity: a.activity })),
     [crewAgents, template],
   );
   const [agentChat, setAgentChat] = useState<string | null>(null);
   // the people list beside the map opens from a button among the map controls and starts closed (kept in this browser)
   const [peopleShown, setPeopleShown] = useState(() => { try { return localStorage.getItem('office-people-shown') === '1'; } catch { return false; } });
+  // the Overlay: a glass callout for each agent, joined to their desk; off by default and free while off (the canvas only reports positions when it is on)
+  const [agentLabels, setAgentLabels] = useState(() => { try { return localStorage.getItem('office-agent-labels') === '1'; } catch { return false; } });
+  const toggleAgentLabels = () => setAgentLabels((v) => { try { localStorage.setItem('office-agent-labels', v ? '0' : '1'); } catch { /* private window */ } return !v; });
+  const agentSpots = useRef<AgentSpot[]>([]);
+  const showLabels = agentLabels && isCrewOwner && template === 'team' && agentInfos.length > 0;
   const togglePeople = () => setPeopleShown((v) => { try { localStorage.setItem('office-people-shown', v ? '0' : '1'); } catch { /* private window */ } return !v; });
   // click an executive: their profile (everyone sees who they are and their role; only the owner sees their brief and can message them)
   const [agentProfile, setAgentProfile] = useState<string | null>(null);
@@ -1654,8 +1660,11 @@ function OfficeRoom() {
             });
           }}
         >
+          {!editing && isCrewOwner && template === 'team' && agentInfos.length > 0 ? <button type="button" className="ao-toggle" aria-pressed={agentLabels} onClick={toggleAgentLabels} title="Name tags and leader lines for the agents">Agent labels</button> : null}
+          {showLabels && !editing ? <AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} /> : null}
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
+            spotsRef={showLabels && !editing ? agentSpots : undefined}
             wingState={template === 'team' ? wingState : null}
             vehicleKinds={vehicleKinds} rideKind={rideBike ? vehicleKinds[rideBike] ?? 'bike' : 'bike'} map={map} agents={agentInfos} isOwner={isCrewOwner} agentIntents={agentIntents} onHuddle={onHuddle} onAgentClick={onAgentClick} spaceId={space.id} items={parkedItems} me={{ ...(meLive ?? me), id: connId, uid: me.id }} showOwnTabs={multi} roster={roster} peers={peers} sendPet={sendPet} petInbox={petInbox} bubbles={bubbles} speaking={talking} update={update}
             onZone={onZone} onPortal={onPortal} canEnter={(id) => canEnterRoom(id, lockedRef.current, admitted.current)} onBlocked={onBlocked}

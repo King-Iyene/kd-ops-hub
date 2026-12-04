@@ -41,3 +41,21 @@ export function useAgentArt(name: string | undefined, kind: ArtKind): string | n
   }, [url]);
   return found;
 }
+
+// The office canvas asks for a figure every frame: one Image per agent, created on first ask, null until it has loaded (and for good if the file is missing).
+const figures = new Map<string, { img: HTMLImageElement; ok: boolean; failed: boolean }>();
+export function figureImage(name: string): HTMLImageElement | null {
+  const url = artUrl(name, 'figure');
+  if (!url || typeof Image === 'undefined') return null;
+  let f = figures.get(url);
+  if (!f) {
+    const img = new Image();
+    f = { img, ok: false, failed: false };
+    const entry = f;
+    img.onload = () => { entry.ok = true; };
+    img.onerror = () => { entry.failed = true; };
+    img.src = url;
+    figures.set(url, f);
+  }
+  return f.ok && !f.failed ? f.img : null;
+}

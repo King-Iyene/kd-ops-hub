@@ -18,7 +18,7 @@ export { BOARDROOM, BREAK_SPOTS, CFO_POST, DESK_SLOTS, WING } from './wing';
 export const standsAtPost = (_slug: string): boolean => false;   // the Chief of Staff has his own office and desk now
 
 export type AgentStatus = 'offline' | 'idle' | 'working' | 'thinking' | 'waiting_approval' | 'walking' | 'meeting';
-export interface AgentInfo { id: string; slug: string; name: string; title: string; color: string; status: AgentStatus; department?: string }
+export interface AgentInfo { id: string; slug: string; name: string; title: string; color: string; status: AgentStatus; department?: string; activity?: string }
 
 /** The slot of an agent is its place in the list sorted by department then name (stable for everyone). */
 export function sortAgents<T extends { department?: string; name: string }>(list: T[]): T[] {

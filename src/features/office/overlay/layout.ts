@@ -2,6 +2,8 @@
 // Pure and cheap: a handful of labels, a fixed set of candidate spots around each anchor, first free spot wins. Used by the office overlay and the Replay stage.
 export interface Anchor { id: string; x: number; y: number; w: number; h: number }
 export interface Placed { id: string; x: number; y: number; w: number; h: number; ax: number; ay: number }
+/** Where a label sat last time, relative to its anchor: tried first, so labels do not hop between spots while an agent walks. */
+export type Memory = Map<string, { dx: number; dy: number }>;
 export interface Frame { w: number; h: number }
 
 const GAP = 6;
@@ -24,11 +26,13 @@ function candidates(a: Anchor, d: number): { x: number; y: number }[] {
 }
 
 /** Places every label. Order matters (earlier labels get the best spots), so pass the ones that need you first. */
-export function placeCallouts(anchors: Anchor[], frame: Frame, distance = 34): Placed[] {
+export function placeCallouts(anchors: Anchor[], frame: Frame, distance = 34, memory?: Memory): Placed[] {
   const placed: Placed[] = [];
   const inside = (c: { x: number; y: number }, a: Anchor) => c.x >= 4 && c.y >= 4 && c.x + a.w <= frame.w - 4 && c.y + a.h <= frame.h - 4;
   for (const a of anchors) {
     const spots = candidates(a, distance);
+    const was = memory?.get(a.id);
+    if (was) spots.unshift({ x: a.x + was.dx, y: a.y + was.dy });
     let best: { x: number; y: number } | null = null;
     for (const c of spots) {
       if (!inside(c, a)) continue;
@@ -44,6 +48,7 @@ export function placeCallouts(anchors: Anchor[], frame: Frame, distance = 34): P
       best = { x: Math.min(Math.max(4, c.x), Math.max(4, frame.w - a.w - 4)), y: Math.min(Math.max(4, c.y), Math.max(4, frame.h - a.h - 4)) };
     }
     placed.push({ id: a.id, x: best.x, y: best.y, w: a.w, h: a.h, ax: a.x, ay: a.y });
+    memory?.set(a.id, { dx: best.x - a.x, dy: best.y - a.y });
   }
   return placed;
 }
