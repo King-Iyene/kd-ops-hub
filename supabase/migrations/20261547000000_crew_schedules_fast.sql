@@ -9,13 +9,16 @@ AS $function$
 BEGIN
   IF NOT public.crew_is_owner() THEN RAISE EXCEPTION 'only the owner can read the schedules'; END IF;
   RETURN QUERY EXECUTE $q$
-    WITH last_run AS (
+    WITH m AS (
+      SELECT jobid, max(start_time) AS mx FROM cron.job_run_details GROUP BY jobid
+    ), l AS (
       SELECT DISTINCT ON (d.jobid) d.jobid, d.start_time, d.status::text AS status, left(d.return_message, 200) AS msg
         FROM cron.job_run_details d
-       ORDER BY d.jobid, d.start_time DESC NULLS LAST
+        JOIN m ON m.jobid = d.jobid AND m.mx = d.start_time
+       ORDER BY d.jobid
     )
     SELECT j.jobname::text, j.schedule::text, j.active, l.start_time, l.status, l.msg
-      FROM cron.job j LEFT JOIN last_run l ON l.jobid = j.jobid
+      FROM cron.job j LEFT JOIN l ON l.jobid = j.jobid
      ORDER BY j.jobname $q$;
 EXCEPTION WHEN undefined_table OR invalid_schema_name OR insufficient_privilege THEN
   RETURN;
