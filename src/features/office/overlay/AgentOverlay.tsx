@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { AgentInfo } from '../world/agents';
 import type { AgentIntent } from '../world/intents';
-import { WING_COLOR, type WingState } from '../world/wingGlow';
+import { WING_COLOR, agentWingState, type WingState } from '../world/wingGlow';
 import { leaderEnd, placeCallouts, type Memory } from './layout';
 import './overlay.css';
 
@@ -14,10 +14,7 @@ const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…
 
 /** The state colour of an agent, the same four lights as the wing glow: green idle, violet working, orange needs you, grey offline. */
 export function agentState(a: Pick<AgentInfo, 'status'>, intent?: Pick<AgentIntent, 'wantsOwner'>): WingState {
-  if (a.status === 'offline') return 'offline';
-  if (intent?.wantsOwner || a.status === 'waiting_approval') return 'needs';
-  if (a.status === 'working' || a.status === 'thinking' || a.status === 'meeting') return 'working';
-  return 'idle';
+  return agentWingState(a, intent);
 }
 export function calloutText(a: Pick<AgentInfo, 'status' | 'activity'>, state: WingState, intent?: Pick<AgentIntent, 'title'>): string {
   if (state === 'needs' && intent?.title) return short(intent.title, 40);

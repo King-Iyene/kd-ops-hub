@@ -16,7 +16,7 @@ import { stackTags } from './world/nameTags';
 import { drawGroundWeather, drawSky } from './world/skyfx';
 import { lightning, rainFor, seasonFor, skyState, type SeasonMode, type TimeMode } from './world/sky';
 import { ambient, soundLevel } from './ambient';
-import { drawSciFiGlow } from './world/scifi';
+import { drawSciFiGlow, seatPods } from './world/scifi';
 import type { AgentIntent } from './world/intents';
 import { BELL, HUDDLE, huddleDue } from './world/huddle';
 import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, assignSeats, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
@@ -1031,7 +1031,7 @@ export function OfficeCanvas(props: Props) {
       };
       try {
       drawFloor(ctx, p.map, theme, now, view);
-      drawSciFiGlow(ctx, p.map, now, view);
+      drawSciFiGlow(ctx, p.map, now, view, p.wingState, p.isOwner && p.agents ? seatPods(p.agents, p.agentIntents) : undefined);
       {
         const seasonNow = seasonFor(p.seasonMode, Date.now());
         if (!smooth) drawGroundWeather(ctx, p.map, seasonNow, rainFor(p.seasonMode, seasonNow, Date.now()), now, view);

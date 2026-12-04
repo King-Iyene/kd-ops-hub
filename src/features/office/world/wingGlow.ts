@@ -5,3 +5,11 @@ export type WingState = 'offline' | 'idle' | 'working' | 'needs';
 export const WING_COLOR: Record<WingState, string> = { idle: '#3dffa6', working: '#b48cff', needs: '#ffb340', offline: '#b4bcc6' };
 export const WING_LABEL: Record<WingState, string> = { idle: 'Agents: standing by', working: 'Agents: working', needs: 'Agents: waiting for you', offline: 'Agents: offline' };
 export const asWingState = (v: unknown): WingState | null => (v === 'offline' || v === 'idle' || v === 'working' || v === 'needs' ? v : null);
+
+/** The state of one agent, for their pod and their callout: away, needs you (they asked, or wait for your approval), working (also thinking or in a meeting), else standing by. */
+export function agentWingState(a: { status: string }, intent?: { wantsOwner?: boolean }): WingState {
+  if (a.status === 'offline') return 'offline';
+  if (intent?.wantsOwner || a.status === 'waiting_approval') return 'needs';
+  if (a.status === 'working' || a.status === 'thinking' || a.status === 'meeting') return 'working';
+  return 'idle';
+}
