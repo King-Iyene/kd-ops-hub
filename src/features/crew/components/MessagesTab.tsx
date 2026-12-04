@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, MicOff, Volume2, VolumeX, Reply } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Mic, MicOff, Phone, PhoneOff, Volume2, VolumeX, Reply } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useCrewAgents, useCrewMessages, useMarkRead, useSay } from '../useCrew';
 import { canListen, canSpeak, listen, micProblem, speak, stopSpeaking } from '../voice';
+import { CALL_LABEL, useVoiceCall, useWakeWord } from '../voiceCall';
 import { ClampedText } from './ClampedText';
 import { Empty } from './shared';
 import { agentName, ago } from '../helpers';
@@ -15,6 +16,9 @@ const KIND_TONE: Record<string, Tone> = { challenge: 'risk', alert: 'warn', remi
 
 const VOICE_KEY = 'crew.voice';
 const readVoicePref = (): boolean => { try { return localStorage.getItem(VOICE_KEY) === '1'; } catch { return false; } };
+
+const WAKE_KEY = 'crew.voice.wake';
+const readWakePref = (): boolean => { try { return localStorage.getItem(WAKE_KEY) === '1'; } catch { return false; } };
 
 type Show = 'all' | 'unread';
 
@@ -33,6 +37,7 @@ export function MessagesTab() {
   const [listening, setListening] = useState(false);
   const stopListening = useRef<(() => void) | null>(null);
   const spoken = useRef<Set<string> | null>(null);
+  const inCallRef = useRef(false); // while a call is on, the call speaks the answers, so the auto-reader stays quiet
 
   const inbox = useMemo(() => (messages.data ?? []).filter((m) => m.to_owner), [messages.data]);
   const unread = inbox.filter((m) => !m.read_at);
@@ -43,7 +48,7 @@ export function MessagesTab() {
   useEffect(() => {
     if (!messages.data) return;
     if (spoken.current === null) { spoken.current = new Set(inbox.map((m) => m.id)); return; }
-    if (!voice) { inbox.forEach((m) => spoken.current!.add(m.id)); return; }
+    if (!voice || inCallRef.current) { inbox.forEach((m) => spoken.current!.add(m.id)); return; }
     for (const m of [...inbox].reverse()) {
       if (spoken.current.has(m.id)) continue;
       spoken.current.add(m.id);
@@ -53,6 +58,26 @@ export function MessagesTab() {
   }, [messages.data, inbox, voice, agents.data]);
 
   useEffect(() => () => { stopListening.current?.(); stopSpeaking(); }, []);
+
+  // hands-free: "Hey <name>" opens a call with that agent; the call listens, sends, waits for the answer, speaks it, and listens again
+  const [wake, setWake] = useState(readWakePref);
+  const [pendingWake, setPendingWake] = useState<{ id: string; rest: string } | null>(null);
+  const sendSpoken = useCallback(async (text: string) => { await say.mutateAsync({ agentId: to, body: text }); }, [say, to]);
+  const onCallProblem = useCallback((text: string) => toast({ title: 'Microphone', description: text, variant: 'destructive' }), [toast]);
+  const toAgent = agents.data?.find((a) => a.id === to);
+  const call = useVoiceCall({ agentId: to, slug: toAgent?.slug ?? '', name: toAgent?.name ?? '', messages: inbox, send: sendSpoken, onProblem: onCallProblem });
+  inCallRef.current = call.inCall;
+  const wakeNames = useMemo(() => (agents.data ?? []).map((a) => ({ id: a.id, first: a.name.split(' ')[0] })), [agents.data]);
+  useWakeWord(wake && !call.inCall && !pendingWake && !listening, wakeNames, (id, rest) => { setTo(id); setPendingWake({ id, rest }); }, (text) => { setWake(false); toast({ title: 'Microphone', description: text, variant: 'destructive' }); });
+  useEffect(() => {
+    if (pendingWake && to === pendingWake.id) { call.start(pendingWake.rest || undefined); setPendingWake(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingWake, to]);
+  const toggleWake = () => {
+    const next = !wake;
+    setWake(next);
+    try { localStorage.setItem(WAKE_KEY, next ? '1' : '0'); } catch { /* private window */ }
+  };
 
   const toggleVoice = () => {
     const next = !voice;
@@ -137,9 +162,16 @@ export function MessagesTab() {
             <>
               {canListen() ? <button type="button" onClick={toggleMic} aria-label={listening ? 'Stop listening' : 'Speak'} title={listening ? 'Stop listening' : 'Speak your message'} className={cn('hq-focus inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted', listening ? 'text-[hsl(var(--hq-risk))]' : 'text-muted-foreground')}>{listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</button> : null}
               {canSpeak() ? <button type="button" onClick={toggleVoice} aria-pressed={voice} aria-label={voice ? 'Voice on' : 'Voice off'} title="Read new messages aloud, free: uses your browser's own voices" className={cn('hq-focus inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted', voice ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>{voice ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button> : null}
+              {canListen() ? <button type="button" onClick={() => (call.inCall ? call.stop() : to ? call.start() : toast({ title: 'Choose who to call', description: 'Pick an agent above first.' }))} aria-label={call.inCall ? 'End the call' : 'Call'} title={call.inCall ? 'End the call' : 'Talk hands-free with the chosen agent'} className={cn('hq-focus inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted', call.inCall ? 'text-[hsl(var(--hq-risk))]' : 'text-muted-foreground')}>{call.inCall ? <PhoneOff className="h-4 w-4" /> : <Phone className="h-4 w-4" />}</button> : null}
+              {canListen() ? <button type="button" onClick={toggleWake} aria-pressed={wake} aria-label={wake ? 'Hey name: on' : 'Hey name: off'} title={'Say "Hey <name>" to start talking, for example "Hey Hale, how is cash?" (the microphone stays on while this is on)'} className={cn('hq-focus inline-flex h-8 items-center justify-center rounded-lg px-2 text-xs font-bold hover:bg-muted', wake ? 'text-[hsl(var(--hq-signal-ink))]' : 'text-muted-foreground')}>Hey…</button> : null}
               <span className="min-w-0 flex-1" />
             </>
           )} />
+        {call.inCall || wake ? (
+          <p className="text-xs" role="status" aria-live="polite">
+            {call.inCall ? <><strong>{CALL_LABEL[call.state]}</strong>{call.state === 'listening' && call.heard ? `: ${call.heard}` : ''}{call.state === 'speaking' ? <button type="button" onClick={call.skip} className="ml-2 font-semibold underline">Skip</button> : null}</> : 'Listening for "Hey" and a name…'}
+          </p>
+        ) : null}
         <p className="text-[11px] text-muted-foreground">Only you (and people you allow later) can message them. They ignore everyone else.</p>
       </aside>
     </div>
