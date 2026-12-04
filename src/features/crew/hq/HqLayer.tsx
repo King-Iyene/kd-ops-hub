@@ -2,7 +2,7 @@
 // Home = four corner compass items, a decisions dock, a work dock, a meetings dock, the evening brief and the status lights.
 // Any compass item other than Today opens that screen as a large glass sheet over a dimmed office; Esc or Close goes back to the office.
 // The section, sub-view, open profile and focused decision live in the address (?view=&sub=&agent=&focus=), as they did before.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CrewAgent } from '../crewDb';
 import { ago } from '../helpers';
@@ -49,6 +49,13 @@ function decisionLine(i: HqData['items'][number]): { title: string; kind: string
   if (i.kind === 'proposal') return { title: i.proposal.summary, kind: i.proposal.risk === 'high' ? 'High risk' : 'Approval', agentId: i.proposal.agent_id, at: i.proposal.created_at };
   if (i.kind === 'question') return { title: i.message.body, kind: 'Question for you', agentId: i.message.from_agent, at: i.message.created_at };
   return { title: i.order.challenge || i.order.text, kind: 'Order challenged', agentId: i.order.agent_id, at: i.order.created_at };
+}
+
+/** The title bar of a dock: click to roll the dock up to just this bar, or down again. */
+function FoldBtn({ k, fold, onToggle, children }: { k: string; fold: Record<string, boolean>; onToggle: (k: string) => void; children: ReactNode }) {
+  return (
+    <button type="button" className="hql-fold hql-focus" aria-expanded={!fold[k]} onClick={() => onToggle(k)} title={fold[k] ? 'Roll down' : 'Roll up'}>{children}<i aria-hidden>{fold[k] ? '▾' : '▴'}</i></button>
+  );
 }
 
 export function HqLayer() {
@@ -115,6 +122,9 @@ export function HqLayer() {
   const openOrders = (orders.data ?? []).filter((o) => o.status === 'given' || o.status === 'accepted' || o.status === 'challenged').slice(0, 4);
   const stack = data.items.slice(0, 4);
   const [stackAt, setStackAt] = useState(0);
+  // each dock can be rolled up to just its title bar; the choice is remembered on this device
+  const [fold, setFold] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('hql-fold') || '{}'); } catch { return {}; } });
+  const toggleFold = (k: string) => setFold((f) => { const n = { ...f, [k]: !f[k] }; try { localStorage.setItem('hql-fold', JSON.stringify(n)); } catch { /* private mode */ } return n; });
 
   return (
     <div className="hql" data-sheet={sheetOpen ? 'open' : 'closed'}>
@@ -146,7 +156,8 @@ export function HqLayer() {
 
       {/* the lights and the command bar, in the top middle */}
       <div className="hql-top">
-        <div className="hql-gl hql-brief">
+        <div className="hql-gl hql-brief" data-fold={fold.brief ? '1' : undefined}>
+          <button type="button" className="hql-fold-brief hql-focus" aria-expanded={!fold.brief} onClick={() => toggleFold('brief')} title={fold.brief ? 'Roll down the brief' : 'Roll up the brief'}>Brief {fold.brief ? '▾' : '▴'}</button>
           {brief && briefBy ? (<>
             <button type="button" className="hql-focus" onClick={() => navigate('today', { sub: 'full' })} aria-label={`Open ${briefBy.name.split(' ')[0]}'s brief`}>
               <small>{briefBy.name.split(' ')[0]} · brief · {ago(brief.created_at)}</small>
@@ -163,8 +174,8 @@ export function HqLayer() {
       </div>
 
       {/* home docks (hidden while a sheet is open, so the office is not buried) */}
-      <aside className="hql-gl hql-dock hql-left" aria-label="Decisions waiting">
-        <h2><span>Decisions waiting</span><b>{data.items.length}</b></h2>
+      <aside className="hql-gl hql-dock hql-left" data-fold={fold.left ? '1' : undefined} aria-label="Decisions waiting">
+        <h2><FoldBtn fold={fold} onToggle={toggleFold} k="left"><span>Decisions waiting</span><b>{data.items.length}</b></FoldBtn></h2>
         {stack.length === 0 ? <p className="hql-empty">Nothing needs you right now.</p> : (
           (() => {
             const i = stack[Math.min(stackAt, stack.length - 1)];
@@ -194,8 +205,8 @@ export function HqLayer() {
         {data.items.length > 4 ? <button type="button" className="hql-more hql-focus" onClick={() => navigate('decisions')}>See all {data.items.length}</button> : null}
       </aside>
 
-      <aside className="hql-gl hql-dock hql-right" aria-label="Work">
-        <h2><span>Work · orders</span><b>{openOrders.filter((o) => o.status === 'challenged').length ? `${openOrders.filter((o) => o.status === 'challenged').length} challenged` : `${openOrders.length} open`}</b></h2>
+      <aside className="hql-gl hql-dock hql-right" data-fold={fold.right ? '1' : undefined} aria-label="Work">
+        <h2><FoldBtn fold={fold} onToggle={toggleFold} k="right"><span>Work · orders</span><b>{openOrders.filter((o) => o.status === 'challenged').length ? `${openOrders.filter((o) => o.status === 'challenged').length} challenged` : `${openOrders.length} open`}</b></FoldBtn></h2>
         {openOrders.length === 0 ? <p className="hql-empty">No open orders.</p> : (
           <ul>
             {openOrders.map((o) => {
@@ -215,8 +226,8 @@ export function HqLayer() {
         <button type="button" className="hql-more hql-focus" onClick={() => navigate('work', { sub: 'replay' })}>Replay the day</button>
       </aside>
 
-      <aside className="hql-gl hql-dock hql-bottom" aria-label="Meetings">
-        <h2><span>Meetings</span><b>{live.length ? `${live.length} live` : 'none live'}</b></h2>
+      <aside className="hql-gl hql-dock hql-bottom" data-fold={fold.bottom ? '1' : undefined} aria-label="Meetings">
+        <h2><FoldBtn fold={fold} onToggle={toggleFold} k="bottom"><span>Meetings</span><b>{live.length ? `${live.length} live` : 'none live'}</b></FoldBtn></h2>
         {(meetings.data ?? []).length === 0 ? <p className="hql-empty">No meetings yet.</p> : (
           <ul className="hql-meet">
             {(meetings.data ?? []).slice(0, 4).map((m) => (
