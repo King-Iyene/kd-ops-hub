@@ -1,0 +1,8 @@
+/* The agent callouts: dark glass, a state-coloured edge, silver text. Square corners; no pills. */
+.ao-call { position: absolute; left: 0; top: 0; white-space: nowrap; font: 12px/1.2 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.08em; color: #f0f2f3; will-change: transform; }
+.ao-call span { display: block; padding: 4px 9px; background: rgba(5, 5, 5, 0.62); border-left: 2px solid var(--c); border-top: 1px solid rgba(215, 217, 219, 0.14); box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.7); -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
+.ao-call small { margin-left: 7px; font-size: 11px; letter-spacing: 0.03em; color: rgba(215, 217, 219, 0.72); }
+.ao-call[data-state='needs'] small { color: var(--c); }
+.ao-toggle { position: absolute; left: 12px; top: 12px; z-index: 10; height: 32px; padding: 0 11px; border: 1px solid rgba(215, 217, 219, 0.25); border-radius: 6px; background: rgba(5, 5, 5, 0.55); color: rgba(215, 217, 219, 0.9); font: 600 11px 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; transition: border-color 120ms, color 120ms; }
+.ao-toggle:hover, .ao-toggle[aria-pressed='true'] { border-color: #d7d9db; color: #fff; }
+.ao-toggle:focus-visible { outline: 1px solid #d7d9db; outline-offset: 2px; }

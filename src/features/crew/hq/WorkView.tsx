@@ -1,5 +1,5 @@
 // WORK: what the team is doing, as four lanes built from orders, proposals, meetings, hand-offs and ideas; plus the full Orders, Ideas and Hand-offs screens.
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowRightLeft, ClipboardList, FileCheck2, Lightbulb, Users, type LucideIcon } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ import { DecisionCard } from './DecisionCard';
 import { IdeaReply } from './IdeaReply';
 import { FlowView } from './FlowTrail';
 import { PdfButton } from './PdfButton';
-import { ReplayView } from './ReplayView';
+const ReplayView = lazy(() => import('./ReplayView').then((m) => ({ default: m.ReplayView })));
 import { SchedulesView } from './SchedulesView';
 import { ClaudeCodeQueue } from './ClaudeCodeQueue';
 import { meetingReport, orderReport, proposalReport } from './report';
@@ -23,8 +23,8 @@ import { usePausedIds } from './pause';
 import { Btn, Chip, EmptyState, ErrorState, Face, Eyebrow, LoadingRows, Prose } from './ui';
 import type { HqData } from './useHq';
 
-export type WorkSub = 'board' | 'orders' | 'ideas' | 'handoffs' | 'flow' | 'replay' | 'claudecode' | 'schedules';
-const SUBS: { key: WorkSub; label: string }[] = [{ key: 'board', label: 'Board' }, { key: 'orders', label: 'Orders' }, { key: 'ideas', label: 'Ideas' }, { key: 'handoffs', label: 'Hand-offs' }, { key: 'flow', label: 'Flow' }, { key: 'replay', label: 'Replay' }, { key: 'claudecode', label: 'Claude Code' }, { key: 'schedules', label: 'Schedules' }];
+import { WORK_SUB_LIST, type WorkSub } from './workSubs';
+export type { WorkSub };
 const LANE_TONE: Record<LaneKey, 'neutral' | 'signal' | 'warn' | 'ok'> = { planned: 'neutral', progress: 'signal', waiting: 'warn', done: 'ok' };
 const KIND_LABEL: Record<WorkCard['kind'], string> = { order: 'Order', proposal: 'Proposal', meeting: 'Meeting', handoff: 'Hand-off', idea: 'Idea' };
 const PER_LANE = 25;
@@ -219,17 +219,18 @@ function Board({ data, onNavigate }: { data: HqData; onNavigate: Navigate }) {
   );
 }
 
-export function WorkView({ data, sub, onSub, onNavigate }: { data: HqData; sub: WorkSub; onSub: (s: WorkSub) => void; onNavigate: Navigate }) {
+/** `tabs={false}` when the shell shows the sub-tabs in its own top bar. */
+export function WorkView({ data, sub, onSub, onNavigate, tabs = true }: { data: HqData; sub: WorkSub; onSub: (s: WorkSub) => void; onNavigate: Navigate; tabs?: boolean }) {
   return (
     <div className="space-y-5">
-      <div className="inline-flex flex-wrap rounded-xl bg-muted p-1" role="tablist" aria-label="Work">
-        {SUBS.map((s) => <button key={s.key} type="button" role="tab" aria-selected={sub === s.key} onClick={() => onSub(s.key)} className={cn('hq-focus rounded-lg px-3 py-1.5 text-sm font-bold transition', sub === s.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{s.label}</button>)}
-      </div>
+      {tabs ? <div className="inline-flex flex-wrap rounded-xl bg-muted p-1" role="tablist" aria-label="Work">
+        {WORK_SUB_LIST.map((s) => <button key={s.key} type="button" role="tab" aria-selected={sub === s.key} onClick={() => onSub(s.key)} className={cn('hq-focus rounded-lg px-3 py-1.5 text-sm font-bold transition', sub === s.key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{s.label}</button>)}
+      </div> : null}
       {sub === 'board' ? <Board data={data} onNavigate={onNavigate} /> : null}
       {sub === 'orders' ? <OrdersTab /> : null}
       {sub === 'ideas' ? <IdeasTab /> : null}
       {sub === 'flow' ? <FlowView data={data} /> : null}
-      {sub === 'replay' ? <ReplayView data={data} /> : null}
+      {sub === 'replay' ? <Suspense fallback={<LoadingRows rows={3} label="Loading Replay" />}><ReplayView data={data} /></Suspense> : null}
       {sub === 'schedules' ? <SchedulesView /> : null}
       {sub === 'claudecode' ? <ClaudeCodeQueue data={data} /> : null}
       {sub === 'handoffs' ? <div className="rounded-2xl border border-border bg-card p-4"><HandoffsTab /></div> : null}

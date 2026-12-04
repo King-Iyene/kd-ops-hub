@@ -33,7 +33,7 @@ export function HqCard({ risk, glow, interactive, flat, className, children, ...
 export function Face({ agent, size = 40, paused = false, className }: { agent: Pick<CrewAgent, 'slug' | 'color' | 'status' | 'name'>; size?: number; paused?: boolean; className?: string }) {
   return (
     <span className={cn('hq-face', className)} data-status={paused ? 'paused' : agent.status} role="img" aria-label={`${agent.name}, ${paused ? 'paused' : STATUS_LABEL[agent.status] ?? agent.status}`}>
-      <AvatarFace avatar={agentAvatar(agent)} size={size} dim={paused} />
+      <AvatarFace avatar={agentAvatar(agent)} size={size} dim={paused} name={agent.name} />
     </span>
   );
 }

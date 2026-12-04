@@ -4833,6 +4833,8 @@ export interface DrawPerson {
   typing?: boolean;
   /** an AI executive: drawn in their own finer style (see executive.ts) */
   executive?: boolean;
+  /** an executive's optional standing figure picture */
+  art?: HTMLImageElement | null;
 }
 
 /** How far each person has walked in total, so the walk cycle always moves forward (x + y shrinks when walking left or up). */

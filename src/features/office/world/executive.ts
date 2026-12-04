@@ -13,6 +13,8 @@ const SIZE = 1.22; // the executives stand taller than the people in the office
 export interface ExecutiveFigure {
   x: number; y: number; dir: 0 | 1 | 2 | 3; moving: boolean; seated?: boolean; typing?: boolean;
   name: string; avatar: AvatarStyle; dot?: string; tagLift?: number; id?: string;
+  /** an optional standing figure (public/crew/avatars/<id>-figure.png), drawn instead of the built-in body when it has loaded */
+  art?: HTMLImageElement | null;
 }
 
 // ---- colour helpers --------------------------------------------------------------------------------------------------------------------------
@@ -374,12 +376,18 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
     ell(ctx, px, feet - 1, 7, 2.6, 'rgba(8,14,28,0.22)');
   }
 
-  ctx.save();
-  ctx.translate(px, feet + bob + seatedDrop);
-  ctx.scale(SIZE, SIZE);
-  body(ctx, L, p.dir, step, !!p.seated, !!p.typing, t);
-  head(ctx, L, p.dir, !!p.typing, t);
-  ctx.restore();
+  if (p.art && p.art.naturalWidth > 0) {
+    const h = 56;
+    const w = h * p.art.naturalWidth / p.art.naturalHeight;
+    ctx.drawImage(p.art, px - w / 2, feet + bob + seatedDrop - h, w, h);
+  } else {
+    ctx.save();
+    ctx.translate(px, feet + bob + seatedDrop);
+    ctx.scale(SIZE, SIZE);
+    body(ctx, L, p.dir, step, !!p.seated, !!p.typing, t);
+    head(ctx, L, p.dir, !!p.typing, t);
+    ctx.restore();
+  }
 
   // name tag: a flat slate pill with a hairline edge and a status dot. The dot is the only colour.
   ctx.font = '600 9.5px system-ui, sans-serif';

@@ -22,6 +22,7 @@ import { BELL, HUDDLE, huddleDue } from './world/huddle';
 import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, assignSeats, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
 import { applyPetCmd, applyPetSnap, goHome, initPet, petBus, stableAuthority, type AuthorityState, petCmdFor, petRegistry, petSnap, playTick, stepPet, type PetCmd, type PetSnap, type PetState } from './world/pets';
 
+import { figureImage } from './agentArt';
 import type { EditTool } from './EditorPanel';
 export type { EditTool };
 
@@ -35,6 +36,8 @@ interface Props {
   agentIntents?: Record<string, AgentIntent>;
   /** the head of people has rung the huddle bell (once a day): play the sound and tell everyone */
   onHuddle?: () => void;
+  /** when set, each frame writes where every agent stands on screen (canvas pixels) for the label overlay; leave unset and nothing is computed */
+  spotsRef?: React.MutableRefObject<{ id: string; x: number; y: number }[]>;
   /** the glow over the agents' wing, the same for everyone */
   wingState?: WingState | null;
   /** an agent's character was clicked */
@@ -1082,8 +1085,9 @@ export function OfficeCanvas(props: Props) {
           const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
           if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'needs', text: 'Needs you: ' + (ctxA.intents?.[a.id]?.title ?? 'something is waiting') });
           else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Talking to ' + firstName(p.agents.find((x) => x.id === s.trip!.to)?.name ?? 'a colleague') });
-          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
+          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, art: figureImage(a.name), name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
+        if (p.spotsRef) { const out = p.spotsRef.current; out.length = 0; for (const [id, sim] of agentSims) out.push({ id, x: ox + sim.x * TILE * scale, y: oy + (sim.y - 0.5) * TILE * scale }); }
         setAgentReporting(agentBubbles.some((b) => b.kind === 'needs'));
         for (const id of [...agentSims.keys()]) if (!seenIds.has(id)) agentSims.delete(id);
         // the sound of the room: the keyboards of everyone seated near me

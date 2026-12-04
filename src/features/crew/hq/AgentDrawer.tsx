@@ -19,6 +19,7 @@ import { ClampedText } from '../components/ClampedText';
 import { ChatThread } from './ChatThread';
 import { AgentLimitBox } from './AgentLimits';
 import { AgentModelBox } from './AgentModel';
+import { wastedRuns } from './asks';
 import { UsageChip } from './UsageView';
 import { Btn, Chip, EmptyState, Eyebrow, Face, LoadingRows, Prose, StatusLine } from './ui';
 import type { HqData } from './useHq';
@@ -35,6 +36,8 @@ const SOURCE_LABEL: Record<string, string> = { proposal_outcome: 'from a decisio
 const human = (s: string) => { const t = s.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 function Overview({ agent }: { agent: CrewAgent }) {
+  const recentRuns = useCrewRuns(agent.id);
+  const waste = wastedRuns(recentRuns.data ?? [])[0];
   const priv = useCrewPrivate();
   const access = useAgentAccess();
   const agents = useCrewAgents();
@@ -58,10 +61,13 @@ function Overview({ agent }: { agent: CrewAgent }) {
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">Reports to {boss ? <Chip>{boss.name.split(' ')[0]}</Chip> : <Chip tone="signal">You</Chip>}{reports.length ? <>· Leads {reports.map((r) => <Chip key={r.id}>{r.name.split(' ')[0]}</Chip>)}</> : null}</p>
       </section>
       {p ? (
+        <>
         <section className="grid grid-cols-2 gap-2 text-sm">
           <AgentModelBox agentId={agent.id} name={agent.name} model={p.model} effort={p.effort ?? null} advisor={p.advisor_model} account={p.claude_account ?? null} />
           <AgentLimitBox agentId={agent.id} privateMax={p.max_runs_per_day} maxPending={p.max_pending} />
         </section>
+        {waste ?<p className="rounded-xl border border-[hsl(var(--hq-warn)/0.4)] bg-[hsl(var(--hq-warn)/0.08)] p-2.5 text-xs" data-testid="waste-hint"><span className="font-bold">{waste.wasted} of the last {waste.total} runs were wasted</span> ({waste.timeouts} timed out, {waste.empty} wrote nothing). {waste.suggestion} Nothing is changed for you.</p> : null}
+        </>
       ) : null}
       {p ? (
         <section className="space-y-2">

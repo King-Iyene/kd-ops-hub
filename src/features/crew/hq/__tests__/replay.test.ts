@@ -69,3 +69,20 @@ describe('playing', () => {
     expect(revealed(0, 5, 1000)).toBe(0);
   });
 });
+
+import { chaptersOf, type ReplayEvent } from '../replay';
+describe('chaptersOf', () => {
+  const ev = (min: number, kind: ReplayEvent['kind'] = 'message'): ReplayEvent => ({ id: String(min) + kind, at: min * 60_000, kind, agentId: null, text: '', tone: 'neutral' });
+  it('is empty for an empty day and one chapter for a busy burst', () => {
+    expect(chaptersOf([])).toEqual([]);
+    expect(chaptersOf([ev(0), ev(5), ev(9)]).length).toBe(1);
+  });
+  it('splits at long quiet gaps and names each chapter for its main kind', () => {
+    const c = chaptersOf([ev(0), ev(2), ev(90, 'run'), ev(92, 'run'), ev(95, 'decision')]);
+    expect(c.map((x) => [x.start, x.end, x.title])).toEqual([[0, 1, 'Messages'], [2, 4, 'Runs']]);
+  });
+  it('never makes more chapters than asked for', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ev(i * 60));
+    expect(chaptersOf(many, 4).length).toBe(4);
+  });
+});

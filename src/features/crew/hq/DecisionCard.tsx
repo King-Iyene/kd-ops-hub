@@ -241,7 +241,7 @@ export function DecisionCard({ item, ...c }: { item: DecisionItem } & Common) {
 }
 
 /** One line per decision, for list mode and the compact lists. */
-export function DecisionRow({ item, byId, selected, onSelect, compact }: { item: DecisionItem; byId: Map<string, CrewAgent>; selected?: boolean; onSelect: () => void; compact?: boolean }) {
+export function DecisionRow({ item, byId, selected, onSelect, compact, reason }: { item: DecisionItem; byId: Map<string, CrewAgent>; selected?: boolean; onSelect: () => void; compact?: boolean; /** why it is high in the queue, from the rules in insights.ts */ reason?: string }) {
   const agentId = item.kind === 'proposal' ? item.proposal.agent_id : item.kind === 'question' ? item.message.from_agent : item.order.agent_id;
   const agent = agentId ? byId.get(agentId) : undefined;
   const title = item.kind === 'proposal' ? item.proposal.summary : item.kind === 'question' ? item.message.body : item.order.text;
@@ -251,7 +251,7 @@ export function DecisionRow({ item, byId, selected, onSelect, compact }: { item:
       {agent ? <Face agent={agent} size={compact ? 24 : 32} /> : <span className="h-10 w-10 shrink-0 rounded-full bg-muted" aria-hidden />}
       <span className="min-w-0 flex-1">
         <span className={cn('text-sm font-semibold [overflow-wrap:anywhere]', compact ? 'line-clamp-1' : 'line-clamp-2')}>{title}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{agent?.name.split(' ')[0]} · {ago(item.at)}{chip}{agent && !agent.active ? <Chip>Left the team</Chip> : null}</span>
+        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{agent?.name.split(' ')[0]} · {ago(item.at)}{chip}{reason && reason !== 'new' ? <Chip tone="warn">{reason}</Chip> : null}{agent && !agent.active ? <Chip>Left the team</Chip> : null}</span>
       </span>
       <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
     </button>

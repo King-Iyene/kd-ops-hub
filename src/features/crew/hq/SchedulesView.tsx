@@ -5,6 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ago } from '../helpers';
 import { buildCron, localOffsetMinutes, looksLikeCron, tooOften, type ScheduleSpec } from './cronBuild';
 import { cronWords, scheduleHealth, type ScheduleRow } from './dataSheets';
+import { scheduleCause } from './asks';
 import { useSchedules, useSetSchedule } from './hooks';
 import { Btn, Chip, EmptyState, ErrorState, HqCard, LoadingRows } from './ui';
 
@@ -87,7 +88,7 @@ export function SchedulesView() {
                   <Btn tone="ghost" className="min-h-8 px-3 py-1" disabled={set.isPending} onClick={() => toggle(r)}>{r.active ? 'Switch off' : 'Switch on'}</Btn>
                 </span>
               ) : <span className="text-[11px] text-muted-foreground">Changed in code only</span>}
-              {h === 'failed' && r.last_message ? <span className="w-full break-words text-xs text-muted-foreground">{r.last_message}</span> : null}
+              {h === 'failed' && r.last_message ? <span className="w-full break-words text-xs text-muted-foreground"><span className="block font-semibold text-foreground">{scheduleCause(r.last_message).cause}</span><span className="block">Stops: {scheduleCause(r.last_message).stops}</span><span className="block opacity-70">{r.last_message}</span></span> : null}
               {editing === r.jobname ? <Editor key={r.jobname} row={r} onClose={() => setEditing(null)} /> : null}
             </li>
           );

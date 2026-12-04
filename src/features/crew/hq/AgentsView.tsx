@@ -1,4 +1,5 @@
 // AGENTS: the team as cards, with who reports to whom drawn as a small tree, and a search. A card opens the profile drawer.
+import { HealthBoard } from './OverviewCards';
 import { useMemo, useState } from 'react';
 import { MessageSquare, Search } from 'lucide-react';
 import type { CrewAgent } from '../crewDb';
@@ -81,6 +82,7 @@ export function AgentsView({ data, onOpen, sub, onSub }: { data: HqData; onOpen:
       {sub === 'usage' ? <UsageView data={data} /> : (
       <>
       <div className="space-y-5">
+        <HealthBoard data={data} />
         <HiringGaps data={data} />
         <VoicesCard agents={data.agents} />
         <HqCard flat className="hq-pad"><Eyebrow>Who reports to whom</Eyebrow><div className="mt-3"><OrgChart tree={tree} onOpen={onOpen} paused={paused} /></div></HqCard>

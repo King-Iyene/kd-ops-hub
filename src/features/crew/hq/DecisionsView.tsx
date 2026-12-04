@@ -11,6 +11,8 @@ import type { CrewAgent, CrewProposal } from '../crewDb';
 import { useHqActions } from './actions';
 import { DecisionCard, DecisionRow } from './DecisionCard';
 import { useHotkeys } from './hotkeys';
+import { rankNeeds } from './insights';
+import { AsksPanel } from './AsksPanel';
 import { isBulkSafe, questionLabel, resolveSelection, stepIndex, type DecisionItem, type Navigate } from './logic';
 import { PickupChip, SentReceipts } from './Receipts';
 import { WithAgentGroup } from './WithAgentGroup';
@@ -51,6 +53,12 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
   useEffect(() => { if (focusId) { setSelected(focusId); setMode('stack'); setSub('now'); } }, [focusId]);
 
   const ids = useMemo(() => data.items.map((i) => i.id), [data.items]);
+  // why each decision is where it is (age, money, risk, an agent blocked): plain rules, shown as a chip
+  const reasons = useMemo(() => {
+    const now = Date.now();
+    const text = (i: DecisionItem) => (i.kind === 'proposal' ? i.proposal.summary : i.kind === 'question' ? i.message.body : i.order.text);
+    return new Map(rankNeeds(data.items.map((i) => ({ id: i.id, at: i.at, text: text(i), risk: i.kind === 'proposal' ? (i.proposal.risk as 'low' | 'medium' | 'high') : undefined, blocksAgent: i.kind !== 'proposal' })), now).map((r) => [r.id, r.reason] as const));
+  }, [data.items]);
   const sel = resolveSelection(ids, selected, lastIndex.current);
   useEffect(() => { if (sel.index >= 0) lastIndex.current = sel.index; }, [sel.index]);
   useEffect(() => { if (sel.id !== selected) setSelected(sel.id); }, [sel.id, selected]);
@@ -126,15 +134,17 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
                 </div>
                 {total > 1 ? <p className="text-center text-xs text-muted-foreground xl:hidden">Up next: {nextTitle(data.items[stepIndex(sel.index, 1, total)])}</p> : null}
               </div>
-              <QueuePanel items={data.items} byId={data.byId} selectedId={sel.id} onSelect={setSelected} onApproveMany={(ps) => ps.forEach((p) => actions.approve(p))} busy={actions.deciding} />
+              <QueuePanel reasons={reasons} items={data.items} byId={data.byId} selectedId={sel.id} onSelect={setSelected} onApproveMany={(ps) => ps.forEach((p) => actions.approve(p))} busy={actions.deciding} />
             </div>
           ) : null}
 
           {total > 0 && mode === 'list' ? (
             <ul className="space-y-2" aria-label="Decisions waiting">
-              {data.items.map((i) => <li key={i.id}><DecisionRow item={i} byId={data.byId} compact={density === 'compact'} selected={i.id === sel.id} onSelect={() => { setSelected(i.id); setMode('stack'); }} /></li>)}
+              {data.items.map((i) => <li key={i.id}><DecisionRow reason={reasons.get(i.id)} item={i} byId={data.byId} compact={density === 'compact'} selected={i.id === sel.id} onSelect={() => { setSelected(i.id); setMode('stack'); }} /></li>)}
             </ul>
           ) : null}
+
+          {total > 0 ? <AsksPanel items={data.items} byId={data.byId} onNavigate={onNavigate} /> : null}
 
           <SentReceipts byId={data.byId} paused={paused} />
 
@@ -175,7 +185,7 @@ export function DecisionsView({ focusId, initialSub, onNavigate }: { focusId?: s
 const riskOf = (i: DecisionItem): 'high' | 'medium' | 'low' | 'ask' => (i.kind === 'proposal' ? (i.proposal.risk === 'high' ? 'high' : i.proposal.risk === 'medium' ? 'medium' : 'low') : i.kind === 'order' ? 'high' : 'ask');
 
 /** The whole stack at a glance, beside the card in front: how many wait, how urgent, how old, and a row for each one to jump to. */
-function QueuePanel({ items, byId, selectedId, onSelect, onApproveMany, busy }: { items: DecisionItem[]; byId: Map<string, CrewAgent>; selectedId: string | null; onSelect: (id: string) => void; onApproveMany: (p: CrewProposal[]) => void; busy: boolean }) {
+function QueuePanel({ reasons, items, byId, selectedId, onSelect, onApproveMany, busy }: { reasons: Map<string, string>; items: DecisionItem[]; byId: Map<string, CrewAgent>; selectedId: string | null; onSelect: (id: string) => void; onApproveMany: (p: CrewProposal[]) => void; busy: boolean }) {
   const [sure, setSure] = useState(false);
   const safe = items.filter(isBulkSafe);
   const count = (r: ReturnType<typeof riskOf>) => items.filter((i) => riskOf(i) === r).length;
@@ -205,7 +215,7 @@ function QueuePanel({ items, byId, selectedId, onSelect, onApproveMany, busy }: 
         </div>
       ) : null}
       <ul className="max-h-[28rem] space-y-1.5 overflow-y-auto pr-1" aria-label="Decision queue">
-        {items.map((i) => <li key={i.id}><DecisionRow item={i} byId={byId} compact selected={i.id === selectedId} onSelect={() => onSelect(i.id)} /></li>)}
+        {items.map((i) => <li key={i.id}><DecisionRow reason={reasons.get(i.id)} item={i} byId={byId} compact selected={i.id === selectedId} onSelect={() => onSelect(i.id)} /></li>)}
       </ul>
     </aside>
   );
