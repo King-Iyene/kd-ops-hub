@@ -21,7 +21,7 @@ export function voiceFor(slug: string): VoiceProfile {
 }
 
 /** Text that is pleasant to hear: no markdown marks, no raw ids, no links read letter by letter. */
-export function speakable(text: string): string {
+export function speakable(text: string, max = 900): string {
   return text
     .replace(/```[\s\S]*?```/g, ' code omitted. ')
     .replace(/https?:\/\/\S+/g, ' a link ')
@@ -29,7 +29,7 @@ export function speakable(text: string): string {
     .replace(/[*_`#>|~]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 900);
+    .slice(0, max);
 }
 
 export const canSpeak = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;

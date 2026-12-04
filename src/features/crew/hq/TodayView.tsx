@@ -15,6 +15,7 @@ import { computeHandoffs, isBusy, type Navigate } from './logic';
 import { usePausedIds } from './pause';
 import { PickupChip } from './Receipts';
 import { PdfButton } from './PdfButton';
+import { VoicePlayer } from './VoicePlayer';
 import { briefReport } from './report';
 import { Btn, Chip, EmptyState, ErrorState, Eyebrow, Face, HqCard, Kbd, LoadingRows, Prose, Section } from './ui';
 import { Composer, AttachmentThumbs } from './Composer';
@@ -88,6 +89,7 @@ export function Brief({ data, onSend }: { data: HqData; onSend: ReturnType<typeo
           ) : brief ? <Prose text={brief.body} lines={hasThread ? 8 : 6} className="[&_p]:text-[15px]" /> : (
             <p className="text-sm text-muted-foreground">{closed ? `You marked this brief done. ${first} writes the next one in the morning, or ask for a fresh one now.` : 'No brief yet. Your Chief of Staff writes one each morning after the stand-up; ask for one now and it will be here when they have it.'}</p>
           )}
+          {brief && author ? <VoicePlayer id={brief.id} text={brief.body} slug={author.slug} name={author.name} /> : null}
           {author ? (
             <Composer ariaLabel={`Message ${first}`} value={text} onChange={setText} sending={onSend.sending} placeholder={brief ? `Reply to ${first}, or ask a follow-up…` : `Ask ${first} for today's brief…`}
               onSubmit={(files, done) => onSend.send(author.id, text.trim(), 'brief', () => { setSentAt(new Date().toISOString()); setText(''); done(); }, files)} />

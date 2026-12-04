@@ -9,6 +9,7 @@ import { ago } from '../helpers';
 import type { HqActions } from './actions';
 import { successorAnswer } from './logic';
 import { PickupChip } from './Receipts';
+import { VoicePlayer } from './VoicePlayer';
 import { Btn, Chip, Face } from './ui';
 import type { HqData } from './useHq';
 
@@ -41,6 +42,7 @@ export function UpdateCard({ m, data, actions, paused, focus }: { m: CrewMessage
           {collapsed ? <button type="button" onClick={() => setCollapsed(false)} className="mt-1 block w-full truncate text-left text-[13px] text-foreground/80">{m.body}</button> : <ClampedText text={m.body} lines={5} className="mt-1" textClassName="text-[15px] font-medium leading-relaxed text-foreground" buttonClassName="text-[hsl(var(--hq-signal-ink))]" />}
         </div>
       </div>
+      {!collapsed && agent ? <VoicePlayer id={m.id} text={m.body} slug={agent.slug} name={agent.name} className="mt-3" /> : null}
       {collapsed ? null : <div className="mt-2 flex flex-wrap items-center gap-2">
         {target ? <Btn tone="soft" aria-pressed={open} onClick={() => setOpen(!open)}><MessageSquare className="h-4 w-4" />Reply</Btn> : <span className="text-xs text-muted-foreground">Nobody took over their work, so there is nobody to reply to.</span>}
         <Btn tone="soft" aria-label="Got it" onClick={() => actions.markUpdateRead([m.id])}><Check className="h-4 w-4" />Got it</Btn>

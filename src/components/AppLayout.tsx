@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { NotificationBell } from '@/components/NotificationBell';
 import { CrewMailbox } from '@/features/crew/CrewMailbox';
 import { DesktopAgentHeaderButton } from '@/features/timetrack/pages/activity/shared';
 import { ProfileDropdown } from '@/components/ProfileDropdown';
-import { inDesktopApp } from '@/features/office/desktopApp';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { ViewAsBanner } from '@/components/ViewAsBanner';
 import { ImpersonationBanner } from '@/components/ImpersonationBanner';
@@ -113,12 +112,32 @@ function getRouteTitle(pathname: string): string {
   return '';
 }
 
+/** The office and Crew HQ are one world: while you are in it the KDOps sidebar stays collapsed (and dark, like the HQ), and goes back to how it was when you leave. */
+function WorldSidebar({ world }: { world: boolean }) {
+  const { open, setOpen, isMobile } = useSidebar();
+  const was = useRef<boolean | null>(null);
+  const now = useRef({ open, setOpen });
+  now.current = { open, setOpen };
+  useEffect(() => {
+    if (isMobile) return;
+    if (world && was.current === null) {
+      was.current = now.current.open;
+      if (now.current.open) now.current.setOpen(false);
+    } else if (!world && was.current !== null) {
+      const before = was.current;
+      was.current = null;
+      if (before && !now.current.open) now.current.setOpen(true);
+    }
+  }, [world, isMobile]);
+  return null;
+}
+
 export default function AppLayout() {
   const effectiveRole = useEffectiveRole();
   const location = useLocation();
   const pageTitle = getRouteTitle(location.pathname);
-  // In the KD Ops desktop app the Office takes the whole window: no top bar (just the profile picture floats in the corner) and no padding
-  const officeFull = inDesktopApp() && location.pathname.startsWith('/office');
+  // The Office and Crew HQ (one world) take the whole window, in the browser and in the desktop app: no top bar (just the profile picture floats in the corner), no padding, a collapsed dark sidebar
+  const officeFull = location.pathname === '/crew' || location.pathname.startsWith('/office');
   useTimeOfDay();
   useIdleTimeout();
   // note that I am using the app (once when it opens, then every two minutes) so everyone sees who is active, not only people inside the Office
@@ -169,11 +188,12 @@ export default function AppLayout() {
       </a>
       <OfflineBanner />
       <SidebarProvider>
+        <WorldSidebar world={officeFull} />
         {/* Sidebar hidden entirely on mobile — bottom MobileNav handles
             navigation there, and shadcn's <Sidebar> already collapses to
             a Sheet on mobile which felt redundant once the bottom nav
             was in place. md:flex re-enables it from tablet up. */}
-        <div className="hidden md:flex">
+        <div className={officeFull ? 'hidden md:flex kd-world-sidebar' : 'hidden md:flex'}>
           <AppSidebar />
         </div>
         <div className="flex-1 flex flex-col min-w-0">

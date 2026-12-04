@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { seasonFor, skyState, type SeasonMode, type TimeMode } from './world/sky';
 import { phaseOf, seasonBadge } from './SkyPanel';
-import { inDesktopApp } from './desktopApp';
 
 /** The small sky pill on the map: the hour and the Nigerian season, the same for everyone. Admins can click it to change the sky. */
 export function SkyControl({ timeMode, seasonMode, canEdit, onOpen }: {
@@ -26,7 +25,7 @@ export function SkyControl({ timeMode, seasonMode, canEdit, onOpen }: {
         : <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />)}
     </>
   );
-  const cls = (inDesktopApp() ? 'ko absolute right-[4.5rem] top-3 z-10' : 'ko absolute right-3 top-3 z-10')
+  const cls = 'ko absolute right-[4.5rem] top-3 z-10'
     + ' flex h-8 max-w-[calc(100%-1.5rem)] items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border border-white/[0.08] bg-background/55 px-2.5 text-xs font-semibold opacity-75 shadow-md backdrop-blur-md transition-all duration-150 hover:opacity-100 focus-visible:opacity-100'
     + (open ? ' px-3 opacity-100' : '');
   const hover = { onMouseEnter: () => setOpen(true), onMouseLeave: () => setOpen(false) };
