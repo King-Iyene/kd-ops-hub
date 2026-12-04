@@ -18,7 +18,8 @@ describe('Time Track filter bar stays in view', () => {
   });
   it('the layout does not make the content box a scrolling box inside Time Track', () => {
     const layout = readFileSync(resolve(__dirname, '../../../components/AppLayout.tsx'), 'utf8');
-    expect(layout).toMatch(/pathname\.startsWith\('\/timetrack'\) \? 'overflow-visible' : 'overflow-auto'/);
+    // Time Track and Crew HQ both let the page scroll (not the content box); every other page keeps the scrolling box
+    expect(layout).toMatch(/pathname\.startsWith\('\/timetrack'\) \|\| location\.pathname\.startsWith\('\/crew'\) \? 'overflow-visible' : 'overflow-auto'/);
     expect(layout).toMatch(/header[\s\S]{0,400}h-14[\s\S]{0,200}sticky top-0 z-20/); // the header it pins under
   });
 });

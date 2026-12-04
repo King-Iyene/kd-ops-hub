@@ -101,3 +101,12 @@ export function useDecideAccess() {
 export function useSchedules(enabled = true) {
   return useSupabaseQuery<ScheduleRow[]>([...KEY, 'schedules'], () => cdb.rpc('crew_schedules') as never, { enabled, staleTime: 60_000, retry: 1 });
 }
+
+/** The owner changes a schedule or switches a job off or on. A button press, never a render. The database refuses anything it should not do and says why. */
+export function useSetSchedule() {
+  const qc = useQueryClient();
+  return useSupabaseMutation<null, { jobname: string; schedule?: string; active?: boolean }>(
+    (v) => cdb.rpc('crew_set_schedule', { p_jobname: v.jobname, p_schedule: v.schedule ?? null, p_active: v.active ?? null }) as never,
+    { onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) },
+  );
+}

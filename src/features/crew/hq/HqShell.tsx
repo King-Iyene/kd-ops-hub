@@ -103,7 +103,7 @@ export function HqShell() {
       <div className="flex gap-5">
         {/* the rail: icons and labels, collapsible; a bottom bar on a phone (below) */}
         <nav aria-label="Crew HQ sections" onKeyDown={onNavKey} className={cn('hidden shrink-0 transition-[width] duration-200 md:block', expanded ? 'w-52' : 'w-[4.25rem]')}>
-          <div className="hq-rail sticky top-0 flex flex-col gap-1 rounded-2xl p-2">
+          <div className="hq-rail sticky top-[4.5rem] flex flex-col gap-1 rounded-2xl p-2">
             <div className={cn('mb-1 flex items-center gap-2 px-2 py-2', !expanded && 'justify-center px-0')}>
               <span className="hq-mark shrink-0" aria-hidden>C</span>
               {expanded ? <span className="min-w-0"><span className="block text-sm font-bold leading-tight">Crew HQ</span><span className="block text-[11px] text-muted-foreground">Mission control</span></span> : null}
