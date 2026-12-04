@@ -13,10 +13,10 @@ export function SideTitle({ title, count, open, onToggle, right }: { title: stri
     <div className="mb-1.5 flex items-center gap-2">
       <button type="button" onClick={onToggle} aria-expanded={open} className="group flex min-w-0 flex-1 items-center gap-2 text-left">
         <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#ff8a3d] shadow-[0_0_8px_#ff8a3d]" />
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#ffd0a8]/85 transition-colors group-hover:text-[#ffd0a8]">{title}</span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e7e8e0]/85 transition-colors group-hover:text-[#e7e8e0]">{title}</span>
         {count !== undefined && <span className="font-mono text-[10.5px] font-semibold text-[#D6AC50]">{two(count)}</span>}
         <span className="h-px min-w-3 flex-1 bg-gradient-to-r from-[#ff8a3d]/35 to-transparent" />
-        <ChevronDown className={`h-3 w-3 shrink-0 text-[#ffd0a8]/50 transition-transform ${open ? '' : '-rotate-90'}`} />
+        <ChevronDown className={`h-3 w-3 shrink-0 text-[#e7e8e0]/50 transition-transform ${open ? '' : '-rotate-90'}`} />
       </button>
       {right}
     </div>
@@ -29,7 +29,7 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
     <div role="tablist" className="mb-1.5 flex items-center gap-3 border-b border-white/[0.06] px-0.5">
       {options.map((o) => (
         <button key={o.id} type="button" role="tab" aria-selected={value === o.id} onClick={() => onChange(o.id)}
-          className={`relative -mb-px pb-1.5 text-[11px] font-semibold transition-colors ${value === o.id ? 'text-[#ffd0a8]' : 'text-muted-foreground hover:text-foreground'}`}>
+          className={`relative -mb-px pb-1.5 text-[11px] font-semibold transition-colors ${value === o.id ? 'text-[#e7e8e0]' : 'text-muted-foreground hover:text-foreground'}`}>
           {o.label} <span className="font-mono text-[10px] opacity-70">{o.count}</span>
           {value === o.id && <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[#ff8a3d] shadow-[0_0_8px_#ff8a3d]" />}
         </button>
@@ -66,7 +66,7 @@ export function PersonRow({ avatar, name, isMe, color, statusLabel, where, speak
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[13px] font-semibold leading-tight">{name}</span>
-            {isMe && <span className="shrink-0 rounded bg-[#ff8a3d]/15 px-1 text-[9px] font-bold uppercase tracking-wider text-[#ffd0a8]">you</span>}
+            {isMe && <span className="shrink-0 rounded bg-[#ff8a3d]/15 px-1 text-[9px] font-bold uppercase tracking-wider text-[#e7e8e0]">you</span>}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
             <MapPin className="h-2.5 w-2.5 shrink-0 opacity-60" /><span className="truncate">{where}</span>
@@ -90,7 +90,7 @@ export function OfflineRow({ avatar, name, seen, active, onOpen }: { avatar: Ava
     <button type="button" onClick={onOpen} title={`See ${name}'s profile`} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground">
       <span className="relative shrink-0"><AvatarFace avatar={avatar} size={22} dim={!active} />{active && <span className="absolute -bottom-px -right-px h-2 w-2 rounded-full border border-popover bg-[#ff8a3d] shadow-[0_0_6px_#ff8a3d]" />}</span>
       <span className="min-w-0 flex-1 truncate text-[12px]">{name}</span>
-      <span className={`shrink-0 font-mono text-[9.5px] ${active ? 'text-[#ffd0a8]' : 'opacity-60'}`}>{active ? 'in the app' : seen}</span>
+      <span className={`shrink-0 font-mono text-[9.5px] ${active ? 'text-[#e7e8e0]' : 'opacity-60'}`}>{active ? 'in the app' : seen}</span>
     </button>
   );
 }

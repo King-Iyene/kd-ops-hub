@@ -289,7 +289,7 @@ export function ChatDialog({ open, onClose, meId, spaceName, people, conv, onCon
 
         {/* the conversation */}
         <section onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true); } }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }} onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); }} className={`${agentId && renderAgent ? 'hidden' : `${listOpen ? 'hidden' : 'flex'} sm:flex`} relative min-w-0 flex-1 flex-col`}>
-          {drag && <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#ff8a3d]/70 bg-[#080c0a]/90 text-center"><div><Paperclip className="mx-auto mb-2 h-7 w-7 text-[#ff8a3d]" /><p className="font-bold">Drop to attach</p><p className="text-xs text-muted-foreground">Pictures, PDFs, documents, sheets, zips, audio, video (up to 25 MB)</p></div></div>}
+          {drag && <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#ff8a3d]/70 bg-[#070b09]/90 text-center"><div><Paperclip className="mx-auto mb-2 h-7 w-7 text-[#ff8a3d]" /><p className="font-bold">Drop to attach</p><p className="text-xs text-muted-foreground">Pictures, PDFs, documents, sheets, zips, audio, video (up to 25 MB)</p></div></div>}
           <header className="flex items-center gap-3 border-b border-[#ff8a3d]/10 bg-gradient-to-r from-[#ff8a3d]/[0.07] to-transparent px-4 py-3">
             <button type="button" aria-label="Back to conversations" onClick={() => setListOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10 sm:hidden"><ArrowLeft className="h-4 w-4" /></button>
             {other ? <AvatarFace avatar={other.avatar} size={34} dim={!other.online && !other.active} /> : <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-primary/20 text-primary"><Users className="h-4 w-4" /></span>}
@@ -346,7 +346,7 @@ export function ChatDialog({ open, onClose, meId, spaceName, people, conv, onCon
                             </div>
                           )}
                           <div className={`rounded-2xl px-3 py-2 ${!mine && m.mentions.includes(meId) ? 'ring-1 ring-[#D6AC50]/60 ' : ''}${mine ? 'rounded-br-md bg-gradient-to-br from-[#0a86b4] to-[#006994] text-white shadow-[0_8px_20px_-10px_rgba(0,160,220,.8)]' : 'rounded-bl-md border border-white/[0.06] bg-white/[0.06]'}`}>
-                            {!mine && conv === ALL && !sameSender && <p className="mb-0.5 truncate text-[11.5px] font-bold text-[#ffd0a8]/85">{who?.name ?? 'Someone'}</p>}
+                            {!mine && conv === ALL && !sameSender && <p className="mb-0.5 truncate text-[11.5px] font-bold text-[#e7e8e0]/85">{who?.name ?? 'Someone'}</p>}
                             {m.body && m.body !== '(picture)' && m.body !== '(file)' && <p className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed"><Body text={m.body} /></p>}
                             {m.img && <div className={m.body && m.body !== '(picture)' ? 'mt-1.5' : ''}><ChatImage path={m.img} /></div>}
                             {m.file_path && <div className={m.body && m.body !== '(file)' ? 'mt-1.5' : ''}><ChatFile m={m} /></div>}
@@ -380,7 +380,7 @@ export function ChatDialog({ open, onClose, meId, spaceName, people, conv, onCon
               <div className="mb-2 flex flex-wrap gap-2">
                 {files.map((f, i) => (
                   <div key={i} className="group relative flex max-w-[15rem] items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] p-1.5 pr-7 text-xs">
-                    {previews[i] ? <img src={previews[i] ?? ''} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#ff8a3d]/10 text-[#ffd0a8]"><Paperclip className="h-4 w-4" /></span>}
+                    {previews[i] ? <img src={previews[i] ?? ''} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#ff8a3d]/10 text-[#e7e8e0]"><Paperclip className="h-4 w-4" /></span>}
                     <span className="min-w-0"><span className="block truncate font-semibold">{f.name}</span><span className="opacity-60">{formatBytes(f.size)}</span></span>
                     <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/40 opacity-70 hover:opacity-100"><X className="h-3 w-3" /></button>
                   </div>
@@ -401,7 +401,7 @@ export function ChatDialog({ open, onClose, meId, spaceName, people, conv, onCon
               <div className="flex items-end gap-1 rounded-2xl bg-white/[0.05] p-1.5 ring-1 ring-inset ring-white/[0.08] transition focus-within:bg-white/[0.07] focus-within:ring-[#ff8a3d]/45">
                 <input ref={fileRef} type="file" multiple className="hidden" onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
                 <button type="button" aria-label="Attach files" title="Attach files. You can also paste a picture or drag files here." onClick={() => fileRef.current?.click()} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-white/[0.1] hover:text-foreground"><Paperclip className="h-[18px] w-[18px]" /></button>
-                <button type="button" data-emoji-toggle aria-label="Emoji" title="Emoji" aria-pressed={emoFor === 'composer'} onClick={() => setEmoFor(emoFor === 'composer' ? null : 'composer')} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition hover:bg-white/[0.1] ${emoFor === 'composer' ? 'bg-white/[0.1] text-[#ffd0a8]' : 'text-muted-foreground hover:text-foreground'}`}><Smile className="h-[18px] w-[18px]" /></button>
+                <button type="button" data-emoji-toggle aria-label="Emoji" title="Emoji" aria-pressed={emoFor === 'composer'} onClick={() => setEmoFor(emoFor === 'composer' ? null : 'composer')} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition hover:bg-white/[0.1] ${emoFor === 'composer' ? 'bg-white/[0.1] text-[#e7e8e0]' : 'text-muted-foreground hover:text-foreground'}`}><Smile className="h-[18px] w-[18px]" /></button>
                 <textarea ref={taRef} value={text} maxLength={MAX_BODY} rows={1} onChange={(e) => { setText(e.target.value); setSel(0); }}
                   onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
                   onKeyDown={(e) => {

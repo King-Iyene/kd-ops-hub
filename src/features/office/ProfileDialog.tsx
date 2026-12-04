@@ -56,9 +56,9 @@ export function ProfileDialog({ x, y, onClose, name, avatar, online, presence, s
           <div className="relative px-4 pb-4">
             <div className="-mt-10 flex items-end gap-3">
               {avatar && (
-                <span className="relative shrink-0 rounded-full bg-[#0a110e] p-[3px]" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 22px ${color}${away ? '00' : '55'}` }}>
+                <span className="relative shrink-0 rounded-full bg-[#0b120e] p-[3px]" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 22px ${color}${away ? '00' : '55'}` }}>
                   <AvatarFace avatar={avatar} size={64} dim={away} />
-                  <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-[#0a110e]" style={{ background: color }} aria-label={presence ? presence.label : online ? 'Online' : 'Offline'} />
+                  <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-[#0b120e]" style={{ background: color }} aria-label={presence ? presence.label : online ? 'Online' : 'Offline'} />
                 </span>
               )}
               {role ? <span className="mb-1 ml-auto rounded-md border border-[#D6AC50]/35 bg-[#D6AC50]/10 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#E6C275]">{role}</span> : null}

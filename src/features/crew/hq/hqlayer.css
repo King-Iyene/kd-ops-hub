@@ -193,7 +193,7 @@
 
 /* ONE palette for every Crew surface (the glass sheet, the Command Center, the agent panel, the banner): the app's own theme tokens are re-pointed, so every
    screen inside (Today, Decisions, Work, Agents, Meetings, Memory, Settings and all their cards, chips, inputs and buttons) takes the Overlay look, light or dark app. */
-.hql-sheet.crew-hq.hq-lb.hq-lb, .hq-cc.crew-hq.hq-lb.hq-lb, .hq-notif.hq-notif.crew-hq {
+.hql-sheet.crew-hq.hq-lb.hq-lb, .hq-cc.crew-hq.hq-lb.hq-lb, .hq-profile.crew-hq.hq-lb.hq-lb, .hq-notif.hq-notif.crew-hq {
   color-scheme: dark;
   --background: 150 20% 5%; --foreground: 60 10% 90%;
   --card: 150 14% 9%; --card-foreground: 60 10% 90%;
@@ -219,3 +219,39 @@
 
 /* the slide-in panels (inbox, agent) carry crew-hq + hq-lb, whose position: relative beat Tailwind .fixed and dropped them below the screen: keep them fixed */
 .crew-hq.hq-lb.hq-lb.fixed { position: fixed; }
+/* the profile card you get from clicking an agent's name, in the Overlay look */
+.hq-profile.crew-hq.hq-lb.hq-lb { background: rgba(8, 12, 10, 0.96); border: 1px solid rgba(231, 232, 224, 0.28); border-top: 2px solid #ff8a3d; border-radius: 0; padding: 22px; gap: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65); color: #e7e8e0; }
+.hq-profile [class*='rounded-']:not(.rounded-full):not([class*='rounded-full']) { border-radius: 0; }
+.hq-profile h2 { font: 400 17px 'Perpetua Titling MT', Perpetua, 'Palatino Linotype', Georgia, serif; letter-spacing: 0.16em; text-transform: uppercase; color: #f1f2f3; }
+.hq-profile dt, .hq-profile [class*='text-foreground/7'] { font: 10.5px 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa59d; }
+.hq-profile dd, .hq-profile p { color: #e7e8e0; }
+.hq-profile .border-t { border-color: rgba(231, 232, 224, 0.2); }
+.hq-profile button { border-radius: 0; font-family: 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+.hq-profile textarea { background: rgba(231, 232, 224, 0.05); border: 1px solid rgba(231, 232, 224, 0.28); color: #e7e8e0; border-radius: 0; }
+.hq-profile::before { display: none; }
+/* roll up / roll down for the docks and the brief strip */
+.hql-dock h2 { padding: 0; }
+.hql-fold { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 11px 16px 9px; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.hql-fold:hover { background: rgba(231, 232, 224, 0.06); }
+.hql-fold:focus-visible { outline: 1px solid #e7e8e0; outline-offset: -2px; }
+.hql-fold span { flex: 1 1 auto; text-align: left; }
+.hql-fold i { font-style: normal; color: #e7e8e0; font-size: 12px; }
+.hql-dock[data-fold='1'] > :not(h2) { display: none; }
+.hql-dock[data-fold='1'] h2 { border-bottom: 0; }
+.hql-dock[data-fold='1'] { max-height: none; overflow: hidden; }
+.hql-fold-brief { all: unset; box-sizing: border-box; flex: 0 0 auto; cursor: pointer; font: 10px 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #9aa59d; padding: 6px 8px; border: 1px solid rgba(231, 232, 224, 0.28); }
+.hql-fold-brief:hover { color: #e7e8e0; border-color: #e7e8e0; }
+.hql-brief[data-fold='1'] > :not(.hql-fold-brief) { display: none; }
+.hql-brief[data-fold='1'] { flex: 0 0 auto; }
+
+/* the four corner menus (Today, Work, Agents, Settings...) and the status bar: brighter, bigger, on a dark glass strip so they read over the busy office */
+.hql-cp { padding: 5px 12px; background: rgba(8, 12, 10, 0.82); border: 1px solid rgba(231, 232, 224, 0.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 12.5px; font-weight: 600; gap: 20px; }
+.hql-cp button { color: #f4f5ee; }
+.hql-cp button b { color: #ff8a3d; font-weight: 600; }
+.hql-cp button:hover { color: #ffb37a; }
+.hql-cp button[aria-current='page'] { color: #fff; border-bottom-color: #ff8a3d; }
+.hql-lights { background: rgba(8, 12, 10, 0.82); border: 1px solid rgba(231, 232, 224, 0.28); border-bottom: 0; }
+.hql-lights ul { font-size: 12px; font-weight: 600; color: #f4f5ee; }
+
+/* a Crew component inside an Overlay panel (the chat thread, the reply box) declares its own .crew-hq, which reset the colours to the old blue theme: let it inherit the panel's palette instead */
+.hq-cc .crew-hq.crew-hq, .hql-sheet .crew-hq.crew-hq, .hq-profile .crew-hq.crew-hq { color-scheme: dark; --background: inherit; --foreground: inherit; --card: inherit; --card-foreground: inherit; --popover: inherit; --popover-foreground: inherit; --muted: inherit; --muted-foreground: inherit; --border: inherit; --input: inherit; --primary: inherit; --primary-foreground: inherit; --ring: inherit; --accent: inherit; --accent-foreground: inherit; --secondary: inherit; --secondary-foreground: inherit; --destructive: inherit; --hq-signal: inherit; --hq-signal-ink: inherit; --hq-ok: inherit; --hq-warn: inherit; --hq-risk: inherit; --hq-idle: inherit; --hq-meet: inherit; --hq-think: inherit; --hq-radius: inherit; --hq-radius-sm: inherit; --hq-accent: inherit; }

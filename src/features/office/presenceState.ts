@@ -4,7 +4,7 @@ import { isActiveRecently, seenLabel } from './lastSeen';
 export type PresenceKind = 'office' | 'app' | 'offline';
 export interface PresenceInfo { kind: PresenceKind; label: string; color: string }
 
-export const PRESENCE_COLOR: Record<PresenceKind, string> = { office: '#34d399', app: '#00ECFF', offline: '#94a3b8' };
+export const PRESENCE_COLOR: Record<PresenceKind, string> = { office: '#34d399', app: '#ff8a3d', offline: '#94a3b8' };
 
 /**
  * `inOffice`: the Office's online list shows them (a status such as "Busy" then says more). Otherwise, anybody seen in the app in the last

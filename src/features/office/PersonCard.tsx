@@ -43,8 +43,8 @@ export function PersonCard({ x, y, name, avatar, online, presence, status, sub, 
       <div className="relative pt-8">
         <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2">
           {avatar
-            ? <span className="block rounded-full bg-[#0a110e] p-[3px] drop-shadow-lg" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 18px ${color}${away ? '00' : '55'}` }}><AvatarFace avatar={avatar} size={56} dim={away} /></span>
-            : <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#D6AC50]/55 bg-[#0a110e] text-2xl text-[#E6C275]/80">+</span>}
+            ? <span className="block rounded-full bg-[#0b120e] p-[3px] drop-shadow-lg" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 18px ${color}${away ? '00' : '55'}` }}><AvatarFace avatar={avatar} size={56} dim={away} /></span>
+            : <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#D6AC50]/55 bg-[#0b120e] text-2xl text-[#E6C275]/80">+</span>}
         </div>
         <div className="animate-in fade-in zoom-in-95 kd-card relative overflow-hidden rounded-2xl px-3 pb-3 pt-10 text-center text-white duration-100">
           <p className="truncate text-[14.5px] font-bold leading-tight tracking-tight">{name}</p>

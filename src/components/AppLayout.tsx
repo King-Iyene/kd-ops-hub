@@ -282,7 +282,7 @@ export default function AppLayout() {
       <CommandPalette />
       <KeyboardShortcuts />
       <MobileNav />
-      <ChatWidget />
+      {officeFull ? null : <ChatWidget />}
       <CrewNotifier />
       {/* in the desktop app the office is full screen and the top bar (with the mailbox button) is gone: keep the mailbox panel, the standing mailbox and the F key working */}
       {officeFull ? <CrewMailbox headless /> : null}

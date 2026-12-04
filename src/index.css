@@ -162,49 +162,43 @@ input[type=number] {
      ever feels too intense, dial down the alphas in the .aurora-bg
      gradients further down (currently 0.65 / 0.55 / 0.45). */
   html.dark {
-    --background: 210 25% 8%;          /* near-black with slight warm shift */
-    --foreground: 200 25% 92%;
+    /* Overlay: green-black glass, bone text, one orange accent (same palette as Crew HQ) */
+    --background: 150 20% 5%;
+    --foreground: 60 10% 90%;
 
-    --card: 200 28% 13%;
-    --card-foreground: 200 25% 93%;
+    --card: 150 14% 9%;
+    --card-foreground: 60 10% 90%;
 
-    --popover: 200 30% 11%;
-    --popover-foreground: 200 25% 92%;
+    --popover: 150 16% 8%;
+    --popover-foreground: 60 10% 90%;
 
-    /* Primary stays brand-true; nudge a touch lighter for contrast on dark. */
-    --primary: 200 80% 55%;
-    --primary-foreground: 201 100% 8%;
+    --primary: 24 100% 62%;
+    --primary-foreground: 20 40% 8%;
 
-    --secondary: 200 18% 18%;
-    --secondary-foreground: 200 15% 80%;
+    --secondary: 150 10% 14%;
+    --secondary-foreground: 60 10% 82%;
 
-    --muted: 200 22% 16%;
-    --muted-foreground: 200 15% 64%;
+    --muted: 150 10% 13%;
+    --muted-foreground: 150 8% 68%;
 
-    --accent: 41 62% 58%;
-    --accent-foreground: 201 100% 8%;
+    --accent: 150 10% 15%;
+    --accent-foreground: 60 10% 92%;
 
-    --destructive: 0 70% 55%;
+    --destructive: 2 100% 66%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 200 22% 20%;
-    /* Was 18% — nearly indistinguishable from --card's 13%, so form fields
-       inside cards/dialogs read as borderless flat boxes. Bumped for a
-       clearly visible resting-state border without going as bright as
-       --border (used for stronger dividers). */
-    --input: 200 20% 26%;
-    --ring: 200 55% 50%;
+    --border: 150 8% 24%;
+    --input: 150 8% 26%;
+    --ring: 24 100% 62%;
 
-    /* Sidebar in dark mode keeps the dark-on-dark aesthetic with a touch
-       more contrast against the body so navigation always reads. */
-    --sidebar-background: 200 35% 6%;
-    --sidebar-foreground: 200 25% 88%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 200 100% 29%;
-    --sidebar-accent: 200 50% 14%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 200 30% 14%;
-    --sidebar-ring: 200 50% 48%;
+    --sidebar-background: 150 24% 4%;
+    --sidebar-foreground: 60 10% 86%;
+    --sidebar-primary: 24 100% 62%;
+    --sidebar-primary-foreground: 20 40% 8%;
+    --sidebar-accent: 150 12% 12%;
+    --sidebar-accent-foreground: 60 10% 94%;
+    --sidebar-border: 150 8% 18%;
+    --sidebar-ring: 24 100% 62%;
 
     --success: 152 50% 42%;
     --warning: 38 72% 52%;
