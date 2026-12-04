@@ -33,7 +33,7 @@ export const HALE_OFFICE = { x0: 54, y0: 11, x1: 61, y1: 18 } as const;
  * Things the executives do in the rooms. Each is a spot (the middle of a tile), the way they face there, and whether they sit. The tile of a seat is open to them
  * (like their own chair), so they can walk onto it, sit down, and later get up again.
  */
-export type ActivityKind = 'toilet' | 'lounge' | 'coffee';
+export type ActivityKind = 'toilet' | 'lounge' | 'coffee' | 'eat' | 'cooler' | 'window';
 export interface ActivitySpot { kind: ActivityKind; x: number; y: number; face: 0 | 1 | 2 | 3; sit: boolean; seconds: [number, number] }
 export const ACTIVITY_SPOTS: ActivitySpot[] = [
   // the three toilets on the east wall of the restrooms: the cistern is at the back (north), so they sit facing south
@@ -51,6 +51,16 @@ export const ACTIVITY_SPOTS: ActivitySpot[] = [
   { kind: 'coffee', x: 41.5, y: 25.5, face: 3, sit: false, seconds: [12, 22] },
   { kind: 'coffee', x: 40.5, y: 27.5, face: 2, sit: true, seconds: [30, 60] },
   { kind: 'coffee', x: 43.5, y: 27.5, face: 1, sit: true, seconds: [30, 60] },
+  // the two stools at the kitchen table, for meals (the table has the plate on it)
+  { kind: 'eat', x: 40.5, y: 27.5, face: 2, sit: true, seconds: [60, 120] },
+  { kind: 'eat', x: 43.5, y: 27.5, face: 1, sit: true, seconds: [60, 120] },
+  // the water cooler, between the two coffee places: a quick drink and a chat
+  { kind: 'cooler', x: 42.5, y: 25.5, face: 3, sit: false, seconds: [10, 20] },
+  // looking out of the windows along the north wall of the open floor, in the gaps between desks
+  { kind: 'window', x: 37.5, y: 12.5, face: 3, sit: false, seconds: [15, 35] },
+  { kind: 'window', x: 41.5, y: 12.5, face: 3, sit: false, seconds: [15, 35] },
+  { kind: 'window', x: 45.5, y: 12.5, face: 3, sit: false, seconds: [15, 35] },
+  { kind: 'window', x: 49.5, y: 12.5, face: 3, sit: false, seconds: [15, 35] },
 ];
 
 /** The rooms of the suite, each with its own roof. A roof is closed from outside and opens while you are inside that room, and when you zoom in close (a cutaway, like a doll's house). */
