@@ -50,13 +50,14 @@ function speakWithBrowser(say: string, slug: string): Promise<void> {
     u.rate = p.rate;
     u.onend = () => resolve();
     u.onerror = () => resolve();
+    try { window.speechSynthesis.resume(); } catch { /* a browser without resume */ }
     window.speechSynthesis.speak(u);
   });
 }
 
 /** An agent speaks. Uses the natural voice the owner chose for them when the voice model is ready, else a browser voice. Resolves when done. */
-export async function speak(text: string, slug: string): Promise<void> {
-  if (isQuiet()) return;
+export async function speak(text: string, slug: string, opts?: { force?: boolean }): Promise<void> {
+  if (!opts?.force && isQuiet()) return;   // quiet mode silences the automatic voices; a press of Play is the owner asking, so the player passes force
   const say = speakable(text);
   if (!say) return;
   const choice = voiceChoice(slug);

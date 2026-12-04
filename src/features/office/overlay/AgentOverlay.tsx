@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { AgentInfo } from '../world/agents';
 import type { AgentIntent } from '../world/intents';
-import { WING_COLOR, type WingState } from '../world/wingGlow';
+import { WING_COLOR, agentWingState, type WingState } from '../world/wingGlow';
 import { leaderEnd, placeCallouts, type Memory } from './layout';
 import './overlay.css';
 
@@ -14,10 +14,7 @@ const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…
 
 /** The state colour of an agent, the same four lights as the wing glow: green idle, violet working, orange needs you, grey offline. */
 export function agentState(a: Pick<AgentInfo, 'status'>, intent?: Pick<AgentIntent, 'wantsOwner'>): WingState {
-  if (a.status === 'offline') return 'offline';
-  if (intent?.wantsOwner || a.status === 'waiting_approval') return 'needs';
-  if (a.status === 'working' || a.status === 'thinking' || a.status === 'meeting') return 'working';
-  return 'idle';
+  return agentWingState(a, intent);
 }
 export function calloutText(a: Pick<AgentInfo, 'status' | 'activity'>, state: WingState, intent?: Pick<AgentIntent, 'title'>): string {
   if (state === 'needs' && intent?.title) return short(intent.title, 40);
@@ -26,7 +23,7 @@ export function calloutText(a: Pick<AgentInfo, 'status' | 'activity'>, state: Wi
 }
 
 /** `hq`: the Crew HQ version (concept 40): a bigger card with the role and the state word, a ring on the desk, a leader in the state colour, and a press opens the agent. */
-export function AgentOverlay({ agents, intents, spotsRef, hq = false, onPick }: { agents: AgentInfo[]; intents?: Record<string, AgentIntent>; spotsRef: React.MutableRefObject<Spot[]>; hq?: boolean; onPick?: (id: string) => void }) {
+export function AgentOverlay({ agents, intents, spotsRef, hq = false, compact = false, onPick }: { agents: AgentInfo[]; intents?: Record<string, AgentIntent>; spotsRef: React.MutableRefObject<Spot[]>; hq?: boolean; compact?: boolean; onPick?: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => agents.map((a) => {
     const intent = intents?.[a.id];
@@ -52,7 +49,7 @@ export function AgentOverlay({ agents, intents, spotsRef, hq = false, onPick }: 
         if (!size || size.w === 0) { size = { w: label.offsetWidth, h: label.offsetHeight }; sizes.set(s.id, size); }
         return [{ id: s.id, x: s.x, y: s.y, w: size.w, h: size.h }];
       });
-      const placed = new Map(placeCallouts(anchors, frame, hq ? 44 : 30, memory).map((p) => [p.id, p]));
+      const placed = new Map(placeCallouts(anchors, frame, hq && !compact ? 44 : 30, memory).map((p) => [p.id, p]));
       for (const [id, label] of labels.current) {
         const p = placed.get(id); const g = lines.current.get(id);
         if (!p) { label.style.visibility = 'hidden'; if (g) g.style.visibility = 'hidden'; continue; }
@@ -68,7 +65,7 @@ export function AgentOverlay({ agents, intents, spotsRef, hq = false, onPick }: 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [rows, spotsRef, hq]);
+  }, [rows, spotsRef, hq, compact]);
   return (
     <div ref={host} className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden={hq ? undefined : true}>
       <svg className="absolute inset-0 h-full w-full">
@@ -82,8 +79,8 @@ export function AgentOverlay({ agents, intents, spotsRef, hq = false, onPick }: 
       </svg>
       {rows.map((r) => (
         hq ? (
-          <button key={r.id} type="button" ref={(n) => { if (n) labels.current.set(r.id, n as unknown as HTMLDivElement); else labels.current.delete(r.id); }} onClick={() => onPick?.(r.id)} aria-label={`${r.name}, ${STATE_WORD[r.state]}. Open profile`} className="ao-call ao-hq" data-state={r.state} style={{ ['--c' as string]: WING_COLOR[r.state], visibility: 'hidden' }}>
-            <span><b>{r.name}</b><em>{r.role}</em><p>{r.text}</p><u><i aria-hidden />{STATE_WORD[r.state]}</u></span>
+          <button key={r.id} type="button" ref={(n) => { if (n) labels.current.set(r.id, n as unknown as HTMLDivElement); else labels.current.delete(r.id); }} onClick={() => onPick?.(r.id)} aria-label={`${r.name}, ${STATE_WORD[r.state]}. Open profile`} className="ao-call ao-hq" data-compact={compact || undefined} data-state={r.state} style={{ ['--c' as string]: WING_COLOR[r.state], visibility: 'hidden' }}>
+            <span><b>{r.name}</b>{compact ? null : <><em>{r.role}</em><p>{r.text}</p></>}<u><i aria-hidden />{STATE_WORD[r.state]}</u></span>
           </button>
         ) : (
         <div key={r.id} ref={(n) => { if (n) labels.current.set(r.id, n); else labels.current.delete(r.id); }} className="ao-call" data-state={r.state} style={{ ['--c' as string]: WING_COLOR[r.state], visibility: 'hidden' }}>

@@ -193,7 +193,7 @@ export default function AppLayout() {
             navigation there, and shadcn's <Sidebar> already collapses to
             a Sheet on mobile which felt redundant once the bottom nav
             was in place. md:flex re-enables it from tablet up. */}
-        <div className={officeFull ? 'hidden md:flex kd-world-sidebar' : 'hidden md:flex'}>
+        <div className="hidden md:flex kd-world-sidebar">
           <AppSidebar />
         </div>
         <div className="flex-1 flex flex-col min-w-0">

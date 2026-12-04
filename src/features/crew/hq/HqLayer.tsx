@@ -2,8 +2,8 @@
 // Home = four corner compass items, a decisions dock, a work dock, a meetings dock, the evening brief and the status lights.
 // Any compass item other than Today opens that screen as a large glass sheet over a dimmed office; Esc or Close goes back to the office.
 // The section, sub-view, open profile and focused decision live in the address (?view=&sub=&agent=&focus=), as they did before.
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CrewAgent } from '../crewDb';
 import { ago } from '../helpers';
 import { useCrewMeetings, useCrewOrders } from '../useCrew';
@@ -53,6 +53,7 @@ function decisionLine(i: HqData['items'][number]): { title: string; kind: string
 
 export function HqLayer() {
   const [sp, setSp] = useSearchParams();
+  const goTo = useNavigate();
   const view: HqView = isView(sp.get('view')) ? (sp.get('view') as HqView) : 'today';
   const sub = sp.get('sub');
   const agentId = sp.get('agent');
@@ -113,12 +114,19 @@ export function HqLayer() {
   const briefBy = brief?.from_agent ? data.byId.get(brief.from_agent) : undefined;
   const openOrders = (orders.data ?? []).filter((o) => o.status === 'given' || o.status === 'accepted' || o.status === 'challenged').slice(0, 4);
   const stack = data.items.slice(0, 4);
+  const [stackAt, setStackAt] = useState(0);
 
   return (
     <div className="hql" data-sheet={sheetOpen ? 'open' : 'closed'}>
       {/* the office shows through a cool green-black wash with a faint grid and a vignette, so the glass reads */}
       <div className="hql-tint" aria-hidden /><div className="hql-grid" aria-hidden /><div className="hql-vig" aria-hidden />
       <p className="sr-only" role="status" aria-live="polite">{data.items.length} decision{data.items.length === 1 ? '' : 's'} waiting for you{live.length ? `, ${live.length} meeting${live.length === 1 ? '' : 's'} live` : ''}</p>
+
+      {/* the way back: close the open screen to see the office, or go to the full office page */}
+      <div className="hql-office">
+        {sheetOpen ? <button type="button" className="hql-focus" onClick={() => setSp(new URLSearchParams())}>◀ Office</button> : null}
+        <button type="button" className="hql-focus" onClick={() => goTo('/office')}>Full office ↗</button>
+      </div>
 
       {/* corner compass */}
       {CORNERS.map((c) => (
@@ -158,21 +166,30 @@ export function HqLayer() {
       <aside className="hql-gl hql-dock hql-left" aria-label="Decisions waiting">
         <h2><span>Decisions waiting</span><b>{data.items.length}</b></h2>
         {stack.length === 0 ? <p className="hql-empty">Nothing needs you right now.</p> : (
-          <ul>
-            {stack.map((i) => {
-              const d = decisionLine(i);
-              const a = d.agentId ? data.byId.get(d.agentId) : undefined;
-              return (
-                <li key={i.id}>
-                  <button type="button" className="hql-focus" onClick={() => navigate('decisions', { focus: i.id })}>
-                    <span className="hql-meta">{a ? <Face agent={a} size={20} /> : null}<span>{a ? a.name.split(' ')[0] : 'Someone'} · {d.kind}</span><em>{ago(d.at)}</em></span>
-                    <strong>{clip(d.title, 84)}</strong>
-                  </button>
-                  {a && i.kind !== 'order' ? <div className="hql-vp"><VoicePlayer id={i.id} text={d.title} slug={a.slug} name={a.name} variant="compact" /><button type="button" className="hql-reply hql-focus" onClick={() => navigate('decisions', { focus: i.id })}>Reply</button></div> : null}
-                </li>
-              );
-            })}
-          </ul>
+          (() => {
+            const i = stack[Math.min(stackAt, stack.length - 1)];
+            const d = decisionLine(i);
+            const a = d.agentId ? data.byId.get(d.agentId) : undefined;
+            return (
+              <div className="hql-stack" onKeyDown={(e) => { if (e.key === 'Tab' && !e.shiftKey && stack.length > 1 && stackAt < stack.length - 1) { e.preventDefault(); setStackAt(stackAt + 1); } }}>
+                <button type="button" className="hql-focus hql-stack-card" onClick={() => navigate('decisions', { focus: i.id })}>
+                  <span className="hql-meta">{a ? <Face agent={a} size={22} /> : null}<span>{a ? a.name.split(' ')[0] : 'Someone'} · {d.kind}</span><em>{ago(d.at)}</em></span>
+                  <strong>{clip(d.title, 200)}</strong>
+                </button>
+                {a && i.kind !== 'order' ? <div className="hql-vp"><VoicePlayer id={i.id} text={d.title} slug={a.slug} name={a.name} variant="compact" /></div> : null}
+                <div className="hql-stack-act">
+                  <button type="button" className="hql-reply hql-focus" onClick={() => navigate('decisions', { focus: i.id })}>Open and answer</button>
+                  <button type="button" className="hql-reply hql-focus" onClick={() => setStackAt((n) => Math.min(stack.length - 1, n + 1))} disabled={stackAt >= stack.length - 1}>Not now</button>
+                </div>
+                <p className="hql-stack-n">
+                  <button type="button" className="hql-focus" aria-label="Previous decision" onClick={() => setStackAt((n) => Math.max(0, n - 1))} disabled={stackAt === 0}>◀</button>
+                  {Math.min(stackAt, stack.length - 1) + 1} of {data.items.length}
+                  <button type="button" className="hql-focus" aria-label="Next decision" onClick={() => setStackAt((n) => Math.min(stack.length - 1, n + 1))} disabled={stackAt >= stack.length - 1}>▶</button>
+                  <span>Tab for next</span>
+                </p>
+              </div>
+            );
+          })()
         )}
         {data.items.length > 4 ? <button type="button" className="hql-more hql-focus" onClick={() => navigate('decisions')}>See all {data.items.length}</button> : null}
       </aside>

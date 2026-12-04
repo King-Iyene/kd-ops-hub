@@ -364,10 +364,10 @@ function OfficeRoom({ hq = false }: { hq?: boolean }) {
   // the people list beside the map opens from a button among the map controls and starts closed (kept in this browser)
   const [peopleShown, setPeopleShown] = useState(() => { try { return localStorage.getItem('office-people-shown') === '1'; } catch { return false; } });
   // the Overlay: a glass callout for each agent, joined to their desk; off by default and free while off (the canvas only reports positions when it is on)
-  const [agentLabels, setAgentLabels] = useState(() => { try { return localStorage.getItem('office-agent-labels') === '1'; } catch { return false; } });
-  const toggleAgentLabels = () => setAgentLabels((v) => { try { localStorage.setItem('office-agent-labels', v ? '0' : '1'); } catch { /* private window */ } return !v; });
+  const [labelMode, setLabelMode] = useState<'full' | 'names' | 'off'>(() => { try { const v = localStorage.getItem('office-label-mode'); return v === 'names' || v === 'off' ? v : 'full'; } catch { return 'full'; } });
+  const pickLabelMode = (m: 'full' | 'names' | 'off') => { setLabelMode(m); try { localStorage.setItem('office-label-mode', m); } catch { /* private window */ } };
   const agentSpots = useRef<AgentSpot[]>([]);
-  const showLabels = (agentLabels || hqOn) && isCrewOwner && template === 'team' && agentInfos.length > 0;
+  const showLabels = labelMode !== 'off' && isCrewOwner && template === 'team' && agentInfos.length > 0;
   const togglePeople = () => setPeopleShown((v) => { try { localStorage.setItem('office-people-shown', v ? '0' : '1'); } catch { /* private window */ } return !v; });
   // click an executive: their profile (everyone sees who they are and their role; only the owner sees their brief and can message them)
   const [agentProfile, setAgentProfile] = useState<string | null>(null);
@@ -1662,8 +1662,13 @@ function OfficeRoom({ hq = false }: { hq?: boolean }) {
             });
           }}
         >
-          {!editing && !hqOn && isCrewOwner && template === 'team' && agentInfos.length > 0 ? <button type="button" className="ao-toggle" aria-pressed={agentLabels} onClick={toggleAgentLabels} title="Name tags and leader lines for the agents">Agent labels</button> : null}
-          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} hq={hqOn} onPick={onAgentClick} /></Suspense> : null}
+          {!editing && isCrewOwner && template === 'team' && agentInfos.length > 0 ? (
+            <div className={hqOn ? 'ao-seg ao-seg-hq' : 'ao-seg'} role="group" aria-label="Agent labels">
+              <span>Labels</span>
+              {([['full', 'Name + message'], ['names', 'Names'], ['off', 'Off']] as const).map(([m, t]) => <button key={m} type="button" aria-pressed={labelMode === m} onClick={() => pickLabelMode(m)}>{t}</button>)}
+            </div>
+          ) : null}
+          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} hq compact={labelMode === 'names'} onPick={onAgentClick} /></Suspense> : null}
           {hqOn && !editing ? <Suspense fallback={null}><HqLayer /></Suspense> : null}
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas

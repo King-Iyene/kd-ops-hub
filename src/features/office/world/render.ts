@@ -2,6 +2,7 @@
 // soft shadows, gentle animation). Everything is drawn from code, so there are no image files to license or load.
 import { DEFAULT_ZONES, to12h, zoneAbbr, zoneParts } from './clock';
 import { drawExecutive } from './executive';
+import { drawWingPiece } from './wingFurniture';
 import type { AvatarStyle, Item, MapDef, Zone } from './types';
 import { TOP_ITEMS, isMirrored, itemSize } from './world';
 
@@ -260,27 +261,29 @@ function paintTile(ctx: Ctx, x: number, y: number, ff: string | undefined, zk: s
   const px = x * TILE;
   const py = y * TILE;
     if (ff === 'scifi') {
-      // the Executive Wing and the lounge: dark brushed-metal panels, thin cyan seams, a few lit cells and rivets (the moving glow is drawn over it)
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#0f1a2e' : '#0b1424';
+      // the Executive Wing and the lounge (the Overlay design): deep green-black panels, a faint bone grid with a stronger line every second tile, a few lit cells and rivets (the moving glow is drawn over it)
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#101a16' : '#0c1511';
       ctx.fillRect(px, py, TILE, TILE);
-      ctx.fillStyle = 'rgba(148,163,184,0.08)';
+      ctx.fillStyle = 'rgba(231,232,224,0.06)';
       ctx.fillRect(px, py, TILE, 1);
       ctx.fillRect(px, py, 1, TILE);
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.fillRect(px, py + TILE - 1, TILE, 1);
       ctx.fillRect(px + TILE - 1, py, 1, TILE);
-      ctx.strokeStyle = 'rgba(34,211,238,0.20)';
+      ctx.strokeStyle = 'rgba(231,232,224,0.07)';
       ctx.lineWidth = 1;
       ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
-      for (const [dx, dy] of [[4, 4], [TILE - 4, 4], [4, TILE - 4], [TILE - 4, TILE - 4]]) disc(ctx, px + dx, py + dy, 1.1, 'rgba(125,211,252,0.35)');
+      if (x % 2 === 0) { ctx.fillStyle = 'rgba(231,232,224,0.09)'; ctx.fillRect(px, py, 1, TILE); }
+      if (y % 2 === 0) { ctx.fillStyle = 'rgba(231,232,224,0.09)'; ctx.fillRect(px, py, TILE, 1); }
+      for (const [dx, dy] of [[4, 4], [TILE - 4, 4], [4, TILE - 4], [TILE - 4, TILE - 4]]) disc(ctx, px + dx, py + dy, 1.1, 'rgba(231,232,224,0.2)');
       const lit = h2(x * 5 + 3, y * 9 + 1);
       if (lit > 0.86) {
-        ctx.fillStyle = 'rgba(34,211,238,0.10)';
+        ctx.fillStyle = 'rgba(61,255,166,0.05)';
         ctx.fillRect(px + 5, py + 5, TILE - 10, TILE - 10);
-        ctx.strokeStyle = 'rgba(103,232,249,0.35)';
+        ctx.strokeStyle = 'rgba(231,232,224,0.14)';
         ctx.strokeRect(px + 5.5, py + 5.5, TILE - 11, TILE - 11);
       } else if (lit < 0.06) {
-        ctx.fillStyle = 'rgba(236,72,153,0.10)';
+        ctx.fillStyle = 'rgba(231,232,224,0.05)';
         ctx.fillRect(px + 8, py + 8, TILE - 16, TILE - 16);
       }
     } else if (ff === 'grass') {
@@ -998,6 +1001,7 @@ function drawItem(ctx: Ctx, item: Item, dark: boolean, t: number, useCache = tru
   const seed = hs(item.id);
   const sway = Math.sin(t / 900 + seed * 6.28);
   const col = item.c !== undefined ? ITEM_COLORS[item.c] : undefined;
+  if (useCache && drawWingPiece(ctx, item, x, y, W, H, t, seed)) return;   // the agents' wing has its own look
   if (useCache && STATIC_PIECES.has(item.t) && drawStaticPiece(ctx, item, dark, col, x, y, W, H, seed)) return;
   if (useCache && SWAY_PIECES.has(item.t) && drawStaticPiece(ctx, item, dark, col, x, y, W, H, seed, t)) return;
   const afps = useCache ? ANIMATED_FPS[item.t] : undefined;

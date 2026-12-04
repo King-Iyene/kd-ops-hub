@@ -7,6 +7,7 @@ const I = {
   play: <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden><path d="M3 1l10 6-10 6z" fill="currentColor" /></svg>,
   pause: <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden><path d="M3 1h3v12H3zM8 1h3v12H8z" fill="currentColor" /></svg>,
   back: <svg width="12" height="10" viewBox="0 0 16 12" aria-hidden><path d="M1 1v10M15 1L5 6l10 5z" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>,
+  clear: <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>,
   next: <svg width="12" height="10" viewBox="0 0 16 12" aria-hidden><path d="M15 1v10M1 1l10 5-10 5z" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>,
 };
 
@@ -32,13 +33,14 @@ export function VoicePlayer({ id, text, slug, name, variant = 'full', className 
             <button type="button" className="vp-b vp-txt vp-main" onClick={p.toggle} aria-label={p.playing ? 'Pause' : `Play ${first}'s voice`}>{p.playing ? I.pause : I.play}{p.playing ? 'Pause' : 'Play'}</button>
             <button type="button" className="vp-b vp-txt" onClick={p.forward} disabled={p.index >= p.count - 1} aria-label="Forward one sentence">Next{I.next}</button>
             <button type="button" className="vp-b vp-txt" onClick={p.stop} disabled={!p.playing && p.index === 0} aria-label="Stop and go back to the start">Stop</button>
-            <span className="vp-t" aria-live="polite">{p.failed ? 'Voice is off (quiet mode?)' : p.count > 1 ? `${p.index + 1} of ${p.count}` : `${p.seconds}s`}</span>
+            <span className="vp-t" aria-live="polite">{p.failed ? "Voice did not start. Check the sound isn't muted." : p.count > 1 ? `${p.index + 1} of ${p.count}` : `${p.seconds}s`}</span>
           </>
         ) : (
           <>
             <button type="button" className="vp-b vp-main" onClick={p.toggle} aria-label={p.playing ? 'Pause' : `Play ${first}'s voice`} title={p.playing ? 'Pause' : 'Play'}>{p.playing ? I.pause : I.play}</button>
             <button type="button" className="vp-b" onClick={p.back} disabled={p.index === 0} aria-label="Back one sentence" title="Back">{I.back}</button>
             <button type="button" className="vp-b" onClick={p.forward} disabled={p.index >= p.count - 1} aria-label="Forward one sentence" title="Next">{I.next}</button>
+            {p.playing || p.index > 0 ? <button type="button" className="vp-b" onClick={p.stop} aria-label="Stop and clear" title="Stop and clear">{I.clear}</button> : null}
           </>
         )}
       </div>
