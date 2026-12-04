@@ -1443,7 +1443,7 @@ export function OfficeCanvas(props: Props) {
         const base = WING_COLOR[p.wingState];
         const pulse = p.wingState === 'working' || p.wingState === 'needs' ? 0.6 + 0.4 * Math.sin(now / 2400) : p.wingState === 'offline' ? 0.25 : 0.55;
         ctx.save();
-        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 14 * pulse + 6; ctx.globalAlpha = 0.5 * pulse + 0.1; ctx.lineWidth = 2;
+        ctx.strokeStyle = base; ctx.shadowColor = base; ctx.shadowBlur = 34 * pulse + 18; ctx.globalAlpha = 0.55 * pulse + 0.45; ctx.lineWidth = 6;
         ctx.strokeRect(32 * TILE - 2, 11 * TILE - 24, 30 * TILE + 4, 21 * TILE + 26);
         ctx.restore();
       }
