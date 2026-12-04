@@ -207,7 +207,7 @@ export function AgentDrawer({ agentId, data, onClose, initialTab = 'overview' }:
   const paused = !!agent && pausedIds.has(agent.id);
   return (
     <Sheet open={!!agent} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="crew-hq hq-lb hq-cc flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+      <SheetContent side="right" overlayClassName="bg-transparent backdrop-blur-none" className="crew-hq hq-lb hq-cc flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
         {agent ? (
           <>
             <SheetHeader className="space-y-3 border-b border-border p-5 text-left">

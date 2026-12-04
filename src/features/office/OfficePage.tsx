@@ -1663,7 +1663,7 @@ function OfficeRoom({ hq = false }: { hq?: boolean }) {
           }}
         >
           {!editing && !hqOn && isCrewOwner && template === 'team' && agentInfos.length > 0 ? <button type="button" className="ao-toggle" aria-pressed={agentLabels} onClick={toggleAgentLabels} title="Name tags and leader lines for the agents">Agent labels</button> : null}
-          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} hq={hqOn} onPick={onAgentClick} /></Suspense> : null}
+          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} hq onPick={onAgentClick} /></Suspense> : null}
           {hqOn && !editing ? <Suspense fallback={null}><HqLayer /></Suspense> : null}
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
