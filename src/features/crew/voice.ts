@@ -4,6 +4,7 @@
 // Both are optional: when a browser lacks them the buttons are hidden and everything else works.
 
 import { isQuiet } from './quiet';
+import { BROWSER_VOICE, neuralReady, speakNeural, stopNeural, voiceChoice } from './voiceEngine';
 
 export interface VoiceProfile { pitch: number; rate: number; voiceIndex: number }
 
@@ -33,20 +34,46 @@ export function speakable(text: string): string {
 
 export const canSpeak = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 
-export function speak(text: string, slug: string): void {
-  if (!canSpeak() || isQuiet()) return;
+/** English browser voices, the natural-sounding ones (Microsoft Online, Google) first, so the fallback is as clear as it can be. */
+export function rankedBrowserVoices(voices: { name: string; lang: string }[]): { name: string; lang: string }[] {
+  const score = (v: { name: string }) => (/natural|online/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
+  return voices.filter((v) => v.lang.toLowerCase().startsWith('en')).sort((a, b) => score(a) - score(b));
+}
+
+function speakWithBrowser(say: string, slug: string): Promise<void> {
+  return new Promise((resolve) => {
+    const p = voiceFor(slug);
+    const u = new SpeechSynthesisUtterance(say);
+    const voices = rankedBrowserVoices(window.speechSynthesis.getVoices()) as SpeechSynthesisVoice[];
+    if (voices.length > 0) u.voice = voices[p.voiceIndex % voices.length];
+    u.pitch = p.pitch;
+    u.rate = p.rate;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    window.speechSynthesis.speak(u);
+  });
+}
+
+/** An agent speaks. Uses the natural voice the owner chose for them when the voice model is ready, else a browser voice. Resolves when done. */
+export async function speak(text: string, slug: string): Promise<void> {
+  if (isQuiet()) return;
   const say = speakable(text);
   if (!say) return;
-  const p = voiceFor(slug);
-  const u = new SpeechSynthesisUtterance(say);
-  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
-  if (voices.length > 0) u.voice = voices[p.voiceIndex % voices.length];
-  u.pitch = p.pitch;
-  u.rate = p.rate;
-  window.speechSynthesis.speak(u);
+  const choice = voiceChoice(slug);
+  if (choice !== BROWSER_VOICE && neuralReady()) { await speakNeural(say, choice); return; }
+  if (canSpeak()) await speakWithBrowser(say, slug);
+}
+
+/** Plays a short sample of one voice (the voice picker). Ignores quiet mode: the owner just asked to hear it. */
+export async function preview(slug: string, id: string, name: string): Promise<void> {
+  stopSpeaking();
+  const line = `Hi, I'm ${name}. This is how I sound. Tell me what you need.`;
+  if (id !== BROWSER_VOICE && neuralReady()) { await speakNeural(line, id); return; }
+  if (canSpeak()) await speakWithBrowser(line, slug);
 }
 
 export function stopSpeaking(): void {
+  stopNeural();
   if (canSpeak()) window.speechSynthesis.cancel();
 }
 

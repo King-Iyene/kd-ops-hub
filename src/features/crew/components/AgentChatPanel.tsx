@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Mic, MicOff, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Mic, MicOff, Phone, PhoneOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useCrewAgents, useCrewMessages, useMarkRead, useSay } from '../useCrew';
 import { canListen, listen, micProblem } from '../voice';
+import { CALL_LABEL, useVoiceCall } from '../voiceCall';
 import { Face, StatusLine } from '../hq/ui';
 import { ChatThread } from '../hq/ChatThread';
 import { useWakeQueue } from '../hq/hooks';
@@ -40,6 +41,10 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack, onP
   useEffect(() => { if (unreadIds) markRead.mutate(unreadIds.split(",")); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unreadIds]);
 
+  const sendSpoken = useCallback(async (text: string) => { await say.mutateAsync({ agentId, body: text }); }, [say, agentId]);
+  const onCallProblem = useCallback((text: string) => toast({ title: 'Microphone', description: text, variant: 'destructive' }), [toast]);
+  const call = useVoiceCall({ agentId, slug: agent?.slug ?? '', name: agent?.name ?? '', messages: thread, send: sendSpoken, onProblem: onCallProblem });
+
   if (!agent) return null;
 
   const paused = pausedIds.has(agentId);
@@ -74,7 +79,18 @@ export function AgentChatPanel({ agentId, onClose, embedded = false, onBack, onP
         className={embedded ? undefined : 'max-h-[26rem]'} threadClassName={embedded ? undefined : 'max-h-72 min-h-24'}
         notice={paused ? <p className="mb-1.5 text-xs font-semibold text-[hsl(var(--hq-warn))]" role="status">{PICKUP_LABEL.paused}</p> : null}
         onSend={send} dictation={listenText}
-        extras={canListen() ? <Button size="icon" variant={listening ? 'destructive' : 'outline'} onClick={toggleMic} aria-label={listening ? 'Stop listening' : 'Speak'}>{listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</Button> : undefined} />
+        extras={canListen() ? (
+          <>
+            <Button size="icon" variant={listening ? 'destructive' : 'outline'} onClick={toggleMic} disabled={call.inCall} aria-label={listening ? 'Stop listening' : 'Speak'}>{listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</Button>
+            <Button size="icon" variant={call.inCall ? 'destructive' : 'outline'} onClick={() => (call.inCall ? call.stop() : call.start())} aria-label={call.inCall ? 'End the call' : `Call ${agent.name.split(' ')[0]}`} title={call.inCall ? 'End the call' : 'Talk hands-free: they speak, then listen'}>{call.inCall ? <PhoneOff className="h-4 w-4" /> : <Phone className="h-4 w-4" />}</Button>
+          </>
+        ) : undefined} />
+      {call.inCall ? (
+        <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/40 px-3 py-2 text-xs" role="status" aria-live="polite">
+          <span className="min-w-0 truncate"><strong>{CALL_LABEL[call.state]}</strong>{call.state === 'listening' && call.heard ? `: ${call.heard}` : ''}</span>
+          {call.state === 'speaking' ? <button type="button" onClick={call.skip} className="shrink-0 rounded px-2 py-1 font-semibold underline">Skip</button> : null}
+        </div>
+      ) : null}
       <p className="shrink-0 border-t border-border px-3 py-1.5 text-right text-xs"><a href="/crew" className="text-muted-foreground underline">Open Crew HQ</a></p>
     </div>
   );
