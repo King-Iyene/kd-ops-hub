@@ -2,6 +2,7 @@ import { asWingState } from './world/wingGlow';
 import { isAgentReporting } from './world/reporting';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Bot, Copy, RotateCw, Undo2 as UndoIcon, Redo2 as RedoIcon, X as CloseIcon, Save as SaveIcon, Map as MapIcon, BellRing, Download, Hand, MoreHorizontal, Settings, Building2, Link as LinkIcon, UserPlus, Volume2, VolumeX, Pencil, Trash2, Minus, Plus, Footprints, LocateFixed, MessageCircle, Mic, Search, Video, Users, UserCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useToast } from '@/hooks/use-toast';
@@ -52,6 +53,7 @@ import { useLastSeen } from './useLastSeen';
 import { PersonCard, type CardAction } from './PersonCard';
 import { SkyControl } from './SkyControl';
 import type { Spot as AgentSpot } from './overlay/AgentOverlay';
+const HqLayer = lazy(() => import('@/features/crew/hq/HqLayer').then((m) => ({ default: m.HqLayer })));
 const AgentOverlay = lazy(() => import('./overlay/AgentOverlay').then((m) => ({ default: m.AgentOverlay })));
 import { SkyPanel } from './SkyPanel';
 import { ambient } from './ambient';
@@ -128,7 +130,7 @@ function dndNow(): boolean {
   try { return localStorage.getItem('kd:office:status') === 'dnd'; } catch { return false; }
 }
 
-function OfficeRoom() {
+function OfficeRoom({ hq = false }: { hq?: boolean }) {
   useOfficeFont();
   useMissedReset();
   const notify = useNotifySetting();
@@ -175,6 +177,9 @@ function OfficeRoom() {
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
   /** the owner of the AI executives (the database decides; another Super Admin is not the owner) */
   const isCrewOwner = useCrewOwner();
+  /** Crew HQ mode (/crew): the owner's HQ is a glass layer on this office. Agent labels are always on and an agent opens the HQ profile. */
+  const hqOn = hq && isCrewOwner;
+  const [, setHqParams] = useSearchParams();
 
   // make sure my personal office exists (the database also creates it automatically)
   const provisioned = useRef(false);
@@ -362,11 +367,11 @@ function OfficeRoom() {
   const [agentLabels, setAgentLabels] = useState(() => { try { return localStorage.getItem('office-agent-labels') === '1'; } catch { return false; } });
   const toggleAgentLabels = () => setAgentLabels((v) => { try { localStorage.setItem('office-agent-labels', v ? '0' : '1'); } catch { /* private window */ } return !v; });
   const agentSpots = useRef<AgentSpot[]>([]);
-  const showLabels = agentLabels && isCrewOwner && template === 'team' && agentInfos.length > 0;
+  const showLabels = (agentLabels || hqOn) && isCrewOwner && template === 'team' && agentInfos.length > 0;
   const togglePeople = () => setPeopleShown((v) => { try { localStorage.setItem('office-people-shown', v ? '0' : '1'); } catch { /* private window */ } return !v; });
   // click an executive: their profile (everyone sees who they are and their role; only the owner sees their brief and can message them)
   const [agentProfile, setAgentProfile] = useState<string | null>(null);
-  const onAgentClick = (id: string) => setAgentProfile(id);
+  const onAgentClick = (id: string) => { if (hqOn) setHqParams((prev) => { const n = new URLSearchParams(prev); n.set('agent', id); n.delete('atab'); return n; }); else setAgentProfile(id); };
   const [renaming, setRenaming] = useState<SpaceRow | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const removeSpace = async (sp: SpaceRow) => {
@@ -1509,9 +1514,9 @@ function OfficeRoom() {
   }
 
   return (
-    <div className={inDesktopApp() ? 'relative flex h-screen min-h-[480px] flex-col gap-0' : 'relative flex h-[calc(100vh-4.5rem)] min-h-[480px] flex-col gap-0'}>
+    <div className="relative flex h-[calc(100vh-3.5rem)] min-h-[480px] flex-col gap-0 md:h-screen">
       {/* one slim glass line over the top of the map: the title and who is here. The map takes the whole page. */}
-      <h1 className={inDesktopApp() ? 'hidden' : 'pointer-events-none absolute left-1/2 top-1.5 z-10 flex max-w-[80%] -translate-x-1/2 items-center gap-1.5 truncate rounded-sm border border-white/10 bg-black/45 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-white/85 backdrop-blur-md'}>
+      <h1 className={inDesktopApp() || hqOn ? 'hidden' : 'pointer-events-none absolute left-1/2 top-1.5 z-10 flex max-w-[80%] -translate-x-1/2 items-center gap-1.5 truncate rounded-sm border border-white/10 bg-black/45 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-white/85 backdrop-blur-md'}>
         <Building2 className="h-3 w-3 shrink-0" aria-hidden /><span>Virtual Office</span>
         <span className="truncate text-white/60">· {space.name}{zone && zone.kind !== 'area' && zone.kind !== 'portal' ? ` · ${zone.name}` : ''} · {here.length} {here.length === 1 ? 'person' : 'people'}{!connected && ' · connecting…'}</span>
       </h1>
@@ -1640,7 +1645,7 @@ function OfficeRoom() {
         </SlotAside>
 
         <div
-          className="relative min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted/30"
+          className={hqOn ? 'relative min-w-0 flex-1 overflow-hidden bg-[#0b100e]' : 'relative min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted/30'}
           onWheel={(e) => {
             if (editing) return;
             // a menu, popup or dialog opened from here scrolls itself; its wheel ticks must not zoom the map behind it
@@ -1657,8 +1662,9 @@ function OfficeRoom() {
             });
           }}
         >
-          {!editing && isCrewOwner && template === 'team' && agentInfos.length > 0 ? <button type="button" className="ao-toggle" aria-pressed={agentLabels} onClick={toggleAgentLabels} title="Name tags and leader lines for the agents">Agent labels</button> : null}
-          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} /></Suspense> : null}
+          {!editing && !hqOn && isCrewOwner && template === 'team' && agentInfos.length > 0 ? <button type="button" className="ao-toggle" aria-pressed={agentLabels} onClick={toggleAgentLabels} title="Name tags and leader lines for the agents">Agent labels</button> : null}
+          {showLabels && !editing ? <Suspense fallback={null}><AgentOverlay agents={agentInfos} intents={agentIntents} spotsRef={agentSpots} hq={hqOn} onPick={onAgentClick} /></Suspense> : null}
+          {hqOn && !editing ? <Suspense fallback={null}><HqLayer /></Suspense> : null}
           {!editing && <SkyControl timeMode={timeMode} seasonMode={seasonMode} canEdit={isAdmin} onOpen={() => { setManageTab('sky'); setManageOpen(true); }} />}
           <OfficeCanvas
             spotsRef={showLabels && !editing ? agentSpots : undefined}
@@ -2115,10 +2121,10 @@ function OfficeRoom() {
 }
 
 /** Only people in the office (admin pay groups, directors, admins, or invited) get in; the rest are told how. */
-export default function OfficePage() {
+export default function OfficePage({ hq = false }: { hq?: boolean }) {
   const { profile } = useAuthStore();
   const members = useOfficeMembers();
-  if (profile && members.data && !members.data.includes(profile.id)) {
+  if (!hq && profile && members.data && !members.data.includes(profile.id)) {
     return (
       <div className="mx-auto mt-24 max-w-md rounded-xl border bg-card p-6 text-center">
         <Building2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
@@ -2127,5 +2133,5 @@ export default function OfficePage() {
       </div>
     );
   }
-  return <OfficeRoom />;
+  return <OfficeRoom hq={hq} />;
 }

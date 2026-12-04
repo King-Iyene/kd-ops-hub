@@ -6,3 +6,14 @@
 .ao-toggle { position: absolute; left: 12px; top: 12px; z-index: 10; height: 32px; padding: 0 11px; border: 1px solid rgba(215, 217, 219, 0.25); border-radius: 6px; background: rgba(5, 5, 5, 0.55); color: rgba(215, 217, 219, 0.9); font: 600 11px 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; transition: border-color 120ms, color 120ms; }
 .ao-toggle:hover, .ao-toggle[aria-pressed='true'] { border-color: #d7d9db; color: #fff; }
 .ao-toggle:focus-visible { outline: 1px solid #d7d9db; outline-offset: 2px; }
+
+/* Crew HQ version of the callout (concept 40): a card with the name, the role, what they are doing and a state line */
+.ao-call.ao-hq { width: 216px; white-space: normal; text-align: left; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; font-family: 'Bahnschrift SemiLight', 'Bahnschrift', 'Segoe UI', system-ui, sans-serif; letter-spacing: 0; }
+.ao-hq > span { padding: 8px 11px 8px 12px; background: rgba(20, 30, 26, 0.74); border-left: 3px solid var(--c); border-top: 1px solid rgba(231, 232, 224, 0.18); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+.ao-hq:hover > span, .ao-hq:focus-visible > span { background: rgba(28, 42, 36, 0.86); }
+.ao-hq:focus-visible { outline: 1px solid #e7e8e0; outline-offset: 2px; }
+.ao-hq b { display: block; font-weight: 400; font-size: 16px; line-height: 1.05; color: #f0f2ec; }
+.ao-hq em { display: block; font: normal 9.5px 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa59d; margin-top: 3px; }
+.ao-hq p { margin: 6px 0 0; font-size: 13px; line-height: 1.28; color: #d3d6cd; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ao-hq u { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding-top: 5px; border-top: 1px solid rgba(231, 232, 224, 0.12); text-decoration: none; font: 9.5px 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+.ao-hq u i { display: block; width: 7px; height: 7px; background: var(--c); box-shadow: 0 0 8px var(--c); }

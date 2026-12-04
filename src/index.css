@@ -1644,3 +1644,6 @@ input[type=number] {
   --fx-pill-unknown-border: #8c333a;
   --fx-pill-unknown-text: #ffd1d9;
 }
+
+/* The Office and Crew HQ are one world: while you are in it the KDOps sidebar is collapsed and takes the HQ's dark green-black glass. */
+.kd-world-sidebar { --sidebar-background: 150 14% 7%; --sidebar-foreground: 60 10% 86%; --sidebar-accent: 150 10% 15%; --sidebar-accent-foreground: 0 0% 100%; --sidebar-border: 150 8% 20%; --sidebar-primary: 24 100% 62%; --sidebar-primary-foreground: 20 40% 8%; --sidebar-ring: 24 100% 62%; }

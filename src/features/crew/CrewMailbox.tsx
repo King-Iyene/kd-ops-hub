@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Mail } from 'lucide-react';
+import './hq/hqlayer.css';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -51,7 +52,7 @@ function QuickInbox({ open, onOpenChange, focusId }: { open: boolean; onOpenChan
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="crew-hq hq-cc flex w-full flex-col gap-0 border-l p-0 sm:max-w-xl">
+      <SheetContent side="right" className="crew-hq hq-lb hq-cc flex w-full flex-col gap-0 border-l p-0 sm:max-w-xl">
         <SheetHeader className="hq-cc-head space-y-3 border-b p-4 text-left">
           <div className="flex items-start justify-between gap-3 pr-8">
             <div className="min-w-0"><SheetTitle>Command Center</SheetTitle><SheetDescription>{total + data.updates.length === 0 ? 'Nothing needs you right now.' : total ? `${total} ${total === 1 ? 'thing needs' : 'things need'} you` : `${data.updates.length} to read`}</SheetDescription></div>

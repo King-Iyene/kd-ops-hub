@@ -25,12 +25,13 @@ export function calloutText(a: Pick<AgentInfo, 'status' | 'activity'>, state: Wi
   return act && state !== 'offline' ? short(act, 40) : STATE_WORD[state];
 }
 
-export function AgentOverlay({ agents, intents, spotsRef }: { agents: AgentInfo[]; intents?: Record<string, AgentIntent>; spotsRef: React.MutableRefObject<Spot[]> }) {
+/** `hq`: the Crew HQ version (concept 40): a bigger card with the role and the state word, a ring on the desk, a leader in the state colour, and a press opens the agent. */
+export function AgentOverlay({ agents, intents, spotsRef, hq = false, onPick }: { agents: AgentInfo[]; intents?: Record<string, AgentIntent>; spotsRef: React.MutableRefObject<Spot[]>; hq?: boolean; onPick?: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => agents.map((a) => {
     const intent = intents?.[a.id];
     const state = agentState(a, intent);
-    return { id: a.id, first: a.name.split(' ')[0], state, text: calloutText(a, state, intent) };
+    return { id: a.id, first: a.name.split(' ')[0], name: a.name, role: a.title, state, text: calloutText(a, state, intent) };
   }), [agents, intents]);
   const labels = useRef(new Map<string, HTMLDivElement>());
   const lines = useRef(new Map<string, SVGGElement>());
@@ -51,7 +52,7 @@ export function AgentOverlay({ agents, intents, spotsRef }: { agents: AgentInfo[
         if (!size || size.w === 0) { size = { w: label.offsetWidth, h: label.offsetHeight }; sizes.set(s.id, size); }
         return [{ id: s.id, x: s.x, y: s.y, w: size.w, h: size.h }];
       });
-      const placed = new Map(placeCallouts(anchors, frame, 30, memory).map((p) => [p.id, p]));
+      const placed = new Map(placeCallouts(anchors, frame, hq ? 44 : 30, memory).map((p) => [p.id, p]));
       for (const [id, label] of labels.current) {
         const p = placed.get(id); const g = lines.current.get(id);
         if (!p) { label.style.visibility = 'hidden'; if (g) g.style.visibility = 'hidden'; continue; }
@@ -61,27 +62,34 @@ export function AgentOverlay({ agents, intents, spotsRef }: { agents: AgentInfo[
           const e = leaderEnd(p);
           g.style.visibility = 'visible';
           (g.firstChild as SVGPathElement).setAttribute('d', `M${p.ax.toFixed(1)} ${p.ay.toFixed(1)}L${e.x.toFixed(1)} ${e.y.toFixed(1)}`);
-          const c = g.lastChild as SVGCircleElement; c.setAttribute('cx', p.ax.toFixed(1)); c.setAttribute('cy', p.ay.toFixed(1));
+          for (const c of Array.from(g.querySelectorAll('circle'))) { c.setAttribute('cx', p.ax.toFixed(1)); c.setAttribute('cy', p.ay.toFixed(1)); }
         }
       }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [rows, spotsRef]);
+  }, [rows, spotsRef, hq]);
   return (
-    <div ref={host} className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden>
+    <div ref={host} className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden={hq ? undefined : true}>
       <svg className="absolute inset-0 h-full w-full">
         {rows.map((r) => (
           <g key={r.id} ref={(n) => { if (n) lines.current.set(r.id, n); else lines.current.delete(r.id); }} style={{ visibility: 'hidden' }}>
-            <path stroke="rgba(215,217,219,.8)" strokeWidth="1" fill="none" />
-            <circle r="3.5" fill="rgba(5,5,5,.35)" stroke="#fff" strokeWidth="1" />
+            <path stroke={hq ? WING_COLOR[r.state] : 'rgba(215,217,219,.8)'} strokeWidth={hq ? 1.5 : 1} fill="none" />
+            {hq ? <circle r="17" fill="none" stroke={WING_COLOR[r.state]} strokeWidth="1.2" strokeDasharray="3 5" /> : null}
+            <circle r={hq ? 3.2 : 3.5} fill={hq ? WING_COLOR[r.state] : 'rgba(5,5,5,.35)'} stroke={hq ? 'none' : '#fff'} strokeWidth="1" />
           </g>
         ))}
       </svg>
       {rows.map((r) => (
+        hq ? (
+          <button key={r.id} type="button" ref={(n) => { if (n) labels.current.set(r.id, n as unknown as HTMLDivElement); else labels.current.delete(r.id); }} onClick={() => onPick?.(r.id)} aria-label={`${r.name}, ${STATE_WORD[r.state]}. Open profile`} className="ao-call ao-hq" data-state={r.state} style={{ ['--c' as string]: WING_COLOR[r.state], visibility: 'hidden' }}>
+            <span><b>{r.name}</b><em>{r.role}</em><p>{r.text}</p><u><i aria-hidden />{STATE_WORD[r.state]}</u></span>
+          </button>
+        ) : (
         <div key={r.id} ref={(n) => { if (n) labels.current.set(r.id, n); else labels.current.delete(r.id); }} className="ao-call" data-state={r.state} style={{ ['--c' as string]: WING_COLOR[r.state], visibility: 'hidden' }}>
           <span>{r.first.toUpperCase()}<small>{r.text}</small></span>
         </div>
+        )
       ))}
     </div>
   );

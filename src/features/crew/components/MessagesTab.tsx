@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useCrewAgents, useCrewMessages, useMarkRead, useSay } from '../useCrew';
 import { canListen, canSpeak, listen, micProblem, speak, stopSpeaking } from '../voice';
+import { VoicePlayer } from '../hq/VoicePlayer';
 import { CALL_LABEL, useVoiceCall, useWakeWord } from '../voiceCall';
 import { ClampedText } from './ClampedText';
 import { Empty } from './shared';
@@ -138,9 +139,10 @@ export function MessagesTab() {
                   </p>
                   {m.attachments?.length && m.body === '(a picture)' ? null : <ClampedText text={m.body} lines={6} className="mt-1" textClassName="text-sm" />}
                   <AttachmentThumbs items={m.attachments} />
+                  {a && m.body !== '(a picture)' ? <VoicePlayer id={m.id} text={m.body} slug={a.slug} name={a.name} className="mt-2" /> : null}
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {a ? <Btn tone="soft" className="min-h-8 px-2.5 py-1 text-xs" onClick={() => { setTo(a.id); document.getElementById('messages-box')?.scrollIntoView({ block: 'nearest' }); }}><Reply className="h-3.5 w-3.5" />Reply</Btn> : null}
-                    {a && canSpeak() ? <Btn className="min-h-8 px-2.5 py-1 text-xs" onClick={() => speak(m.body, a.slug)} aria-label="Hear this"><Volume2 className="h-3.5 w-3.5" />Hear</Btn> : null}
+                    
                     {!m.read_at ? <Btn className="min-h-8 px-2.5 py-1 text-xs" onClick={() => markRead.mutate([m.id])}>Got it</Btn> : null}
                   </div>
                 </div>
