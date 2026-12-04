@@ -1526,10 +1526,10 @@ function OfficeRoom({ hq = false }: { hq?: boolean }) {
           {/* search, invite and the rest in one line */}
           <div className="flex items-center gap-1.5">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-[#9ff6ff]/60" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-[#ffd0a8]/60" />
               <input
                 value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search people and rooms" aria-label="Search people and rooms"
-                className="h-8 w-full rounded-lg bg-white/[0.04] pl-8 pr-2 text-[12.5px] outline-none ring-1 ring-inset ring-white/10 transition placeholder:text-muted-foreground/70 focus:bg-white/[0.06] focus:ring-[#00ECFF]/50"
+                className="h-8 w-full rounded-lg bg-white/[0.04] pl-8 pr-2 text-[12.5px] outline-none ring-1 ring-inset ring-white/10 transition placeholder:text-muted-foreground/70 focus:bg-white/[0.06] focus:ring-[#ff8a3d]/50"
               />
             </div>
             <button type="button" aria-label="Invite people" title="Invite people" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-[#0089b8] text-white shadow-sm transition hover:brightness-110" onClick={() => setInviteOpen(true)}><UserPlus className="h-3.5 w-3.5" /></button>
@@ -1619,7 +1619,7 @@ function OfficeRoom({ hq = false }: { hq?: boolean }) {
                 const people = roomPeople(z.id);
                 return <PlaceRow key={z.id} name={z.name} kind={z.kind} people={people.map((p) => ({ id: p.id, name: p.name.split(' ')[0], avatar: p.avatar }))} locked={locked.has(z.id)} onOpen={() => goToRoom(z)} />;
               })}
-              {isAdmin && <button type="button" onClick={() => setNewSpaceOpen(true)} className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-[#00ECFF]/25 px-2 py-1.5 text-left text-[11.5px] font-semibold text-[#9ff6ff]/80 transition-colors hover:border-[#00ECFF]/50 hover:bg-[#00ECFF]/[0.06] hover:text-[#9ff6ff]"><Plus className="h-3.5 w-3.5" />New space</button>}
+              {isAdmin && <button type="button" onClick={() => setNewSpaceOpen(true)} className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-[#ff8a3d]/25 px-2 py-1.5 text-left text-[11.5px] font-semibold text-[#ffd0a8]/80 transition-colors hover:border-[#ff8a3d]/50 hover:bg-[#ff8a3d]/[0.06] hover:text-[#ffd0a8]"><Plus className="h-3.5 w-3.5" />New space</button>}
             </div>)}
           </section>
           )}
@@ -1637,7 +1637,7 @@ function OfficeRoom({ hq = false }: { hq?: boolean }) {
                 <SideTitle title="Away" count={away.length} open={open} onToggle={() => flip('offline:open')} />
                 {open && (<div className="space-y-px">
                   {shown.map((p) => <OfflineRow key={p.id} avatar={p.avatar} name={p.name} active={isActiveRecently(lastSeen?.get(p.id))} seen={lastSeen?.get(p.id) ? seenAgo(lastSeen.get(p.id)).replace(' ago', '') : 'never'} onOpen={(e) => setProfileCardUid(p.id, e.clientX, e.clientY)} />)}
-                  {!showAllAway && away.length > shown.length && <button type="button" onClick={() => setShowAllAway(true)} className="w-full rounded-md px-1.5 py-1 text-left text-[11px] font-semibold text-[#9ff6ff]/80 hover:bg-white/[0.04]">Show all {away.length}</button>}
+                  {!showAllAway && away.length > shown.length && <button type="button" onClick={() => setShowAllAway(true)} className="w-full rounded-md px-1.5 py-1 text-left text-[11px] font-semibold text-[#ffd0a8]/80 hover:bg-white/[0.04]">Show all {away.length}</button>}
                 </div>)}
               </section>
             );

@@ -12,11 +12,11 @@ export function SideTitle({ title, count, open, onToggle, right }: { title: stri
   return (
     <div className="mb-1.5 flex items-center gap-2">
       <button type="button" onClick={onToggle} aria-expanded={open} className="group flex min-w-0 flex-1 items-center gap-2 text-left">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#00ECFF] shadow-[0_0_8px_#00ECFF]" />
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9ff6ff]/85 transition-colors group-hover:text-[#9ff6ff]">{title}</span>
+        <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#ff8a3d] shadow-[0_0_8px_#ff8a3d]" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#ffd0a8]/85 transition-colors group-hover:text-[#ffd0a8]">{title}</span>
         {count !== undefined && <span className="font-mono text-[10.5px] font-semibold text-[#D6AC50]">{two(count)}</span>}
-        <span className="h-px min-w-3 flex-1 bg-gradient-to-r from-[#00ECFF]/35 to-transparent" />
-        <ChevronDown className={`h-3 w-3 shrink-0 text-[#9ff6ff]/50 transition-transform ${open ? '' : '-rotate-90'}`} />
+        <span className="h-px min-w-3 flex-1 bg-gradient-to-r from-[#ff8a3d]/35 to-transparent" />
+        <ChevronDown className={`h-3 w-3 shrink-0 text-[#ffd0a8]/50 transition-transform ${open ? '' : '-rotate-90'}`} />
       </button>
       {right}
     </div>
@@ -29,9 +29,9 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
     <div role="tablist" className="mb-1.5 flex items-center gap-3 border-b border-white/[0.06] px-0.5">
       {options.map((o) => (
         <button key={o.id} type="button" role="tab" aria-selected={value === o.id} onClick={() => onChange(o.id)}
-          className={`relative -mb-px pb-1.5 text-[11px] font-semibold transition-colors ${value === o.id ? 'text-[#9ff6ff]' : 'text-muted-foreground hover:text-foreground'}`}>
+          className={`relative -mb-px pb-1.5 text-[11px] font-semibold transition-colors ${value === o.id ? 'text-[#ffd0a8]' : 'text-muted-foreground hover:text-foreground'}`}>
           {o.label} <span className="font-mono text-[10px] opacity-70">{o.count}</span>
-          {value === o.id && <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[#00ECFF] shadow-[0_0_8px_#00ECFF]" />}
+          {value === o.id && <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[#ff8a3d] shadow-[0_0_8px_#ff8a3d]" />}
         </button>
       ))}
     </div>
@@ -66,7 +66,7 @@ export function PersonRow({ avatar, name, isMe, color, statusLabel, where, speak
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[13px] font-semibold leading-tight">{name}</span>
-            {isMe && <span className="shrink-0 rounded bg-[#00ECFF]/15 px-1 text-[9px] font-bold uppercase tracking-wider text-[#9ff6ff]">you</span>}
+            {isMe && <span className="shrink-0 rounded bg-[#ff8a3d]/15 px-1 text-[9px] font-bold uppercase tracking-wider text-[#ffd0a8]">you</span>}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
             <MapPin className="h-2.5 w-2.5 shrink-0 opacity-60" /><span className="truncate">{where}</span>
@@ -79,7 +79,7 @@ export function PersonRow({ avatar, name, isMe, color, statusLabel, where, speak
         {statusLabel && <span className="rounded px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide" style={{ color, background: `${color}22` }}>{statusLabel}</span>}
       </span>
       {/* the few things you do with a person show on hover, over the right-hand end of the row */}
-      <span className="absolute right-1 top-1/2 hidden -translate-y-1/2 items-center gap-0.5 rounded-full bg-popover/95 px-1 py-0.5 shadow-md ring-1 ring-[#00ECFF]/25 backdrop-blur group-hover:flex group-focus-within:flex">{actions}</span>
+      <span className="absolute right-1 top-1/2 hidden -translate-y-1/2 items-center gap-0.5 rounded-full bg-popover/95 px-1 py-0.5 shadow-md ring-1 ring-[#ff8a3d]/25 backdrop-blur group-hover:flex group-focus-within:flex">{actions}</span>
     </div>
   );
 }
@@ -88,9 +88,9 @@ export function PersonRow({ avatar, name, isMe, color, statusLabel, where, speak
 export function OfflineRow({ avatar, name, seen, active, onOpen }: { avatar: AvatarStyle; name: string; seen: string; /** using the app somewhere else right now */ active?: boolean; onOpen: (e: React.MouseEvent) => void }) {
   return (
     <button type="button" onClick={onOpen} title={`See ${name}'s profile`} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground">
-      <span className="relative shrink-0"><AvatarFace avatar={avatar} size={22} dim={!active} />{active && <span className="absolute -bottom-px -right-px h-2 w-2 rounded-full border border-popover bg-[#00ECFF] shadow-[0_0_6px_#00ECFF]" />}</span>
+      <span className="relative shrink-0"><AvatarFace avatar={avatar} size={22} dim={!active} />{active && <span className="absolute -bottom-px -right-px h-2 w-2 rounded-full border border-popover bg-[#ff8a3d] shadow-[0_0_6px_#ff8a3d]" />}</span>
       <span className="min-w-0 flex-1 truncate text-[12px]">{name}</span>
-      <span className={`shrink-0 font-mono text-[9.5px] ${active ? 'text-[#9ff6ff]' : 'opacity-60'}`}>{active ? 'in the app' : seen}</span>
+      <span className={`shrink-0 font-mono text-[9.5px] ${active ? 'text-[#ffd0a8]' : 'opacity-60'}`}>{active ? 'in the app' : seen}</span>
     </button>
   );
 }
@@ -134,10 +134,10 @@ export function PlaceRow({ name, kind, people, locked, onOpen }: {
 /** One of the office spaces you can switch to. The one you are in has a glowing edge. */
 export function SpaceRow({ name, current, onOpen, actions }: { name: string; current: boolean; onOpen: () => void; actions?: ReactNode }) {
   return (
-    <div className={`group relative flex items-center rounded-lg transition-colors hover:bg-white/[0.05] ${current ? 'bg-[#00ECFF]/[0.07]' : ''}`}>
-      {current && <span aria-hidden className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-[#00ECFF] shadow-[0_0_8px_#00ECFF]" />}
+    <div className={`group relative flex items-center rounded-lg transition-colors hover:bg-white/[0.05] ${current ? 'bg-[#ff8a3d]/[0.07]' : ''}`}>
+      {current && <span aria-hidden className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-[#ff8a3d] shadow-[0_0_8px_#ff8a3d]" />}
       <button type="button" onClick={onOpen} aria-current={current ? 'true' : undefined} className="flex min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left">
-        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ${current ? 'bg-[#00ECFF]/10 text-[#00ECFF] ring-[#00ECFF]/30' : 'bg-white/[0.03] text-muted-foreground ring-white/10'}`}><Building2 className="h-3.5 w-3.5" /></span>
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ${current ? 'bg-[#ff8a3d]/10 text-[#ff8a3d] ring-[#ff8a3d]/30' : 'bg-white/[0.03] text-muted-foreground ring-white/10'}`}><Building2 className="h-3.5 w-3.5" /></span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[12.5px] leading-tight ${current ? 'font-bold' : 'font-semibold'}`}>{name}</span>
           <span className="mt-0.5 block text-[10.5px] leading-tight text-muted-foreground">{current ? 'You are here' : 'Switch to this space'}</span>

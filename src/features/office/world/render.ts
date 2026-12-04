@@ -205,12 +205,12 @@ export interface Theme {
 function pal(dark: boolean) {
   return dark
     ? {
-        floorA: '#252f42', floorB: '#28334a', carpet: '#263f5e', carpetDot: '#365a82', woodA: '#5c4433', woodB: '#4d392b', plank: 'rgba(0,0,0,0.28)',
-        wallCap: '#34415f', wallFront: '#1c2640', wallBase: '#0f1528', glassTop: '#14234a', glassBottom: '#2c4478', frame: '#4a5a80',
+        floorA: '#101a15', floorB: '#121e18', carpet: '#16241d', carpetDot: '#22382d', woodA: '#1d2a22', woodB: '#18241d', plank: 'rgba(0,0,0,0.34)',
+        wallCap: '#3a4a40', wallFront: '#1a2820', wallBase: '#0b120e', glassTop: '#0e1c16', glassBottom: '#244034', frame: '#6a7a70',
       }
     : {
-        floorA: '#f4ead6', floorB: '#efe3cb', carpet: '#dcdaf3', carpetDot: '#c6c3ea', woodA: '#e9c496', woodB: '#dfb685', plank: 'rgba(120,70,20,0.22)',
-        wallCap: '#a3b3c2', wallFront: '#7f93a6', wallBase: '#566a7d', glassTop: '#a9dcff', glassBottom: '#e6f6ff', frame: '#f1f5f9',
+        floorA: '#1b2a22', floorB: '#1e2e25', carpet: '#223529', carpetDot: '#31493b', woodA: '#2b3b31', woodB: '#26352c', plank: 'rgba(0,0,0,0.3)',
+        wallCap: '#5a6b60', wallFront: '#34443a', wallBase: '#1c2a22', glassTop: '#2a4a3c', glassBottom: '#4f7a66', frame: '#c9cfc3',
       };
 }
 
@@ -560,7 +560,7 @@ export function drawWalls(ctx: Ctx, map: MapDef, theme: Theme, t = 0, view?: Til
 function drawWallsNow(ctx: Ctx, map: MapDef, theme: Theme, t: number, view?: TileView) {
   const hq = map.style === 'hq';
   const c = hq
-    ? { ...pal(theme.dark), ...(theme.dark ? { wallCap: '#6b4a33', wallFront: '#4a2e1a', wallBase: '#2f1c0f' } : { wallCap: '#b98a62', wallFront: '#94603a', wallBase: '#63401f' }) }
+    ? { ...pal(theme.dark), ...(theme.dark ? { wallCap: '#3a4a40', wallFront: '#1a2820', wallBase: '#0b120e' } : { wallCap: '#5a6b60', wallFront: '#34443a', wallBase: '#1c2a22' }) }
     : pal(theme.dark);
   for (let y = Math.max(0, view?.y0 ?? 0); y < Math.min(map.h, view?.y1 ?? map.h); y++) {
     for (let x = Math.max(0, view?.x0 ?? 0); x < Math.min(map.w, view?.x1 ?? map.w); x++) {

@@ -43,8 +43,8 @@ export function PersonCard({ x, y, name, avatar, online, presence, status, sub, 
       <div className="relative pt-8">
         <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2">
           {avatar
-            ? <span className="block rounded-full bg-[#052d3f] p-[3px] drop-shadow-lg" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 18px ${color}${away ? '00' : '55'}` }}><AvatarFace avatar={avatar} size={56} dim={away} /></span>
-            : <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#D6AC50]/55 bg-[#052d3f] text-2xl text-[#E6C275]/80">+</span>}
+            ? <span className="block rounded-full bg-[#0a110e] p-[3px] drop-shadow-lg" style={{ boxShadow: `0 0 0 2px ${color}${away ? '66' : ''}, 0 0 18px ${color}${away ? '00' : '55'}` }}><AvatarFace avatar={avatar} size={56} dim={away} /></span>
+            : <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#D6AC50]/55 bg-[#0a110e] text-2xl text-[#E6C275]/80">+</span>}
         </div>
         <div className="animate-in fade-in zoom-in-95 kd-card relative overflow-hidden rounded-2xl px-3 pb-3 pt-10 text-center text-white duration-100">
           <p className="truncate text-[14.5px] font-bold leading-tight tracking-tight">{name}</p>
@@ -57,7 +57,7 @@ export function PersonCard({ x, y, name, avatar, online, presence, status, sub, 
               {actions.map((a) => (
                 <button
                   key={a.key} type="button" disabled={!!a.off} title={a.off ?? a.label} aria-label={a.label} onClick={a.run}
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:translate-y-0 ${a.primary && !a.off ? 'kd-gold shadow-[0_6px_16px_-8px_rgba(214,172,80,.9)] hover:brightness-110' : 'bg-[#00ECFF]/10 text-[#d8fbff] ring-1 ring-inset ring-[#00ECFF]/15 hover:bg-[#00ECFF]/20 hover:ring-[#00ECFF]/40'}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:translate-y-0 ${a.primary && !a.off ? 'kd-gold shadow-[0_6px_16px_-8px_rgba(214,172,80,.9)] hover:brightness-110' : 'bg-[#ff8a3d]/10 text-[#d8fbff] ring-1 ring-inset ring-[#ff8a3d]/15 hover:bg-[#ff8a3d]/20 hover:ring-[#ff8a3d]/40'}`}
                 >{a.icon}</button>
               ))}
             </div>
