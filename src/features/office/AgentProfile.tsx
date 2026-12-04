@@ -8,6 +8,7 @@ import { useCrewAgents, useCrewPrivate, useCrewProposals, useCrewRuns } from '@/
 import { AgentAccountability } from './AgentAccountability';
 import { StatusDot } from '@/features/crew/components/shared';
 import { ago } from '@/features/crew/helpers';
+import '@/features/crew/hq/hqlayer.css';
 
 const MODELS: Record<string, string> = { 'claude-opus-4-8': 'Opus 4.8', 'claude-sonnet-5-5': 'Sonnet 5.5' };
 
@@ -60,7 +61,7 @@ export function AgentProfileDialog({ agentId, isOwner, onClose, onMessage }: { a
   const first = agent?.name.split(' ')[0] ?? '';
   return (
     <Dialog open={!!agent} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] overflow-y-auto overflow-x-hidden sm:max-w-md">
+      <DialogContent className="crew-hq hq-lb hq-profile max-h-[85vh] w-[calc(100vw-1.5rem)] overflow-y-auto overflow-x-hidden sm:max-w-md">
         {agent ? (
           <>
             <div className="flex items-center gap-4">
