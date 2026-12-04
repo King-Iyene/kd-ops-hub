@@ -21,7 +21,7 @@ function Feed({ stream, mirror, className, onReady }: { stream: MediaStream; mir
 
 /** Four small corner marks, like a heads-up display. */
 function Brackets({ lit }: { lit: boolean }) {
-  const c = lit ? 'border-emerald-300/90' : 'border-[#00ECFF]/45';
+  const c = lit ? 'border-emerald-300/90' : 'border-[#ff8a3d]/45';
   const base = `pointer-events-none absolute h-3 w-3 ${c} transition-colors`;
   return (
     <>
@@ -72,7 +72,7 @@ interface PersonProps {
 function PersonTile(p: PersonProps) {
   const size = p.small ? 52 : 104;
   return (
-    <div className={`group relative min-h-0 overflow-hidden rounded-2xl border transition-[box-shadow,border-color] duration-200 ${p.speaking ? 'border-emerald-300/80 shadow-[0_0_0_1px_rgba(110,231,183,.5),0_0_28px_rgba(52,211,153,.45)]' : 'border-[#00ECFF]/20 shadow-[0_10px_30px_-18px_rgba(0,0,0,.9)]'} bg-gradient-to-br from-[#06384e] via-[#05293a] to-[#031a26] ${p.className ?? ''}`}>
+    <div className={`group relative min-h-0 overflow-hidden rounded-2xl border transition-[box-shadow,border-color] duration-200 ${p.speaking ? 'border-emerald-300/80 shadow-[0_0_0_1px_rgba(110,231,183,.5),0_0_28px_rgba(52,211,153,.45)]' : 'border-[#ff8a3d]/20 shadow-[0_10px_30px_-18px_rgba(0,0,0,.9)]'} bg-gradient-to-br from-[#06384e] via-[#05293a] to-[#070b09] ${p.className ?? ''}`}>
       {p.showVideo && p.stream ? (
         <Feed stream={p.stream} mirror={p.isMe} className="h-full w-full object-cover" />
       ) : (
@@ -80,8 +80,8 @@ function PersonTile(p: PersonProps) {
           <div className="pointer-events-none absolute inset-0 opacity-70" style={{ background: 'radial-gradient(circle at 50% 42%, rgba(0,236,255,.16), transparent 55%)' }} />
           <div className="relative">
             {p.speaking && <span className="absolute -inset-3 animate-ping rounded-full bg-emerald-300/25" />}
-            <div className={`rounded-full p-[3px] ${p.speaking ? 'bg-emerald-300 shadow-[0_0_24px_rgba(52,211,153,.7)]' : 'bg-gradient-to-br from-[#00ECFF]/70 to-[#D6AC50]/70'}`}>
-              <div className="rounded-full bg-[#031a26] p-1">
+            <div className={`rounded-full p-[3px] ${p.speaking ? 'bg-emerald-300 shadow-[0_0_24px_rgba(52,211,153,.7)]' : 'bg-gradient-to-br from-[#ff8a3d]/70 to-[#D6AC50]/70'}`}>
+              <div className="rounded-full bg-[#070b09] p-1">
                 {p.avatar ? <AvatarFace avatar={p.avatar} size={size} /> : (
                   <span className="flex items-center justify-center rounded-full bg-primary/25 font-semibold text-primary" style={{ width: size, height: size, fontSize: size / 2.6 }}>{p.name.slice(0, 1).toUpperCase()}</span>
                 )}
@@ -100,7 +100,7 @@ function PersonTile(p: PersonProps) {
         </span>
       )}
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-3 pb-2 pt-6 text-white">
-        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight" title={p.unknown ? 'Their app is an older version and cannot say who they are. Ask them to refresh the page.' : undefined}>{p.name}{p.unknown && <span className="ml-1.5 font-normal text-amber-300/90">· ask them to refresh</span>}{p.isMe && <span className="ml-1.5 rounded bg-[#00ECFF]/20 px-1 text-[9px] font-bold uppercase tracking-wider text-[#9ff6ff]">you</span>}</span>
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tracking-tight" title={p.unknown ? 'Their app is an older version and cannot say who they are. Ask them to refresh the page.' : undefined}>{p.name}{p.unknown && <span className="ml-1.5 font-normal text-amber-300/90">· ask them to refresh</span>}{p.isMe && <span className="ml-1.5 rounded bg-[#ff8a3d]/20 px-1 text-[9px] font-bold uppercase tracking-wider text-[#e7e8e0]">you</span>}</span>
         {p.micOn === false && <span title="Microphone is off" className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500/85"><MicOff className="h-3 w-3" /></span>}
         {p.micOn === true && !p.speaking && <Mic className="h-3.5 w-3.5 text-emerald-300/90" />}
         {p.camOn === false && <span title="Camera is off" className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15"><VideoOff className="h-3 w-3" /></span>}
@@ -128,7 +128,7 @@ function ScreenStage({ tile }: { tile: Tile }) {
   }, []);
   const what = tile.share ? describeShare(tile.share) : null;
   return (
-    <div ref={box} className="relative min-h-0 overflow-hidden rounded-2xl border border-[#00ECFF]/25 bg-slate-950 shadow-[0_0_40px_-12px_rgba(0,236,255,.35)]">
+    <div ref={box} className="relative min-h-0 overflow-hidden rounded-2xl border border-[#ff8a3d]/25 bg-slate-950 shadow-[0_0_40px_-12px_rgba(0,236,255,.35)]">
       <Feed stream={tile.stream} className="h-full w-full object-contain" onReady={setReady} />
       {!ready && <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white/70"><Loader2 className="h-4 w-4 animate-spin" />Waiting for {tile.presenter ?? 'their'} picture…</div>}
       <Brackets lit={false} />
@@ -245,16 +245,16 @@ export function MeetingView(p: MeetingProps) {
       <div className="relative flex items-center gap-3">
         <span className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" /></span>
-          <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9ff6ff]/85">Live</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e7e8e0]/85">Live</span>
         </span>
         <span className="min-w-0 truncate text-[15px] font-semibold tracking-tight">{title}</span>
         <span className="font-mono text-[11px] font-semibold text-[#D6AC50]">{String(count).padStart(2, '0')}</span>
-        <span className="h-px min-w-6 flex-1 bg-gradient-to-r from-[#00ECFF]/35 to-transparent" />
+        <span className="h-px min-w-6 flex-1 bg-gradient-to-r from-[#ff8a3d]/35 to-transparent" />
         {troubled > 0 && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300"><Loader2 className="h-3 w-3 animate-spin" />{troubled} connecting</span>}
         {!presenting && count > 2 && (
           <span className="flex rounded-full bg-white/[0.06] p-0.5 ring-1 ring-inset ring-white/10" role="group" aria-label="Layout">
-            <button type="button" onClick={() => setLayoutSaved('grid')} aria-pressed={layout === 'grid'} title="Everyone the same size" className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold ${layout === 'grid' ? 'bg-[#00ECFF]/20 text-[#9ff6ff]' : 'text-white/60 hover:text-white'}`}><LayoutGrid className="h-3.5 w-3.5" />Grid</button>
-            <button type="button" onClick={() => setLayoutSaved('speaker')} aria-pressed={layout === 'speaker'} title="Whoever talks (or whoever you pin) is the big picture" className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold ${layout === 'speaker' ? 'bg-[#00ECFF]/20 text-[#9ff6ff]' : 'text-white/60 hover:text-white'}`}><UserSquare2 className="h-3.5 w-3.5" />Speaker</button>
+            <button type="button" onClick={() => setLayoutSaved('grid')} aria-pressed={layout === 'grid'} title="Everyone the same size" className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold ${layout === 'grid' ? 'bg-[#ff8a3d]/20 text-[#e7e8e0]' : 'text-white/60 hover:text-white'}`}><LayoutGrid className="h-3.5 w-3.5" />Grid</button>
+            <button type="button" onClick={() => setLayoutSaved('speaker')} aria-pressed={layout === 'speaker'} title="Whoever talks (or whoever you pin) is the big picture" className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold ${layout === 'speaker' ? 'bg-[#ff8a3d]/20 text-[#e7e8e0]' : 'text-white/60 hover:text-white'}`}><UserSquare2 className="h-3.5 w-3.5" />Speaker</button>
           </span>
         )}
         <button type="button" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined); else void root.current?.requestFullscreen?.().catch(() => undefined); }} title={full ? 'Leave full screen' : 'Full screen'} aria-label={full ? 'Leave full screen' : 'Full screen'} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] ring-1 ring-inset ring-white/10 hover:bg-white/[0.14]">{full ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
@@ -295,7 +295,7 @@ export function MeetingView(p: MeetingProps) {
       {/* the controls, on the card */}
       <div className="relative flex items-center justify-center">
         {emoOpen && <div className="absolute bottom-full z-30 mb-3"><EmojiPicker quick={bar.quick} freq={bar.freq} onPick={react} onQuick={bar.setQuick} onClose={() => setEmoOpen(false)} /></div>}
-        <div className="flex items-center gap-2 rounded-full bg-[#031a26]/85 p-1.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,.9)] ring-1 ring-inset ring-[#00ECFF]/25 backdrop-blur">
+        <div className="flex items-center gap-2 rounded-full bg-[#070b09]/85 p-1.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,.9)] ring-1 ring-inset ring-[#ff8a3d]/25 backdrop-blur">
           <DockButton label={p.micOn ? 'Microphone is on: click to mute' : 'Microphone is off: click to turn on'} active={p.micOn} danger={!p.micOn} onClick={p.onMic}>{p.micOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}</DockButton>
           <DockButton label={p.camOn ? 'Camera is on: click to turn off' : 'Camera is off: click to turn on'} active={p.camOn} danger={!p.camOn} onClick={p.onCam}>{p.camOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}</DockButton>
           <DockButton label={p.sharing ? 'Stop sharing your screen' : 'Share your screen, a window or a tab'} active={p.sharing} onClick={p.onShare}>{p.sharing ? <MonitorOff className="h-5 w-5" /> : <MonitorUp className="h-5 w-5" />}</DockButton>

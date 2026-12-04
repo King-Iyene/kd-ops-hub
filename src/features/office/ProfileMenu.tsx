@@ -28,7 +28,7 @@ export function SmoothModeHelp() {
     <TooltipProvider delayDuration={100}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <button type="button" aria-label="What is Smooth mode?" className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[#9ff6ff]/70 transition-colors hover:text-[#9ff6ff] focus-visible:text-[#9ff6ff] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" onClick={(e) => e.stopPropagation()}>
+          <button type="button" aria-label="What is Smooth mode?" className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[#e7e8e0]/70 transition-colors hover:text-[#e7e8e0] focus-visible:text-[#e7e8e0] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" onClick={(e) => e.stopPropagation()}>
             <Info className="h-3.5 w-3.5" />
           </button>
         </TooltipTrigger>
@@ -187,10 +187,10 @@ export function ProfileMenu(p: Props) {
                   {statusOpen && (
                     <div className="mt-1 overflow-hidden rounded-xl bg-white/[0.04] p-1 ring-1 ring-white/[0.08]">
                       {p.onFocus && (
-                        <div className="mb-1 rounded-lg bg-[#00ECFF]/[0.07] p-2 ring-1 ring-inset ring-[#00ECFF]/15">
-                          <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#9ff6ff]">{p.focusLeft ? `Focusing · ${p.focusLeft} min left` : 'Focus session'}</p>
+                        <div className="mb-1 rounded-lg bg-[#ff8a3d]/[0.07] p-2 ring-1 ring-inset ring-[#ff8a3d]/15">
+                          <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#e7e8e0]">{p.focusLeft ? `Focusing · ${p.focusLeft} min left` : 'Focus session'}</p>
                           <div className="flex gap-1">
-                            {[25, 50, 90].map((m) => <button key={m} type="button" onClick={() => { p.onFocus?.(m); setStatusOpen(false); }} className="flex-1 rounded-md bg-white/[0.08] py-1 text-[12px] font-semibold transition hover:bg-[#00ECFF]/20">{m}m</button>)}
+                            {[25, 50, 90].map((m) => <button key={m} type="button" onClick={() => { p.onFocus?.(m); setStatusOpen(false); }} className="flex-1 rounded-md bg-white/[0.08] py-1 text-[12px] font-semibold transition hover:bg-[#ff8a3d]/20">{m}m</button>)}
                             {p.focusLeft ? <button type="button" onClick={() => { p.onFocus?.(0); setStatusOpen(false); }} className="rounded-md bg-white/[0.08] px-2 py-1 text-[12px] font-semibold transition hover:bg-red-500/25">End</button> : null}
                           </div>
                           <p className="mt-1.5 text-[10.5px] leading-snug text-muted-foreground">Rings and waves arrive silently, then you go back to Available on your own.</p>

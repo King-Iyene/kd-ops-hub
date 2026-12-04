@@ -18,7 +18,7 @@ const FOCUS: Record<Focus, { x: number; y: number; s: number }> = {
 };
 
 /** A friendly range of colours for clothes (you can also pick any colour you like). */
-export const COLORS = ['#ef4444', '#fb923c', '#facc15', '#6b7a2e', '#16a34a', '#0f766e', '#38bdf8', '#2563eb', '#818cf8', '#a855f7', '#ec4899', '#f9a8d4', '#b8734a', '#e8cfa6', '#ffffff', '#9ca3af', '#374151', '#111827'];
+export const COLORS = ['#ef4444', '#fb923c', '#facc15', '#6b7a2e', '#16a34a', '#0f766e', '#ff8a3d', '#2563eb', '#818cf8', '#a855f7', '#ec4899', '#f9a8d4', '#b8734a', '#e8cfa6', '#ffffff', '#9ca3af', '#374151', '#111827'];
 
 interface Section {
   id: string;
@@ -85,7 +85,7 @@ export const LOOKS: { id: string; label: string; apply: (a: AvatarStyle) => Part
   { id: 'boardroom', label: 'Boardroom', apply: () => ({ ...CLEAR, outfit: 0, shirt: '#ffffff', jacket: 1, jacketColor: '#1f2a44', inner: '#ffffff', tie: 1, tieColor: '#b91c1c', pants: '#1f2a44', shoes: 1, shoeColor: '#111827' }) },
   { id: 'casual', label: 'Casual', apply: () => ({ ...CLEAR, outfit: 0, shirt: '#ef4444', jacket: 2, jacketColor: '#4f79a8', inner: '#ef4444', pants: '#374151', shoes: 0, shoeColor: '#ffffff' }) },
   { id: 'weekend', label: 'Weekend', apply: () => ({ ...CLEAR, outfit: 1, shirt: '#16a34a', pants: '#111827', shoes: 0, shoeColor: '#fb923c', hat: 1, hatColor: '#111827', glasses: 2 }) },
-  { id: 'smart', label: 'Smart', apply: () => ({ ...CLEAR, outfit: 0, shirt: '#38bdf8', jacket: 4, jacketColor: '#374151', inner: '#38bdf8', tie: 2, tieColor: '#a855f7', pants: '#374151', shoes: 1, shoeColor: '#111827', glasses: 1 }) },
+  { id: 'smart', label: 'Smart', apply: () => ({ ...CLEAR, outfit: 0, shirt: '#ff8a3d', jacket: 4, jacketColor: '#374151', inner: '#ff8a3d', tie: 2, tieColor: '#a855f7', pants: '#374151', shoes: 1, shoeColor: '#111827', glasses: 1 }) },
   { id: 'cool', label: 'Cool', apply: () => ({ ...CLEAR, outfit: 0, shirt: '#111827', jacket: 3, jacketColor: '#16a34a', inner: '#111827', pants: '#2563eb', shoes: 2, shoeColor: '#374151', hat: 2, hatColor: '#facc15', glasses: 2 }) },
   { id: 'creative', label: 'Creative', apply: () => ({ ...CLEAR, outfit: 1, shirt: '#ec4899', tie: 3, tieColor: '#facc15', pants: '#0b3a6b', shoes: 0, shoeColor: '#ffffff', hat: 4, hatColor: '#a855f7', glasses: 1, extra: 1 }) },
   { id: 'ankara', label: 'Ankara', apply: () => ({ ...CLEAR, outfit: 6, shirt: '#0f766e', pants: '#111827', shoes: 3, shoeColor: '#d6ac50', hat: 3, hatColor: '#d6ac50', extra: 2 }) },
@@ -101,10 +101,10 @@ export const LOOKS: { id: string; label: string; apply: (a: AvatarStyle) => Part
   { id: 'graduate', label: 'Graduate', apply: () => ({ ...CLEAR, outfit: 12, shirt: '#111827', tieColor: '#facc15', shoes: 1, shoeColor: '#111827', hat: 14, hatColor: '#111827' }) },
   { id: 'ballgown', label: 'Ball gown', apply: () => ({ ...CLEAR, outfit: 10, shirt: '#7c3aed', shoes: 4, shoeColor: '#facc15', hairStyle: 2, extra: 6 }) },
   { id: 'bride', label: 'Wedding', apply: () => ({ ...CLEAR, outfit: 11, shirt: '#ffffff', shoes: 4, shoeColor: '#f8fafc', hairStyle: 2 }) },
-  { id: 'lab', label: 'Lab coat', apply: () => ({ ...CLEAR, outfit: 17, shirt: '#38bdf8', pants: '#374151', shoes: 0, shoeColor: '#ffffff', glasses: 3 }) },
+  { id: 'lab', label: 'Lab coat', apply: () => ({ ...CLEAR, outfit: 17, shirt: '#ff8a3d', pants: '#374151', shoes: 0, shoeColor: '#ffffff', glasses: 3 }) },
   { id: 'chef', label: 'Chef', apply: () => ({ ...CLEAR, outfit: 0, shirt: '#ffffff', pants: '#374151', shoes: 1, shoeColor: '#111827', hat: 11, hatColor: '#ffffff', beard: 5 }) },
   { id: 'sporty', label: 'Sporty', apply: () => ({ ...CLEAR, outfit: 18, shirt: '#ef4444', bottom: 1, pants: '#111827', shoes: 0, shoeColor: '#ffffff', hat: 1, hatColor: '#ef4444', glasses: 2 }) },
-  { id: 'beach', label: 'Beach day', apply: () => ({ ...CLEAR, outfit: 18, shirt: '#fb923c', bottom: 1, pants: '#38bdf8', shoes: 6, glasses: 2, hat: 9, hatColor: '#facc15' }) },
+  { id: 'beach', label: 'Beach day', apply: () => ({ ...CLEAR, outfit: 18, shirt: '#fb923c', bottom: 1, pants: '#ff8a3d', shoes: 6, glasses: 2, hat: 9, hatColor: '#facc15' }) },
   { id: 'robot', label: 'Robot', apply: () => ({ ...CLEAR, costume: 1 }) },
   { id: 'zombie', label: 'Zombie', apply: () => ({ ...CLEAR, costume: 2 }) },
   { id: 'ghost', label: 'Ghost', apply: () => ({ ...CLEAR, costume: 3 }) },
