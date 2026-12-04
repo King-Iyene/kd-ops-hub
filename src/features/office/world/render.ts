@@ -2,6 +2,7 @@
 // soft shadows, gentle animation). Everything is drawn from code, so there are no image files to license or load.
 import { DEFAULT_ZONES, to12h, zoneAbbr, zoneParts } from './clock';
 import { drawExecutive } from './executive';
+import { drawWingPiece } from './wingFurniture';
 import type { AvatarStyle, Item, MapDef, Zone } from './types';
 import { TOP_ITEMS, isMirrored, itemSize } from './world';
 
@@ -1000,6 +1001,7 @@ function drawItem(ctx: Ctx, item: Item, dark: boolean, t: number, useCache = tru
   const seed = hs(item.id);
   const sway = Math.sin(t / 900 + seed * 6.28);
   const col = item.c !== undefined ? ITEM_COLORS[item.c] : undefined;
+  if (useCache && drawWingPiece(ctx, item, x, y, W, H, t, seed)) return;   // the agents' wing has its own look
   if (useCache && STATIC_PIECES.has(item.t) && drawStaticPiece(ctx, item, dark, col, x, y, W, H, seed)) return;
   if (useCache && SWAY_PIECES.has(item.t) && drawStaticPiece(ctx, item, dark, col, x, y, W, H, seed, t)) return;
   const afps = useCache ? ANIMATED_FPS[item.t] : undefined;

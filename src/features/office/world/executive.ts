@@ -356,7 +356,7 @@ function head(ctx: Ctx, L: Look, dir: number, typing: boolean, t: number) {
 }
 
 // ---- the whole thing: the light under the feet, the figure, the name tag -------------------------------------------------------------------------
-export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boolean): void {
+export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, _dark: boolean): void {
   const L = lookOf(p.avatar);
   const px = p.x * T;
   const py = p.y * T;
@@ -369,9 +369,12 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   // ground shadow and a soft cool light under the feet (the sci-fi touch)
   if (!p.seated) {
     ell(ctx, px, feet + 1, 8.5, 3.1, 'rgba(8,14,28,0.35)');
-    ctx.strokeStyle = `rgba(103,232,249,${0.28 + 0.1 * Math.sin(t / 700)})`;
-    ctx.lineWidth = 1;
+    // a ring of light under the feet in the colour of what they are doing (the Overlay look)
+    ctx.strokeStyle = p.dot ?? '#3dffa6';
+    ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t / 700);
+    ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.ellipse(px, feet + 1, 11, 4, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
   } else {
     ell(ctx, px, feet - 1, 7, 2.6, 'rgba(8,14,28,0.22)');
   }
@@ -396,11 +399,11 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, dark: boo
   const dotW = p.dot ? 8 : 0;
   const w = ctx.measureText(p.name).width + 12 + dotW;
   const ty = py - 38 - Math.round(44 * (SIZE - 1)) - 6 - (p.tagLift ?? 0) + (p.seated ? 2 : 0);
-  ctx.fillStyle = dark ? 'rgba(20,23,27,0.94)' : 'rgba(255,255,255,0.96)';
-  rrect(ctx, px - w / 2, ty - 7.5, w, 14, 7); ctx.fill();
-  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.22)'; ctx.lineWidth = 1;
-  rrect(ctx, px - w / 2, ty - 7.5, w, 14, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(10,17,14,0.92)';
+  rrect(ctx, px - w / 2, ty - 7.5, w, 14, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(231,232,224,0.34)'; ctx.lineWidth = 1;
+  rrect(ctx, px - w / 2, ty - 7.5, w, 14, 3); ctx.stroke();
   if (p.dot) ell(ctx, px - w / 2 + 8, ty - 0.3, 2.3, 2.3, p.dot);
-  ctx.fillStyle = dark ? '#e6e8eb' : '#1c2024';
+  ctx.fillStyle = '#e7e8e0';
   ctx.fillText(p.name, px + dotW / 2, ty);
 }
