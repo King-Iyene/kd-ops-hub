@@ -2,6 +2,7 @@
 // natural) voices as speak(), one sentence at a time, so "pause" and "drag back" work even though a speech engine cannot seek inside one long utterance.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { canSpeak, speak, speakable, stopSpeaking } from './voice';
+import { isQuiet } from './quiet';
 
 /** The message as sentences to speak. Very short bits are joined to the sentence before, so the voice does not stutter on "No." or "Dr.". */
 export function splitSentences(text: string): string[] {
@@ -40,14 +41,22 @@ export function useVoicePlayer(id: string, text: string, slug: string) {
     window.dispatchEvent(new CustomEvent(OWNER_EVENT, { detail: id }));
     setFailed(false);
     setPlaying(true);
+    // Chrome drops a voice that starts in the same moment as a cancel, so give the cancel a beat
+    await new Promise((r) => setTimeout(r, 90));
+    if (run.current !== mine) return;
     for (let i = from; i < list.current.length; i++) {
       if (run.current !== mine) return;
       at.current = i; setIndex(i);
       const began = Date.now();
-      await speak(list.current[i], slug);
+      await speak(list.current[i], slug, { force: true });
       if (run.current !== mine) return;
-      // quiet mode (or a voice that cannot start) answers at once: say so instead of racing through the whole message
-      if (Date.now() - began < 150 && list.current[i].length >= 20) { setPlaying(false); setFailed(true); return; }
+      // a voice that cannot start answers at once: try this sentence once more, then say so instead of racing through the whole message
+      if (Date.now() - began < 150 && list.current[i].length >= 20) {
+        const again = Date.now();
+        await speak(list.current[i], slug, { force: true });
+        if (run.current !== mine) return;
+        if (Date.now() - again < 150) { setPlaying(false); setFailed(true); return; }
+      }
     }
     if (run.current === mine) { at.current = 0; setIndex(0); setPlaying(false); }
   }, [id, slug]);
@@ -72,5 +81,5 @@ export function useVoicePlayer(id: string, text: string, slug: string) {
   live.current = playing;
   useEffect(() => () => { run.current++; if (live.current) stopSpeaking(); }, []);
 
-  return { supported: canSpeak(), count: sentences.length, index, playing, failed, play, pause, stop, toggle, seek, back: () => seek(at.current - 1), forward: () => seek(at.current + 1), seconds: estimateSeconds(sentences) };
+  return { supported: canSpeak(), count: sentences.length, index, playing, failed, play, pause, stop, toggle, seek, back: () => seek(at.current - 1), forward: () => seek(at.current + 1), seconds: estimateSeconds(sentences), quiet: isQuiet() };
 }

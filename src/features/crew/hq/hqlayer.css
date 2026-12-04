@@ -94,9 +94,9 @@
 
 /* the office behind the HQ: tint, grid, vignette (concept 40) */
 .hql-tint, .hql-grid, .hql-vig { position: absolute; inset: 0; pointer-events: none; }
-.hql-tint { background: linear-gradient(180deg, rgba(20, 32, 27, 0.62) 0, rgba(20, 32, 27, 0.3) 18%, rgba(20, 32, 27, 0.28) 70%, rgba(20, 32, 27, 0.7) 100%); }
+.hql-tint { background: linear-gradient(180deg, rgba(7, 13, 10, 0.78) 0, rgba(7, 13, 10, 0.58) 18%, rgba(7, 13, 10, 0.56) 70%, rgba(7, 13, 10, 0.86) 100%); }
 .hql-grid { background-image: linear-gradient(rgba(231, 232, 224, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(231, 232, 224, 0.045) 1px, transparent 1px); background-size: 50px 50px; }
-.hql-vig { background: radial-gradient(ellipse at 62% 46%, transparent 40%, rgba(10, 16, 13, 0.78) 100%); }
+.hql-vig { background: radial-gradient(ellipse at 62% 46%, transparent 32%, rgba(5, 9, 7, 0.86) 100%); }
 
 /* the Command Center: the same glass */
 .hq-cc.hq-lb.hq-lb { background: rgba(8, 12, 10, 0.9); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border-left: 1px solid rgba(231, 232, 224, 0.2); border-radius: 0;
@@ -141,3 +141,16 @@
 .hql-vp { display: flex; align-items: center; gap: 8px; }
 .hql-vp .vp { flex: 1 1 auto; }
 .hql-brief .vp { flex: 0 0 170px; }
+
+/* the notification banner, in the Overlay look */
+.hq-notif.hq-notif { background: rgba(8, 12, 10, 0.94); color: #e7e8e0; border: 1px solid rgba(231, 232, 224, 0.28); border-top: 2px solid #ff8a3d; border-radius: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+.hq-notif .text-muted-foreground { color: #9aa59d; }
+.hq-notif p > span:first-child { font-family: 'Perpetua Titling MT', Perpetua, Georgia, serif; letter-spacing: 0.08em; }
+.hq-notif p > span.rounded-md { border-radius: 0; background: none; border: 1px solid rgba(231, 232, 224, 0.3); font-family: 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.1em; color: #cfd3c9; }
+.hq-notif > div:last-child { background: rgba(231, 232, 224, 0.04); border-top: 1px solid rgba(231, 232, 224, 0.18); }
+.hq-notif-btn { background: #ff8a3d; color: #1a1008; border-radius: 0; font-family: 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+.hq-notif-btn:hover { background: #ffa066; }
+.hq-notif-ghost { background: none; border: 1px solid rgba(231, 232, 224, 0.3); border-radius: 0; color: #e7e8e0; font-family: 'Cascadia Mono', 'Lucida Console', monospace; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+.hq-notif-ghost:hover { border-color: #e7e8e0; }
+.hq-notif button[aria-label='Dismiss'] { border-radius: 0; color: #9aa59d; }
+.hq-notif button[aria-label='Dismiss']:hover { background: rgba(231, 232, 224, 0.1); }
