@@ -1065,7 +1065,7 @@ export function OfficeCanvas(props: Props) {
         const seats = assignSeats(ordered);
         const spots = meetingSpots(solid, ordered.length);
         const walk = deskWalkable(solid);
-        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest, still: !o.moving })), clock: officeClock, raining: rainFor(p.seasonMode, seasonNow, Date.now()) > 0.3 };
+        const ctxA = { solid: walk, intents: p.isOwner ? p.agentIntents : undefined, owner: p.isOwner ? { x: me.x, y: me.y } : null, meetingSpot: spots[0], rand: Math.random, places: placesToVisit(walk, deskStand(0)), away: [...agentSims.values()].filter((o) => !o.stands && !o.seated && Math.hypot(o.x - o.home.x, o.y - o.home.y) > 1.5).length, others: [...agentSims.values()].map((o) => ({ id: o.id, x: o.x, y: o.y, dest: o.dest, still: !o.moving })), clock: officeClock, raining: rainFor(p.seasonMode, seasonFor(p.seasonMode, Date.now()), Date.now()) > 0.3 };
         if (now - huddleCheckAt > 1000) { huddleCheckAt = now; huddleKey = huddleDue(new Date(), huddleRung); }
         if (now - officeClockAt > 1000 || !officeClock) { officeClockAt = now; const z = zoneParts('Africa/Lagos', Date.now()); officeClock = { h: z.h, m: z.m, day: Math.floor((Date.now() + 3600_000) / 86_400_000) }; }
         (ctxA as { bell?: { x: number; y: number } }).bell = BELL;
