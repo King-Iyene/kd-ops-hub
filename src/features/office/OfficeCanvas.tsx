@@ -1,13 +1,14 @@
 import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { drawRoomGlow } from './world/wingFx';
 import { SUITE_ROOMS } from './world/wing';
+import { houseRoofs, insideRoof } from './world/buildings';
 import { WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
 import { AID_SPEED } from './world/avatarAids';
 import { collides, INTERACTIVE, SEAT_TYPES, seatAt, itemCells, ITEM_DEFS, RIDE_SPEED, isRoom, itemSize, nearestInteractive, WALK_SPEED, advance, buildSolid, extrapolate, facing, findPath, lineClear, smoothRoute, tilesOfPeople, nearestOpenTile, reachable, inputVelocity, zoneAt } from './world/world';
-import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
+import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawRoofRoom, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
 import type { PeerMotion, Who } from './useOffice';
 import { peerVisible, type Motion } from './world/netSync';
 import { dotColor } from './status';
@@ -171,6 +172,7 @@ export function OfficeCanvas(props: Props) {
   const portalCooldown = useRef(0);
   const lastJump = useRef(0);
   const zoomShown = useRef(props.zoom);
+  const roofAlpha = useRef(new Map<string, number>());
   /** where the camera is looking: it glides after me instead of being glued to me, and jumps straight there after a teleport */
   const camFocus = useRef<{ x: number; y: number } | null>(null);
   /** the furniture sorted back to front, remembered until it changes */
@@ -1164,6 +1166,15 @@ export function OfficeCanvas(props: Props) {
             slabs.push({ id: `slab-${tx}-${ty}`, t: 'wallslab', x: tx, y: ty, r: p.map.walls[ty + 1]?.[tx] ? 0 : 1 });
           }
         }
+        // the department houses and Campus North's rooms: their walls stand tall too (the south-facing edge of the building has windows)
+        for (const r of houseRoofs(p.map)) {
+          for (let ty = r.y0; ty <= r.y1; ty++) for (let tx = r.x0; tx <= r.x1; tx++) {
+            if (!p.map.walls[ty]?.[tx]) continue;
+            const id = `slab-${tx}-${ty}`;
+            if (slabs.some((q) => q.id === id)) continue;
+            slabs.push({ id, t: 'wallslab', x: tx, y: ty, r: p.map.walls[ty + 1]?.[tx] ? 0 : 1 });
+          }
+        }
         const rest = [...sorted.filter((i) => i.t !== 'rug' && i.t !== 'dog' && i.t !== 'cat'), ...slabs].sort((a, b) => depth(a) - depth(b));
         sortCache.current = { src: p.items, rugs: sorted.filter((i) => i.t === 'rug'), rest, pets: sorted.filter((i) => i.t === 'dog' || i.t === 'cat') };
       }
@@ -1193,6 +1204,18 @@ export function OfficeCanvas(props: Props) {
       }
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
       for (; pi < sortedPeople.length; pi++) drawPerson(ctx, sortedPeople[pi], now, theme);
+      // the roofs of the houses: shut from outside, open while I am inside (or zoomed in close)
+      {
+        const me = meRef.current;
+        for (const r of houseRoofs(p.map)) {
+          if (r.x1 + 1 < view.x0 || r.x0 > view.x1 || r.y1 + 2 < view.y0 || r.y0 - 2 > view.y1) continue;
+          const want = insideRoof(r, me.x, me.y) || zoomShown.current >= 1.8 ? 0 : 1;
+          const cur = roofAlpha.current.get(r.id) ?? want;
+          const next = cur + (want - cur) * 0.14;
+          roofAlpha.current.set(r.id, Math.abs(next - want) < 0.01 ? want : next);
+          drawRoofRoom(ctx, r, theme, roofAlpha.current.get(r.id) ?? want, { accent: null, status: null, main: false });
+        }
+      }
 
       // emoji reactions float up above the person and fade
       const nowMs = Date.now();
