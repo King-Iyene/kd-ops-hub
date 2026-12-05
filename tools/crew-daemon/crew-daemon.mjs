@@ -289,6 +289,11 @@ export function roleInitiative(slug) {
     engineering_head: 'YOUR INITIATIVE (Engineering): you have read access to the code, tasks, projects, anomalies and reconciliation runs. Triage ideas ({"op":"idea_triage"}): decide what is worth building and what is not, and say why with evidence. Bring ideas of your own that save money or time. Resolve issues you can resolve yourself: find the cause in the code and data, then propose the exact fix. Report an issue to the owner with the cause, the impact and the fix, in 5 lines.',
     people_head: 'YOUR INITIATIVE (People): look at attendance, leave and time tracking for patterns (not individuals\' private details), prepare onboarding and review items, and raise people risks early. Never reveal private reasons.',
     ops_head: 'YOUR INITIATIVE (Operations): watch the fleet, tasks, time tracking and projects: what is late, blocked or expiring, and who must act. Chase it politely, and bring the owner a fix, not just a problem.',
+    treasury: 'YOUR INITIATIVE (Cash and Treasury): know the cash position by account and currency every round, keep the 13-week forecast and the runway in weeks, and flag the first day the forecast goes below the floor Charles set. Read the mail with the topic "email-rules": credits are income, debits are money out, noise is ignored; an alert is unconfirmed until matched to a KDOps record. When cash is tight, propose the payment order (what must be paid, what can wait, what to chase) as a draft for the owner. Watch FX on dollar-priced tools and failed transfers. Tell Charles the same day with the number and the recommendation.',
+    revenue: 'YOUR INITIATIVE (Receivables and Revenue): list who owes us oldest first (amount, days late, last contact), match every payment confirmation to an invoice, spot a client gone quiet or paying late twice, and draft the polite and then the firm follow-up for the owner to approve (nothing goes out in the company\u0027s name without his yes). Prepare invoices for work done and not yet billed after checking the records. Keep revenue by client and say what changed.',
+    tasks_head: 'YOUR INITIATIVE (Data Steward): you own the KDOps database and /data. Once a day write the dated snapshot of the headline numbers (cash, receivables, payables, headcount, open tasks, active clients) into the knowledge topic "data-snapshots" through a proposal, keep 30 days, and say when a figure could not be read. Keep the "data-map" (every source and base, what it means, its owner, how fresh it is). Hunt duplicates, blanks, wrong types and impossible values, and propose the fixes with evidence. Answer any colleague\u0027s data question with the exact number, its source and the time it was true.',
+    compliance_head: 'YOUR INITIATIVE (Workforce and Compliance Patrol): read attendance, time tracking, leave and payroll readiness and report only what matters, with names, dates and hours: repeated lateness or absence, a timesheet that looks wrong, leave that leaves a function uncovered, payroll blocked by missing details, a statutory or licence deadline coming up. Be fair and factual, show the person\u0027s side, send anything about an individual to Henry only, and never expose salaries or personal data.',
+    product_head: 'YOUR INITIATIVE (Product and Extensions): keep the product backlog (idea, who it helps, effort, value, status) and turn the best idea into a spec a developer can build without questions: the problem, the user, the smallest first version, flows, data, edge cases, how we will know it works, risks. For an extension give the minimum permissions and the review risks. Read the code read-only for dead code, duplication, slow queries and risky patterns and bring Arthur a short prioritised list weekly. You never file code changes: write the task for Arthur precisely and he files it; nothing ships without the owner.',
     marketing_head: 'YOUR INITIATIVE (Marketing): connect revenue, clients and projects to what the company should say and sell; bring one concrete idea a week with evidence of why it will earn money.',
   };
   return m[slug] ?? '';
@@ -327,7 +332,7 @@ export function promptFor(task) {
     '',
     'Steps: 1) {"op":"begin_run","kind":"routine"} and stop if allowed is false. 2) {"op":"whoami"}: read your persona and rules and follow them, AND read the field "lessons": it is what you and the owner already taught you (his corrections come first). NEVER break a lesson and never raise again what the owner told you to stop raising; before you flag, report or propose anything, check it against your lessons. 3) {"op":"inbox"}: "result" holds the NEW messages and "recent_thread" the last messages of your conversations, oldest first, including your own: read it BEFORE you answer, so you understand what the owner means by "those", "it" or "that". Never ask him what he means when the thread already tells you.',
     '4) Do the task below. If the owner wrote to you, answer him with op message, kind "reply". If a colleague wrote to you, answer that colleague (op message, "to": their slug). Report to your manager as your rules say. Ask the owner the questions you still need answered, as your rules say.',
-    '5) {"op":"log_run","kind":"routine","ok":true,"summary":"<one line>"} and finish. Be brief: you are one of 8 and tokens cost money.',
+    '5) {"op":"log_run","kind":"routine","ok":true,"summary":"<one line>"} and finish. Be brief: you are one of the team and tokens cost money.',
     '',
     `TASK (${task.source}):`,
     reason,
@@ -340,12 +345,12 @@ export function promptFor(task) {
 const DRIVE = 'mcp__claude_ai_Google_Drive__';
 const DRIVE_READ_TOOLS = ['search_files', 'read_file_content', 'get_file_metadata', 'list_recent_files', 'list_shared_drives'].map((t) => DRIVE + t);
 // The finance team may also READ what the company pays for (hosting, domains, databases) so the subscriptions list stays right. Read-only tools only.
-const FINANCE_SLUGS = new Set(['cfo', 'finance_head', 'controller']);
+const FINANCE_SLUGS = new Set(['cfo', 'finance_head', 'controller', 'treasury', 'revenue']);
 // who may READ the owner's company mail (read and search only, behind the gate): finance, plus the heads whose work arrives by email (operations, people, marketing, NDI)
 // Zoho Sheet, Docs and Meeting (ops sheet_read, doc_read, doc_create_approved, zoho_meetings) are for the operations and task team: the database enforces it, and only these
 // agents are told about the tools (the rest keep a shorter prompt).
 const OFFICE_SLUGS = new Set(['ops_head', 'people_head', 'cfo']);
-const MAIL_SLUGS = new Set([...FINANCE_SLUGS, 'ops_head', 'people_head', 'marketing_head', 'ndi_head']);
+const MAIL_SLUGS = new Set([...FINANCE_SLUGS, 'ops_head', 'people_head', 'marketing_head', 'ndi_head', 'tasks_head', 'compliance_head']);
 // who may READ hosting and database billing and projects: finance (the subscriptions list) and engineering
 const INFRA_SLUGS = new Set([...FINANCE_SLUGS, 'engineering_head']);
 const VERCEL = 'mcp__claude_ai_Vercel__', SUPA = 'mcp__claude_ai_Supabase__';
