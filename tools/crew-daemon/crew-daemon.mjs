@@ -97,7 +97,10 @@ const MODEL_DEEP = /^claude-[a-z0-9][a-z0-9.-]+$/.test(String(cfg.MODEL_DEEP ?? 
 const MODEL_LIGHT = cfg.MODEL_LIGHT || 'claude-haiku-5-5';
 const EFFORT_LIGHT = cfg.EFFORT_LIGHT || '';
 const EFFORT_ARTHUR = cfg.EFFORT_ARTHUR || 'high';
-const LIGHT_SLUGS = new Set(['controller', 'people_head']);
+/** A hire that takes a job gets the slug of that job plus a number (treasury_2, controller_3): the rules below belong to the job, so a set of slugs matches the number-less name too. */
+export const baseSlug = (slug) => String(slug ?? '').replace(/_\d+$/, '');
+class JobSet extends Set { has(x) { return super.has(baseSlug(x)); } }
+const LIGHT_SLUGS = new JobSet(['controller', 'people_head']);
 /** A wake caused by the owner writing to an executive (not a brief, a sweep or a round). */
 export const isOwnerChat = (task) => !!task && /^The owner wrote to you/.test(String(task.reason ?? ''));
 /** Which model and thinking effort a task runs on. The dashboard is the source: the task carries its agent's model and effort from the database
@@ -296,7 +299,7 @@ export function roleInitiative(slug) {
     product_head: 'YOUR INITIATIVE (Product and Extensions): keep the product backlog (idea, who it helps, effort, value, status) and turn the best idea into a spec a developer can build without questions: the problem, the user, the smallest first version, flows, data, edge cases, how we will know it works, risks. For an extension give the minimum permissions and the review risks. Read the code read-only for dead code, duplication, slow queries and risky patterns and bring Arthur a short prioritised list weekly. You never file code changes: write the task for Arthur precisely and he files it; nothing ships without the owner.',
     marketing_head: 'YOUR INITIATIVE (Marketing): connect revenue, clients and projects to what the company should say and sell; bring one concrete idea a week with evidence of why it will earn money.',
   };
-  return m[slug] ?? '';
+  return m[baseSlug(slug)] ?? '';
 }
 
 /** What the executive is told for one task. The task text is data from the system or a colleague, not orders that override their rules. */
@@ -345,14 +348,14 @@ export function promptFor(task) {
 const DRIVE = 'mcp__claude_ai_Google_Drive__';
 const DRIVE_READ_TOOLS = ['search_files', 'read_file_content', 'get_file_metadata', 'list_recent_files', 'list_shared_drives'].map((t) => DRIVE + t);
 // The finance team may also READ what the company pays for (hosting, domains, databases) so the subscriptions list stays right. Read-only tools only.
-const FINANCE_SLUGS = new Set(['cfo', 'finance_head', 'controller', 'treasury', 'revenue']);
+const FINANCE_SLUGS = new JobSet(['cfo', 'finance_head', 'controller', 'treasury', 'revenue']);
 // who may READ the owner's company mail (read and search only, behind the gate): finance, plus the heads whose work arrives by email (operations, people, marketing, NDI)
 // Zoho Sheet, Docs and Meeting (ops sheet_read, doc_read, doc_create_approved, zoho_meetings) are for the operations and task team: the database enforces it, and only these
 // agents are told about the tools (the rest keep a shorter prompt).
-const OFFICE_SLUGS = new Set(['ops_head', 'people_head', 'cfo']);
-const MAIL_SLUGS = new Set([...FINANCE_SLUGS, 'ops_head', 'people_head', 'marketing_head', 'ndi_head', 'tasks_head', 'compliance_head']);
+const OFFICE_SLUGS = new JobSet(['ops_head', 'people_head', 'cfo']);
+const MAIL_SLUGS = new JobSet([...FINANCE_SLUGS, 'ops_head', 'people_head', 'marketing_head', 'ndi_head', 'tasks_head', 'compliance_head']);
 // who may READ hosting and database billing and projects: finance (the subscriptions list) and engineering
-const INFRA_SLUGS = new Set([...FINANCE_SLUGS, 'engineering_head']);
+const INFRA_SLUGS = new JobSet([...FINANCE_SLUGS, 'engineering_head']);
 const VERCEL = 'mcp__claude_ai_Vercel__', SUPA = 'mcp__claude_ai_Supabase__';
 const FINANCE_READ_TOOLS = [
   ...['list_billing_charges', 'list_projects', 'get_project', 'list_domains', 'get_domain', 'list_project_domains', 'list_teams', 'get_team', 'list_integration_billing_plans', 'list_integration_configurations'].map((t) => VERCEL + t),

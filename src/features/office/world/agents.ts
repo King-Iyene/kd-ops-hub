@@ -112,7 +112,7 @@ const GENDER: Record<string, 'female' | 'male'> = {
 };
 
 /** Man or woman, where we know (for a new hire without a look of their own it is left open). */
-export function agentGender(slug: string): 'female' | 'male' | undefined { return GENDER[slug]; }
+export function agentGender(slug: string): 'female' | 'male' | undefined { return GENDER[slug.replace(/_\d+$/, '')]; }
 
 type Look = Partial<AvatarStyle>;
 const SUIT_SHOES = { shoes: 1, shoeColor: '#111827' };
@@ -148,11 +148,11 @@ export function agentAvatar(a: Pick<AgentInfo, 'slug' | 'color'>): AvatarStyle {
   return v;
 }
 function makeAvatar(a: Pick<AgentInfo, 'slug' | 'color'>): AvatarStyle {
-  const base = defaultAvatar('agent:' + a.slug, GENDER[a.slug]);
+  const base = defaultAvatar('agent:' + a.slug, agentGender(a.slug));
   const look = LOOKS[a.slug];
   if (look) return { ...base, accessory: 0, hat: 0, costume: 0, aid: 0, bottom: 0, ...look };
   const head = a.slug === 'cfo' || a.slug.endsWith('_head');
-  return { ...base, shirt: /^#[0-9a-fA-F]{6}$/.test(a.color) ? a.color : base.shirt, outfit: head ? 2 : base.outfit, jacket: head ? 1 : 0, accessory: 0, hat: 0, costume: 0, aid: 0, beard: GENDER[a.slug] === 'male' ? base.beard : 0 };
+  return { ...base, shirt: /^#[0-9a-fA-F]{6}$/.test(a.color) ? a.color : base.shirt, outfit: head ? 2 : base.outfit, jacket: head ? 1 : 0, accessory: 0, hat: 0, costume: 0, aid: 0, beard: agentGender(a.slug) === 'male' ? base.beard : 0 };
 }
 
 /** The colour of the status dot beside the name. */
