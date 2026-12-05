@@ -20,3 +20,17 @@ export function insideRoof(r: Roof, x: number, y: number): boolean {
   if (r.hole && x >= r.hole.x0 + 0.1 && x <= r.hole.x1 + 0.9 && y >= r.hole.y0 + 0.1 && y <= r.hole.y1 + 0.9) return false;
   return x >= r.x0 + 0.1 && x <= r.x1 + 0.9 && y >= r.y0 + 0.1 && y <= r.y1 + 0.9;
 }
+
+const HOUSE_TONES: RoofTone[] = ['terracotta', 'blue', 'sage', 'slate'];
+const HOUSE_ZONES = /^(dept-|sales$|clients$|clientlounge$|datalab$|training$|finops$)/;
+
+/**
+ * The houses: every department office (and the rooms of Campus North) is a small house with walls that stand tall and a roof. The roof is closed from outside and opens while you are
+ * inside, so you walk in through the door and see the room, like a doll's house. The roof covers the room and its walls (one tile all round).
+ */
+export function houseRoofs(map: MapDef): Roof[] {
+  if (map.style !== 'hq') return [];
+  return map.zones.filter((z) => HOUSE_ZONES.test(z.id)).map((z, i) => ({
+    id: 'house-' + z.id, x0: z.x - 1, y0: z.y - 1, x1: z.x + z.w, y1: z.y + z.h, title: z.name, tone: HOUSE_TONES[i % HOUSE_TONES.length],
+  }));
+}

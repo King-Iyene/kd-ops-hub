@@ -1,13 +1,15 @@
 import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { drawRoomGlow } from './world/wingFx';
 import { SUITE_ROOMS } from './world/wing';
+import { houseRoofs, insideRoof } from './world/buildings';
+import { houseArt } from './world/houseArt';
 import { WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
 import type { AvatarStyle, Item, ItemType, MapDef, Zone } from './world/types';
 import { AID_SPEED } from './world/avatarAids';
 import { collides, INTERACTIVE, SEAT_TYPES, seatAt, itemCells, ITEM_DEFS, RIDE_SPEED, isRoom, itemSize, nearestInteractive, WALK_SPEED, advance, buildSolid, extrapolate, facing, findPath, lineClear, smoothRoute, tilesOfPeople, nearestOpenTile, reachable, inputVelocity, zoneAt } from './world/world';
-import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
+import { TILE, defaultAvatar, depth, drawBall, drawFloor, drawItems, officePets, drawLighting, drawPerson, drawRoofRoom, drawVignette, drawWallSlab, drawWalls, drawZoneLabels, type DrawPerson } from './world/render';
 import type { PeerMotion, Who } from './useOffice';
 import { peerVisible, type Motion } from './world/netSync';
 import { dotColor } from './status';
@@ -171,6 +173,7 @@ export function OfficeCanvas(props: Props) {
   const portalCooldown = useRef(0);
   const lastJump = useRef(0);
   const zoomShown = useRef(props.zoom);
+  const roofAlpha = useRef(new Map<string, number>());
   /** where the camera is looking: it glides after me instead of being glued to me, and jumps straight there after a teleport */
   const camFocus = useRef<{ x: number; y: number } | null>(null);
   /** the furniture sorted back to front, remembered until it changes */
@@ -1164,6 +1167,15 @@ export function OfficeCanvas(props: Props) {
             slabs.push({ id: `slab-${tx}-${ty}`, t: 'wallslab', x: tx, y: ty, r: p.map.walls[ty + 1]?.[tx] ? 0 : 1 });
           }
         }
+        // the department houses and Campus North's rooms: their walls stand tall too (the south-facing edge of the building has windows)
+        for (const r of houseRoofs(p.map)) {
+          for (let ty = r.y0; ty <= r.y1; ty++) for (let tx = r.x0; tx <= r.x1; tx++) {
+            if (!p.map.walls[ty]?.[tx]) continue;
+            const id = `slab-${tx}-${ty}`;
+            if (slabs.some((q) => q.id === id)) continue;
+            slabs.push({ id, t: 'wallslab', x: tx, y: ty, r: p.map.walls[ty + 1]?.[tx] ? 0 : 1 });
+          }
+        }
         const rest = [...sorted.filter((i) => i.t !== 'rug' && i.t !== 'dog' && i.t !== 'cat'), ...slabs].sort((a, b) => depth(a) - depth(b));
         sortCache.current = { src: p.items, rugs: sorted.filter((i) => i.t === 'rug'), rest, pets: sorted.filter((i) => i.t === 'dog' || i.t === 'cat') };
       }
@@ -1193,6 +1205,36 @@ export function OfficeCanvas(props: Props) {
       }
       for (; qi < petList.length; qi++) drawItems(ctx, [petList[qi]], theme, now);
       for (; pi < sortedPeople.length; pi++) drawPerson(ctx, sortedPeople[pi], now, theme);
+      // the roofs of the houses: shut from outside, open while I am inside (or zoomed in close)
+      {
+        const me = meRef.current;
+        for (const r of houseRoofs(p.map)) {
+          if (r.x1 + 1 < view.x0 || r.x0 > view.x1 || r.y1 + 2 < view.y0 || r.y0 - 2 > view.y1) continue;
+          const want = insideRoof(r, me.x, me.y) || zoomShown.current >= 1.8 ? 0 : 1;
+          const cur = roofAlpha.current.get(r.id) ?? want;
+          const next = cur + (want - cur) * 0.14;
+          roofAlpha.current.set(r.id, Math.abs(next - want) < 0.01 ? want : next);
+          const a = roofAlpha.current.get(r.id) ?? want;
+          const art = houseArt(r.id);
+          if (!art) { drawRoofRoom(ctx, r, theme, a, { accent: null, status: null, main: false }); continue; }
+          if (a <= 0.01) continue;
+          // the picture of the 3D roof, with the name of the house on a plate in front
+          const rx = r.x0 * TILE, rw = (r.x1 - r.x0 + 1) * TILE;
+          // a department house is a whole building seen from the front (its door faces south): the picture stands on the south wall and rises above it; the rooms of Campus North are roofs seen from above
+          const front = r.id.startsWith('house-dept-');
+          const rh = front ? art.naturalHeight * rw / art.naturalWidth : (r.y1 - r.y0 + 1) * TILE;
+          const ry = front ? (r.y1 + 1) * TILE - rh + 6 : r.y0 * TILE - 22;
+          ctx.save(); ctx.globalAlpha = a;
+          ctx.drawImage(art, rx, ry, rw, rh);
+          const bw = Math.min(rw - 24, 190), bx = rx + rw / 2 - bw / 2, by = front ? ry - 4 : ry + rh - 34;
+          ctx.fillStyle = theme.dark ? 'rgba(15,18,24,0.84)' : 'rgba(255,255,255,0.9)';
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, 20, 7); ctx.fill();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 11px system-ui, sans-serif';
+          ctx.fillStyle = theme.dark ? '#e6e8eb' : '#1c2024';
+          ctx.fillText(r.title.toUpperCase(), bx + bw / 2, by + 10);
+          ctx.restore();
+        }
+      }
 
       // emoji reactions float up above the person and fade
       const nowMs = Date.now();

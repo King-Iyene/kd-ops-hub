@@ -110,7 +110,7 @@ export interface HqPerson { name: string; avatar?: AvatarStyle }
 /**
  * The shared headquarters (modelled on a Gather HQ): a wooden building in a garden. Private offices with name plates
  * along the top (one per leader, then free ones), open desk pods, a courtyard with a fountain, a lounge, three meeting
- * rooms, a boardroom, an auditorium, a music corner and a reception at the entrance.
+ * rooms, a boardroom, a music corner and a reception at the entrance.
  */
 export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   seq = 200;
@@ -167,10 +167,7 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   wallRect(walls, 16, 34, 16, 44);
   wallRect(walls, 28, 34, 28, 44);
   gap(walls, 21, 34, 22, 34);
-  // the auditorium
-  wallRect(walls, 37, 31, 60, 31);
-  wallRect(walls, 37, 31, 37, 48);
-  gap(walls, 37, 39, 37, 40);
+  // (the auditorium is gone: its stage, speakers and podium moved into the boardroom, and the space is an open plaza)
 
   // Campus East: a second building joined by a covered walkway, a four-tile avenue down the middle, rooms on both sides
   wallRect(walls, 64, 2, 101, 2);
@@ -181,18 +178,15 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   gap(walls, 64, 4, 64, 5); // into Campus East
   gap(walls, 82, 49, 83, 49); // its own front door
   wallRect(walls, 65, 7, 79, 7); // under the walkway
-  wallRect(walls, 80, 7, 80, 48);
-  wallRect(walls, 65, 17, 79, 17);
-  wallRect(walls, 65, 32, 79, 32);
-  gap(walls, 80, 11, 80, 12); // command center
-  gap(walls, 80, 24, 80, 25); // library
-  gap(walls, 80, 40, 80, 41); // wellness room
-  wallRect(walls, 85, 3, 85, 48);
-  wallRect(walls, 86, 11, 100, 11);
-  wallRect(walls, 86, 25, 100, 25);
-  gap(walls, 85, 6, 85, 7); // focus pods
-  gap(walls, 85, 17, 85, 18); // workshop
-  gap(walls, 85, 36, 85, 37); // event hall
+  // Campus East is a village: four houses down each side of the avenue, a garden between them. Each house is nine tiles deep (seven of room), with its door in the south wall.
+  for (const y0 of [7, 18, 29, 40]) {
+    wallRect(walls, 64, y0, 80, y0); wallRect(walls, 64, y0 + 8, 80, y0 + 8); wallRect(walls, 64, y0, 64, y0 + 8); wallRect(walls, 80, y0, 80, y0 + 8);
+    gap(walls, 71, y0 + 8, 72, y0 + 8);
+  }
+  for (const y0 of [3, 15, 27, 39]) {
+    wallRect(walls, 85, y0, 101, y0); wallRect(walls, 85, y0 + 9, 101, y0 + 9); wallRect(walls, 85, y0, 85, y0 + 9); wallRect(walls, 101, y0, 101, y0 + 9);
+    gap(walls, 92, y0 + 9, 93, y0 + 9);
+  }
 
   // Campus North: a third building past Campus East, joined by a covered walkway. A four-tile avenue runs down its middle, a sales floor, a client suite
   // and a client lounge on the west side, a data lab, a training room and a finance operations room on the east side.
@@ -221,8 +215,7 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
     { id: 'path', name: 'Path', kind: 'area', x: 30, y: 49, w: 2, h: 15, floor: 'stone' },
     { id: 'building', name: 'Headquarters', kind: 'area', x: 3, y: 3, w: 58, h: 46, floor: 'wood' },
     { id: 'reception', name: 'Reception', kind: 'area', x: 21, y: 43, w: 17, h: 6, floor: 'stone' },
-    { id: 'stage', name: 'Stage', kind: 'area', x: 43, y: 32, w: 12, h: 4, floor: 'wood' },
-    { id: 'annex', name: 'Campus East', kind: 'area', x: 65, y: 3, w: 36, h: 46, floor: 'wood' },
+    { id: 'annex', name: 'Campus East', kind: 'area', x: 65, y: 3, w: 36, h: 46, floor: 'grass' },
     { id: 'link', name: 'Walkway', kind: 'area', x: 62, y: 3, w: 3, h: 6, floor: 'stone' },
     { id: 'walkway', name: 'Walkway', kind: 'area', x: 65, y: 3, w: 15, h: 4, floor: 'stone' },
     { id: 'avenue', name: 'Main avenue', kind: 'area', x: 81, y: 3, w: 4, h: 46, floor: 'stone' },
@@ -257,14 +250,17 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   );
   zones.push(
     { id: 'boardroom', name: 'Boardroom', kind: 'meeting', x: 17, y: 35, w: 11, h: 9, floor: 'carpet' },
-    { id: 'auditorium', name: 'Auditorium', kind: 'meeting', x: 38, y: 32, w: 23, h: 17, floor: 'stone' },
+    { id: 'plaza', name: 'Plaza', kind: 'area', x: 38, y: 32, w: 23, h: 17, floor: 'stone' },
     { id: 'lounge', name: 'Lounge', kind: 'lounge', x: 33, y: 24, w: 6, h: 7, floor: 'wood' },
     { id: 'music', name: 'Music corner', kind: 'lounge', x: 3, y: 34, w: 11, h: 13, floor: 'carpet' },
-    { id: 'command', name: 'Command center', kind: 'meeting', x: 65, y: 8, w: 15, h: 9, floor: 'gray' },
-    { id: 'library', name: 'Quiet library', kind: 'meeting', x: 65, y: 18, w: 15, h: 14, floor: 'carpet' },
-    { id: 'wellness', name: 'Wellness room', kind: 'lounge', x: 65, y: 33, w: 15, h: 15, floor: 'carpet' },
-    { id: 'workshop', name: 'Workshop', kind: 'meeting', x: 86, y: 12, w: 15, h: 13, floor: 'carpet' },
-    { id: 'hall', name: 'Event hall', kind: 'meeting', x: 86, y: 26, w: 15, h: 22, floor: 'stone' },
+    { id: 'dept-finance', name: 'Finance, Tax & Compliance', kind: 'area', x: 65, y: 8, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-ops', name: 'Operations', kind: 'area', x: 65, y: 19, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-people', name: 'People, Tasks & Product', kind: 'area', x: 65, y: 30, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-support', name: 'Customer Support', kind: 'area', x: 65, y: 41, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-marketing', name: 'Marketing & Growth', kind: 'area', x: 86, y: 4, w: 15, h: 8, floor: 'gray' },
+    { id: 'dept-ndi', name: 'NDI', kind: 'area', x: 86, y: 16, w: 15, h: 8, floor: 'gray' },
+    { id: 'dept-eng', name: 'Engineering', kind: 'area', x: 86, y: 28, w: 15, h: 8, floor: 'scifi' },
+    { id: 'dept-revenue', name: 'Revenue', kind: 'area', x: 86, y: 40, w: 15, h: 8, floor: 'gray' },
   );
   zones.push(
     { id: 'north', name: 'Campus North', kind: 'area', x: 105, y: 3, w: 36, h: 46, floor: 'wood' },
@@ -278,7 +274,6 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
     { id: 'training', name: 'Training room', kind: 'meeting', x: 125, y: 15, w: 16, h: 15, floor: 'carpet' },
     { id: 'finops', name: 'Finance operations', kind: 'area', x: 125, y: 31, w: 16, h: 18, floor: 'gray' },
   );
-  for (let i = 0; i < 5; i++) zones.push({ id: `focus-${i + 1}`, name: `Focus pod ${i + 1}`, kind: 'meeting', x: 86 + i * 3, y: 3, w: 3, h: 7, floor: 'gray' });
 
   const items: Item[] = [];
   const screens = ['computer', 'dualmonitor', 'computer', 'ultrawide'] as const;
@@ -347,11 +342,12 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   items.push(it('chair', 19, 38), it('chair', 19, 39), it('chair', 26, 38), it('chair', 26, 39));
   items.push(it('whiteboard', 19, 35), it('tv', 23, 35), it('shelf', 26, 35), it('plant', 17, 43), it('plant', 27, 43), it('lamp', 17, 35));
   items.push(it('papers', 21, 38), it('globe', 22, 39), it('mug', 24, 38), it('plate', 25, 39), it('trophy', 20, 39));
+  // what the auditorium had: speakers, a podium, a poll board and the events board
+  items.push(it('speaker', 17, 37), it('speaker', 27, 37), it('podium', 17, 41), it('pollboard', 21, 35), it('sunflowers', 18, 43));
 
-  // auditorium: a stage with screens and a podium, then rows of seats either side of an aisle
-  items.push(it('tv', 45, 32), it('tv', 51, 32), it('desk', 48, 34), it('computer', 48, 34), it('papers', 49, 34));
-  items.push(it('plant', 38, 32), it('plant', 60, 32), it('flowers', 40, 34), it('flowers', 58, 34), it('speaker', 43, 34), it('speaker', 54, 34));
-  for (const y of [38, 40, 42, 44, 46]) for (let x = 40; x <= 58; x++) if (x < 48 || x > 50) items.push(it('chair', x, y));
+  // the plaza where the auditorium was: a fountain, palms, benches and flowers, open to the reception
+  items.push(it('fountain', 48, 38), it('palm', 42, 34), it('palm', 58, 34), it('palm', 42, 44), it('palm', 58, 44), it('hedge', 44, 32), it('hedge', 52, 32));
+  items.push(it('bench', 45, 41), it('bench', 52, 41), it('flowers', 44, 36), it('flowers', 54, 36), it('flowers', 46, 45), it('flowers', 51, 45), it('lamp', 40, 33), it('lamp', 60, 33), it('plant', 38, 48), it('plant', 60, 48));
 
   // lounge
   items.push(it('rug', 36, 26), it('sofa', 36, 25), it('sofa', 36, 28), it('coffeetable', 37, 26), it('mug', 37, 26), it('beanbag', 34, 27), it('beanbag', 41, 27), it('beanbag', 42, 25));
@@ -394,8 +390,6 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   pods.forEach(([px, py], i) => items.push(it('filecabinet', px + 7, py), it(['tulips', 'sunflowers', 'orchid', 'lavender'][i % 4] as 'tulips', px, py + 6)));
   // the lounge: an orchid by the sofas
   items.push(it('orchid', 33, 24));
-  // the auditorium: a stage with a poll board and the events board beside it, and flowers at the front
-  items.push(it('pollboard', 41, 36), it('eventboard', 52, 36), it('sunflowers', 39, 36), it('sunflowers', 59, 36));
   // reception: flowers
   items.push(it('lavender', 21, 45), it('tulips', 36, 46));
 
@@ -434,7 +428,6 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   for (const y of [6, 13, 20, 29, 38, 46]) items.push(it('plant', 81, y));
   for (const y of [8, 15, 22, 31, 40, 47]) items.push(it('sunflowers', 84, y));
   items.push(it('gong', 82, 26), it('gong', 33, 47));
-  items.push(it('podium', 47, 34), it('podium', 94, 29));
   items.push(it('eventboard', 24, 45), it('eventboard', 70, 6));
   items.push(it('pollboard', 69, 3), it('pollboard', 30, 10), it('kanban', 96, 24));
   // ---- Campus North ----
@@ -478,6 +471,35 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   for (const [tx, ty] of [[68, 55], [75, 55], [92, 55], [97, 58]] as const) items.push(it('roundtable', tx, ty), it('stool', tx - 1, ty), it('stool', tx + 2, ty), it('stool', tx, ty - 1), it('umbrella', tx + 1, ty - 2));
   items.push(it('bench', 70, 60), it('bench', 76, 60), it('bench', 93, 61), it('flowerbed', 66, 58), it('flowerbed', 86, 56), it('flowerbed', 98, 54), it('flowerbed', 80, 60));
   items.push(it('tree', 84, 58), it('tree', 88, 61), it('palm', 72, 62), it('palm', 90, 58), it('lantern', 73, 58), it('lantern', 95, 56), it('lamp', 79, 56), it('lamp', 88, 54), it('coffeebar', 76, 57), it('stool', 76, 58), it('stool', 78, 58));
+
+  // Campus East's rooms, rebuilt as department offices: out with the game room, library, wellness room, workshop, event hall and focus pods
+  for (let i = items.length - 1; i >= 0; i--) { const q = items[i]; if ((q.x >= 65 && q.x <= 79 && q.y >= 8 && q.y <= 48) || (q.x >= 86 && q.x <= 100 && q.y >= 3 && q.y <= 48)) items.splice(i, 1); }
+  // Each department gets its own office: dashboards and a board on the north wall, desk pairs facing each other for the team (the head and the staff to come), plants and filing at the corners.
+  // West rooms have their door on the east wall, east rooms on the west wall, so the desks start away from the door side.
+  const dept = (x0: number, y0: number, x1: number, y1: number, door: 'e' | 'w', screen: 'barchart' | 'kanban' | 'orgchart' | 'worldmap') => {
+    const xs = door === 'e' ? [x0 + 1, x0 + 5, x0 + 9] : [x0 + 1, x0 + 5, x0 + 9];
+    items.push(it('tv', x0 + 2, y0), it(screen, x0 + 6, y0), it('whiteboard', x0 + 10, y0), it('plant', door === 'e' ? x0 : x1, y0), it('filecabinet', door === 'e' ? x1 : x0, y0));
+    let n = 0;
+    for (let y = y0 + 2; y + 3 <= y1; y += 5) {
+      for (const x of xs) {
+        items.push(it('desk', x, y), it(n % 2 ? 'dualmonitor' : 'computer', x, y), it('papers', x + 1, y), it('chair', x, y + 1));
+        items.push(it('chair', x, y + 2), it('desk', x, y + 3), it(n % 2 ? 'computer' : 'dualmonitor', x, y + 3), it('mug', x + 1, y + 3));
+        n++;
+      }
+    }
+    items.push(it('plant', door === 'e' ? x0 : x1, y1), it('lamp', door === 'e' ? x1 : x0, y1), it('printer', door === 'e' ? x1 : x0, y1 - 1));
+  };
+  dept(65, 8, 79, 14, 'e', 'barchart');   // Finance, Tax & Compliance
+  dept(65, 19, 79, 25, 'e', 'kanban');    // Operations
+  dept(65, 30, 79, 36, 'e', 'orgchart');  // People, Tasks & Product
+  dept(65, 41, 79, 47, 'e', 'worldmap');  // Customer Support
+  dept(86, 4, 100, 11, 'w', 'worldmap');  // Marketing & Growth
+  dept(86, 16, 100, 23, 'w', 'barchart'); // NDI
+  dept(86, 28, 100, 35, 'w', 'kanban');   // Engineering
+  dept(86, 40, 100, 47, 'w', 'orgchart'); // Revenue
+  // the gardens between the houses: trees, flower beds and lamps beside the path to each door
+  for (const gy of [16, 27, 38]) items.push(it('tree', 66, gy), it('tree', 78, gy), it('flowerbed', 68, gy), it('flowerbed', 75, gy), it('lamp', 70, gy), it('lamp', 73, gy + 1));
+  for (const gy of [13, 25, 37]) items.push(it('tree', 87, gy), it('tree', 99, gy), it('flowerbed', 89, gy), it('flowerbed', 96, gy), it('lamp', 91, gy), it('lamp', 94, gy + 1));
 
   // the Executive Suite's lower rooms: out with the old lounge and boardroom furniture, in with the new
   for (let i = items.length - 1; i >= 0; i--) { const q = items[i]; if (q.x >= 33 && q.x <= 60 && q.y >= 22 && q.y <= 31) items.splice(i, 1); }

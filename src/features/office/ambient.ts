@@ -40,14 +40,8 @@ export const SURFACES: Record<string, { lp: number; peak: number; len: number }>
 
 /** The hum of each room: a filtered murmur, a soft pad, or the bleeps of the arcade. */
 export const ROOM_TONES: Record<string, { murmur: number; murmurHz: number; pad: number; blips: boolean }> = {
-  library: { murmur: 0.012, murmurHz: 160, pad: 0, blips: false },
-  command: { murmur: 0.02, murmurHz: 700, pad: 0, blips: false },
-  wellness: { murmur: 0.006, murmurHz: 140, pad: 0.03, blips: false },
-  workshop: { murmur: 0.022, murmurHz: 520, pad: 0, blips: false },
-  hall: { murmur: 0.018, murmurHz: 420, pad: 0, blips: false },
   lounge: { murmur: 0.022, murmurHz: 600, pad: 0, blips: false },
   reception: { murmur: 0.016, murmurHz: 480, pad: 0, blips: false },
-  auditorium: { murmur: 0.014, murmurHz: 380, pad: 0, blips: false },
 };
 
 /** The rooms' background sounds (hum, pad, arcade bleeps) are switched off at the owner's request. The door knock stays. */
