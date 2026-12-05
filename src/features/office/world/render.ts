@@ -2,6 +2,7 @@
 // soft shadows, gentle animation). Everything is drawn from code, so there are no image files to license or load.
 import { DEFAULT_ZONES, to12h, zoneAbbr, zoneParts } from './clock';
 import { drawExecutive } from './executive';
+import type { FigureSheet } from './figures';
 import { drawWingPiece } from './wingFurniture';
 import type { AvatarStyle, Item, MapDef, Zone } from './types';
 import { TOP_ITEMS, isMirrored, itemSize } from './world';
@@ -4839,6 +4840,8 @@ export interface DrawPerson {
   executive?: boolean;
   /** an executive's optional standing figure picture */
   art?: HTMLImageElement | null;
+  /** an executive's 3D character picture sheet (see figures.ts) */
+  sheet?: FigureSheet | null;
   /** an executive's walk cycle (radians walked), speed (tiles per second), what it is doing in the rooms, whether it is chatting and what it holds: see executive.ts */
   gait?: number;
   speed?: number;

@@ -111,6 +111,9 @@ const GENDER: Record<string, 'female' | 'male'> = {
   ops_head: 'male', tasks_head: 'male', people_head: 'female', compliance_head: 'female', product_head: 'female', marketing_head: 'female', engineering_head: 'male', ndi_head: 'female',
 };
 
+/** Man or woman, where we know (for a new hire without a look of their own it is left open). */
+export function agentGender(slug: string): 'female' | 'male' | undefined { return GENDER[slug]; }
+
 type Look = Partial<AvatarStyle>;
 const SUIT_SHOES = { shoes: 1, shoeColor: '#111827' };
 /**

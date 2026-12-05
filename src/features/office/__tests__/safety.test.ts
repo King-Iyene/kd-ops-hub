@@ -41,7 +41,7 @@ describe('sounds by floor and by room', () => {
 describe('the remodelled main building', () => {
   const hq = buildHQ();
   it('has a stage, a reception and the new rooms', () => {
-    for (const id of ['stage', 'reception', 'game', 'library', 'wellness', 'workshop', 'hall']) expect(hq.zones.some((z) => z.id === id), id).toBe(true);
+    for (const id of ['stage', 'reception', 'command', 'library', 'wellness', 'workshop', 'hall']) expect(hq.zones.some((z) => z.id === id), id).toBe(true);
   });
   it('gives desks better screens and keeps item ids unique', () => {
     expect(hq.items.some((i) => i.t === 'dualmonitor')).toBe(true);

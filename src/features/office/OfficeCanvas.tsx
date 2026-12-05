@@ -21,10 +21,11 @@ import { ambient, soundLevel } from './ambient';
 import { drawSciFiGlow, seatPods } from './world/scifi';
 import type { AgentIntent } from './world/intents';
 import { BELL, HUDDLE, huddleDue } from './world/huddle';
-import { CFO_POST, standsAtPost, agentAvatar, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, assignSeats, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
+import { CFO_POST, standsAtPost, agentAvatar, agentGender, deskStand, deskWalkable, firstName, placesToVisit, initAgentSim, meetingSpots, sortAgents, assignSeats, statusDot, stepAgent, type AgentInfo, type AgentSim } from './world/agents';
 import { applyPetCmd, applyPetSnap, goHome, initPet, petBus, stableAuthority, type AuthorityState, petCmdFor, petRegistry, petSnap, playTick, stepPet, type PetCmd, type PetSnap, type PetState } from './world/pets';
 
 import { figureImage } from './agentArt';
+import { sheetFor } from './world/figures';
 import type { EditTool } from './EditorPanel';
 export type { EditTool };
 
@@ -1090,7 +1091,7 @@ export function OfficeCanvas(props: Props) {
           const partner = s.trip ? agentSims.get(s.trip.to) : undefined;
           if (s.mode === 'owner' && !s.moving && Math.hypot(me.x - s.x, me.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'needs', text: 'Needs you: ' + (ctxA.intents?.[a.id]?.title ?? 'something is waiting') });
           else if (partner && !s.moving && !s.seated && Math.hypot(partner.x - s.x, partner.y - s.y) < 3.4) agentBubbles.push({ x: s.x, y: s.y, kind: 'chat', text: 'Talking to ' + firstName(p.agents.find((x) => x.id === s.trip!.to)?.name ?? 'a colleague') });
-          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, gait: s.gait, speed: s.speed, act: s.act?.kind, talking: !!s.talkWith, prop: s.prop, art: figureImage(a.name), name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
+          people.push({ x: s.x, y: s.y, dir: s.dir, moving: s.moving, seated: s.seated, typing: s.seated && !s.act, executive: true, gait: s.gait, speed: s.speed, act: s.act?.kind, talking: !!s.talkWith, prop: s.prop, art: figureImage(a.name), sheet: sheetFor(a.slug, agentGender(a.slug)), name: firstName(a.name), avatar: agentAvatar(a), isMe: false, id: 'agent:' + a.id, dot: statusDot(a.status), bubbleScale: p.bubbleScale });
         });
         if (p.spotsRef) { const out = p.spotsRef.current; out.length = 0; for (const [id, sim] of agentSims) out.push({ id, x: ox + sim.x * TILE * scale, y: oy + (sim.y - 0.5) * TILE * scale }); }
         setAgentReporting(agentBubbles.some((b) => b.kind === 'needs'));

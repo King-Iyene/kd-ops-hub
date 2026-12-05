@@ -1,0 +1,160 @@
+<!doctype html><meta charset=utf-8><title>Character pictures</title>
+<body style="background:#20282a;margin:0;color:#e7e8e0;font:13px system-ui"><pre id=log style="padding:8px"></pre><div id=prev style="display:flex;flex-wrap:wrap;gap:6px;padding:8px"></div>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+// columns: standing, sitting, then 8 walking frames; rows: front, left, right, back
+const FW = 160, FH = 240, WALK = 8, COLS = 2 + WALK;
+const q = new URLSearchParams(location.search);
+const only = q.get('only') ? q.get('only').split(',').map(Number) : null;
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+const loader = new FBXLoader();
+const files = await (await fetch('/list')).json();
+const load = (f) => loader.loadAsync('/drop/' + encodeURIComponent(f));
+
+// animation files are small (they carry only Mixamo's grey placeholder body); characters are big (they carry textures)
+const anims = [], bigFiles = [];
+// animation files: small ones, or named like an animation (a download With Skin is big but still only an animation)
+const ANIM_NAME = /^(start walking|strut walking|walking|sitting idle|unarmed idle|idle|running)/i;
+for (const f of files) ((f.size < 8e6 || ANIM_NAME.test(f.name)) ? anims : bigFiles).push(f.name);
+const pick = (re, not) => anims.find((f) => re.test(f) && !(not && not.test(f)));
+const walkFile = pick(/^walking.fbx$/i) || pick(/^walking/i) || pick(/walk/i), idleFile = pick(/idle/i, /sitting/i), sitFile = pick(/^sitting idle.fbx$/i) || pick(/sitting/i);
+log('walk: ' + walkFile + ' | idle: ' + idleFile + ' | sit: ' + (sitFile || '(built from the skeleton)'));
+const walkObj = await load(walkFile), idleObj = await load(idleFile), sitObj = sitFile ? await load(sitFile) : null;
+
+// the walking clip: keep the body where it is (no forward travel) and find one full stride to loop
+const inPlace = (clip) => {
+  const c = clip.clone();
+  c.tracks = c.tracks.map((t) => {
+    if (/Hips\.position$/.test(t.name)) {
+      const v = t.values.slice();
+      for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
+      return new THREE.VectorKeyframeTrack(t.name, t.times, v);
+    }
+    return t;
+  });
+  return c;
+};
+// Mixamo numbers the rig differently from file to file (mixamorig, mixamorig5, mixamorig8 ...): find each file's prefix and rename the tracks to fit
+const prefixOf = (obj) => { let p = null; obj.traverse((c) => { if (!p && c.isBone && /Hips$/.test(c.name)) p = c.name.slice(0, -4); }); return p || 'mixamorig'; };
+const retarget = (clip, from, to) => { if (from === to) return clip; const c = clip.clone(); c.tracks = c.tracks.map((t) => { const k = t.clone(); k.name = to + k.name.slice(from.length); return k; }); return c; };
+const walkP = prefixOf(walkObj), idleP = prefixOf(idleObj), sitP = sitObj ? prefixOf(sitObj) : '';
+const walkClip = inPlace(walkObj.animations[0]);
+const idleClip = idleObj.animations[0];
+function findStride() {
+  const m = new THREE.AnimationMixer(walkObj); const a = m.clipAction(walkClip); a.play();
+  const bones = []; walkObj.traverse((c) => { if (c.isBone && /Leg|Foot|Arm/.test(c.name)) bones.push(c); });
+  const snap = (t) => { m.setTime(t); walkObj.updateMatrixWorld(true); return bones.map((b) => b.quaternion.clone()); };
+  const diff = (s0, s1) => { let d = 0; for (let i = 0; i < s0.length; i++) d += 1 - Math.abs(s0[i].dot(s1[i])); return d; };
+  const dur = walkClip.duration;
+  // a clip made to loop already ends where it starts: use it whole
+  const whole = diff(snap(0), snap(dur));
+  if (whole < 0.05) return { d: whole, t0: 0, P: dur };
+  let best = { d: 1e9, t0: 0, P: dur };
+  for (let t0 = 0; t0 < dur / 2; t0 += dur / 40) {
+    const s0 = snap(t0);
+    for (let P = dur * 0.3; t0 + P < dur; P += dur / 100) { const d = diff(s0, snap(t0 + P)); if (d < best.d) best = { d, t0, P }; }
+  }
+  return best;
+}
+const stride = findStride();
+log('stride: start ' + stride.t0.toFixed(2) + 's, length ' + stride.P.toFixed(2) + 's (mismatch ' + stride.d.toFixed(4) + ')');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+const SS = 2;   // drawn at twice the size and scaled down: smooth edges
+renderer.setPixelRatio(1); renderer.setSize(FW * SS, FH * SS); renderer.setClearColor(0, 0);
+const H = 207, cam = new THREE.OrthographicCamera(-H * FW / FH / 2, H * FW / FH / 2, 105, -102, 1, 5000);
+cam.position.set(0, 90, 1200); cam.lookAt(0, 90, 0);
+const DIRS = [0, -Math.PI / 2, Math.PI / 2, Math.PI];
+const manifest = [], seen = new Set();
+let n = 0;
+for (const f of bigFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
+  n++; if (only && !only.includes(n)) continue;
+  try {
+    const root = await load(f);
+    let id = 'fig' + n;
+    root.traverse((c) => { if (c.isSkinnedMesh && id === 'fig' + n) { const m = /^([A-Za-z]+\d+)/.exec(c.name); if (m) id = m[1].toLowerCase(); } });
+    if (seen.has(id)) id += '_' + n;
+    seen.add(id);
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9488, 3.4));
+    const key = new THREE.DirectionalLight(0xfff2de, 3.6); key.position.set(-160, 380, 320); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xa8c8ff, 1.4); rim.position.set(200, 160, -300); scene.add(rim);
+    scene.add(root);
+    const maps = [];
+    root.traverse((c) => {
+      if (!c.isMesh) return;
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => {
+        if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; maps.push(m.map); }
+        if (m.specular) m.specular.setScalar(0.06);
+      });
+    });
+    for (let i = 0; i < 60 && !maps.every((t) => t.image && (t.image.width || t.image.naturalWidth)); i++) await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 500));
+    const mixer = new THREE.AnimationMixer(root);
+    const cp = prefixOf(root);
+    const walkC = retarget(walkClip, walkP, cp), idleC = retarget(idleClip, idleP, cp), sitC = sitObj ? retarget(sitObj.animations[0], sitP, cp) : null;
+    const hips = root.getObjectByName(cp + 'Hips');
+    const foot = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((nm) => root.getObjectByName(cp + nm)).filter(Boolean);
+    const pose = (clip, t, after) => {
+      mixer.stopAllAction(); mixer.uncacheRoot(root);
+      const a = mixer.clipAction(clip); a.play(); mixer.setTime(t);
+      if (after) after();
+      root.updateMatrixWorld(true);
+    };
+    // sitting without a sitting animation: thighs forward, shins down, hips lowered until the feet are on the floor.
+    // Rotations are worked out in world space (each Mixamo bone has its own turned axes).
+    const sit = () => {
+      const X = new THREE.Vector3(1, 0, 0), pq = new THREE.Quaternion(), sc = new THREE.Vector3();
+      const rot = (nm, ang) => {
+        const b = root.getObjectByName(cp + nm); if (!b) return;
+        root.updateMatrixWorld(true);
+        b.parent.getWorldQuaternion(pq);
+        const world = new THREE.Quaternion().setFromAxisAngle(X, ang);
+        b.quaternion.premultiply(pq.clone().invert().multiply(world).multiply(pq));
+      };
+      rot('LeftUpLeg', -Math.PI / 2 + 0.05); rot('RightUpLeg', -Math.PI / 2 + 0.05);
+      rot('LeftLeg', Math.PI / 2 - 0.05); rot('RightLeg', Math.PI / 2 - 0.05);
+      root.updateMatrixWorld(true);
+      let minY = 1e9; const v = new THREE.Vector3();
+      foot.forEach((b) => { b.getWorldPosition(v); minY = Math.min(minY, v.y); });
+      const drop = new THREE.Vector3(0, -(minY - 4), 0);
+      hips.parent.getWorldQuaternion(pq); hips.parent.getWorldScale(sc);
+      drop.applyQuaternion(pq.invert()); drop.divide(sc);
+      hips.position.add(drop);
+    };
+    // dark characters (black suits, armour) get more light: measure how bright the standing picture is and light it up to a good level
+    {
+      const lights = scene.children.filter((o) => o.isLight);
+      root.rotation.y = 0; pose(idleC, 0.4); renderer.render(scene, cam);
+      const probe = document.createElement('canvas'); probe.width = 80; probe.height = 120;
+      const pc = probe.getContext('2d', { willReadFrequently: true }); pc.drawImage(renderer.domElement, 0, 0, 80, 120);
+      const px = pc.getImageData(0, 0, 80, 120).data; let sum = 0, cnt = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { sum += (0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]) / 255; cnt++; }
+      const mean = cnt ? sum / cnt : 0.5, boost = Math.min(2.4, Math.max(1, 0.42 / Math.max(mean, 0.02)));
+      lights.forEach((l) => { l.intensity *= boost; });
+      log(id + ': brightness ' + mean.toFixed(2) + ', light x' + boost.toFixed(2));
+    }
+    const sheet = document.createElement('canvas'); sheet.width = FW * COLS; sheet.height = FH * 4;
+    const sx = sheet.getContext('2d'); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high';
+    for (let d = 0; d < 4; d++) {
+      root.rotation.y = DIRS[d];
+      for (let c = 0; c < COLS; c++) {
+        if (c === 0) pose(idleC, 0.4);
+        else if (c === 1) { if (sitC) pose(sitC, Math.min(1, sitC.duration / 2)); else pose(idleC, 0.4, sit); }
+        else pose(walkC, stride.t0 + stride.P * (c - 2) / WALK);
+        renderer.render(scene, cam); sx.drawImage(renderer.domElement, 0, 0, FW * SS, FH * SS, c * FW, d * FH, FW, FH);
+      }
+    }
+    const data = sheet.toDataURL('image/png');
+    await fetch('/save?name=' + id + '.png', { method: 'POST', body: data });
+    manifest.push(id);
+    const img = new Image(); img.src = data; img.style.cssText = 'height:200px;border:1px solid #fff3'; document.getElementById('prev').appendChild(img);
+    log('saved ' + id + '  (' + f + ')');
+    scene.remove(root); root.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
+  } catch (e) { log('FAILED ' + f + ': ' + e.message); }
+}
+if (!only) await fetch('/save?name=figures.json', { method: 'POST', body: JSON.stringify({ frame: [FW, FH], cols: COLS, walk: WALK, ids: manifest }) });
+log('done'); window.__done = 'ok';
+</script>
