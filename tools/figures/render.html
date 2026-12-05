@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 // columns: standing, sitting, then 8 walking frames; rows: front, left, right, back
-const FW = 128, FH = 192, WALK = 8, COLS = 2 + WALK;
+const FW = 160, FH = 240, WALK = 8, COLS = 2 + WALK;
 const q = new URLSearchParams(location.search);
 const only = q.get('only') ? q.get('only').split(',').map(Number) : null;
 const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
@@ -15,9 +15,11 @@ const load = (f) => loader.loadAsync('/drop/' + encodeURIComponent(f));
 
 // animation files are small (they carry only Mixamo's grey placeholder body); characters are big (they carry textures)
 const anims = [], bigFiles = [];
-for (const f of files) (f.size < 8e6 ? anims : bigFiles).push(f.name);
+// animation files: small ones, or named like an animation (a download With Skin is big but still only an animation)
+const ANIM_NAME = /^(start walking|strut walking|walking|sitting idle|unarmed idle|idle|running)/i;
+for (const f of files) ((f.size < 8e6 || ANIM_NAME.test(f.name)) ? anims : bigFiles).push(f.name);
 const pick = (re, not) => anims.find((f) => re.test(f) && !(not && not.test(f)));
-const walkFile = pick(/^walking/i) || pick(/walk/i), idleFile = pick(/idle/i, /sitting/i), sitFile = pick(/sitting/i);
+const walkFile = pick(/^walking.fbx$/i) || pick(/^walking/i) || pick(/walk/i), idleFile = pick(/idle/i, /sitting/i), sitFile = pick(/^sitting idle.fbx$/i) || pick(/sitting/i);
 log('walk: ' + walkFile + ' | idle: ' + idleFile + ' | sit: ' + (sitFile || '(built from the skeleton)'));
 const walkObj = await load(walkFile), idleObj = await load(idleFile), sitObj = sitFile ? await load(sitFile) : null;
 
@@ -44,14 +46,15 @@ function findStride() {
   const m = new THREE.AnimationMixer(walkObj); const a = m.clipAction(walkClip); a.play();
   const bones = []; walkObj.traverse((c) => { if (c.isBone && /Leg|Foot|Arm/.test(c.name)) bones.push(c); });
   const snap = (t) => { m.setTime(t); walkObj.updateMatrixWorld(true); return bones.map((b) => b.quaternion.clone()); };
-  const dur = walkClip.duration; let best = { d: 1e9, t0: 1, P: 1 };
-  for (let t0 = 0.8; t0 < dur - 0.7; t0 += 0.05) {
+  const diff = (s0, s1) => { let d = 0; for (let i = 0; i < s0.length; i++) d += 1 - Math.abs(s0[i].dot(s1[i])); return d; };
+  const dur = walkClip.duration;
+  // a clip made to loop already ends where it starts: use it whole
+  const whole = diff(snap(0), snap(dur));
+  if (whole < 0.05) return { d: whole, t0: 0, P: dur };
+  let best = { d: 1e9, t0: 0, P: dur };
+  for (let t0 = 0; t0 < dur / 2; t0 += dur / 40) {
     const s0 = snap(t0);
-    for (let P = 0.7; t0 + P < dur; P += 0.01) {
-      const s1 = snap(t0 + P); let d = 0;
-      for (let i = 0; i < s0.length; i++) d += 1 - Math.abs(s0[i].dot(s1[i]));
-      if (d < best.d) best = { d, t0, P };
-    }
+    for (let P = dur * 0.3; t0 + P < dur; P += dur / 100) { const d = diff(s0, snap(t0 + P)); if (d < best.d) best = { d, t0, P }; }
   }
   return best;
 }

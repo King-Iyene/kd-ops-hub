@@ -22,6 +22,7 @@ http.createServer((q, r) => {
   }
   let f;
   if (p.startsWith('/drop/')) f = path.join(drop, p.slice(6));
+  else if (p.startsWith('/figures/')) f = path.join(outDir, p.slice(9));
   else if (p.startsWith('/three/')) f = path.join(repo, 'node_modules/three', p.slice(7));
   else f = path.join(__dirname, p === '/' ? 'render.html' : p);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end('not found'); }

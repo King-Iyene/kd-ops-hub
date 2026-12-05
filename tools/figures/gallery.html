@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><title>Characters</title>
+<body style="background:#2f4a3c;margin:0;color:#fff;font:600 13px system-ui">
+<div id=g style="display:flex;flex-wrap:wrap;gap:6px;padding:8px"></div>
+<script>
+// Every character, standing and facing you, with its id and a number: pick from this who plays whom (FIGURE_FOR in src/features/office/world/figures.ts).
+fetch('/figures/figures.json').then((r) => r.json()).then((m) => {
+  const [fw, fh] = m.frame;
+  m.ids.forEach((id, i) => {
+    const cell = document.createElement('div');
+    cell.style.cssText = `width:${fw * 0.62}px;height:${fh * 0.62 + 20}px;background:#0003;border-radius:8px;position:relative;text-align:center`;
+    const c = document.createElement('canvas'); c.width = fw; c.height = fh; c.style.cssText = `width:${fw * 0.62}px;height:${fh * 0.62}px`;
+    const img = new Image(); img.onload = () => c.getContext('2d').drawImage(img, 0, 0, fw, fh, 0, 0, fw, fh); img.src = `/figures/${id}.png`;
+    const t = document.createElement('div'); t.textContent = `${i + 1}  ${id}`; t.style.cssText = 'position:absolute;bottom:2px;left:0;right:0';
+    cell.append(c, t); document.getElementById('g').appendChild(cell);
+  });
+});
+</script>
