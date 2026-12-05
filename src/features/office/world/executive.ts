@@ -16,7 +16,10 @@ import type { AvatarStyle } from './types';
 
 type Ctx = CanvasRenderingContext2D;
 const T = 36; // the tile size of the office
-const SIZE = 1.18; // the executives stand a little taller than the people in the office
+const SIZE = 1.5; // the executives are big, game-style characters: clearly larger than the people in the office
+const OUT = 'rgba(12,16,14,0.85)'; // the bold dark outline that makes them read as cartoon characters
+/** Outline the shape just filled. */
+function outline(ctx: Ctx, w = 1.1) { ctx.strokeStyle = OUT; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke(); }
 const TAU = Math.PI * 2;
 
 export interface ExecutiveFigure {
@@ -69,7 +72,7 @@ function ell(ctx: Ctx, x: number, y: number, rx: number, ry: number, fill: strin
 }
 
 // ---- the figure -----------------------------------------------------------------------------------------------------------------------------
-const HIP = -17, SHOULDER = -30, NECK = -32, HEAD_Y = -38.8, HEAD_RY = 6.5, HEAD_RX = 5.7;
+const HIP = -19.5, SHOULDER = -32.5, NECK = -34.5, HEAD_Y = -41, HEAD_RY = 6.1, HEAD_RX = 5.3;
 
 interface Look {
   skin: string; skinShade: string; skinHi: string; hair: string; hairLight: string; hairStyle: number; outfit: number;
@@ -173,65 +176,86 @@ function body(ctx: Ctx, L: Look, dir: number, seated: boolean, typing: boolean) 
   const back = dir === 3;
   const side = dir === 1 || dir === 2;
   const fw = dir === 2 ? -1 : 1;                 // the sign of "forward" for a rotation in profile
+  const fwSign = fw;
   const { dress, suit, top } = L;
   const t = P.t;
 
   // ---- legs and shoes (hidden behind the chair and desk when seated): hinged at the hip, the trailing foot lifts
   if (!seated) {
     const hipY = HIP - 1;
-    const full = -hipY - 3.4;
+    const full = -hipY - 3.2;
     const w = side ? 6 : 5.6;
-    const drawLeg = (cx: number, ang: number, lift: number, near: boolean) => {
+    const drawLeg = (cx: number, ang: number, lift: number, near: boolean, knee: number) => {
       ctx.save();
       ctx.translate(cx, hipY);
       ctx.rotate(ang);
-      const len = full - lift;
-      ctx.fillStyle = lin(ctx, L, 'leg' + w, -w / 2, 0, w / 2, 0, L.legHi, L.legLo);
-      rrect(ctx, -w / 2, 0, w, len + 1, 2);
-      ctx.fill();
-      if (!dress) { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(-0.3, 3, 0.6, len - 4); }
+      const thigh = full * 0.5;
+      const ws = w * 0.86;
+      ctx.fillStyle = lin(ctx, L, 'legT', -3, 0, 3, 0, L.legHi, L.legLo);
+      rrect(ctx, -w / 2, 0, w, thigh + 1.5, 2.2);
+      ctx.fill(); outline(ctx);
+      // the knee: the shin folds back as the foot trails, and a little when the foot is lifted
+      ctx.translate(0, thigh);
+      ctx.rotate(-fwSign * knee);
+      const len = full - thigh - lift;
+      ctx.fillStyle = lin(ctx, L, 'legS', -3, 0, 3, 0, L.legHi, L.legLo);
+      rrect(ctx, -ws / 2, -1, ws, len + 2, 2);
+      ctx.fill(); outline(ctx);
+      if (!dress) { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(-0.3, 1, 0.6, len - 2); }
       // the shoe, with a toe that points the way it walks
       const shoeW = side ? 8 : 6;
       const sx = side ? (dir === 2 ? -w / 2 : w / 2 - shoeW) : -shoeW / 2;
       ctx.translate(sx, len - 1);
       ctx.fillStyle = lin(ctx, L, 'shoe', 0, 0, 0, 4, L.shoeHi, L.shoeLo);
       rrect(ctx, 0, 0, shoeW, 4, 1.8);
-      ctx.fill();
+      ctx.fill(); outline(ctx);
       if (L.shoes === 1) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(1, 0.7, shoeW * 0.45, 0.7); }
       if (L.shoes === 0) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(0, 3.1, shoeW, 0.9); }
       ctx.restore();
       void near;
     };
     const sw = P.step * 0.62;
+    // forward swing f of a leg (positive is forward): a trailing leg bends its knee, a forward one stays nearly straight
+    const kneeOf = (f: number) => (P.lift > 0 ? 0.1 + Math.max(0, -f) * 1.7 * P.lift : 0.04);
     if (side) {
       // forward is fw: the far leg swings back while the near one swings forward; whichever is behind lifts its foot
-      drawLeg(0, -fw * sw, Math.max(0, sw) * 4 * P.lift, false);
-      drawLeg(0, fw * sw, Math.max(0, -sw) * 4 * P.lift, true);
+      drawLeg(0, -fw * sw, 0, false, kneeOf(-sw));
+      drawLeg(0, fw * sw, 0, true, kneeOf(sw));
     } else {
       // front and back: the legs do not swing sideways; one lifts and comes forward (it shortens) while the other pushes off
       const a = P.step;
-      drawLeg(-2.9, 0, Math.max(0, a) * 3 * P.lift, false);
-      drawLeg(2.9, 0, Math.max(0, -a) * 3 * P.lift, true);
+      drawLeg(-3, 0, Math.max(0, a) * 3.4 * P.lift, false, Math.max(0, a) * 0.5 * P.lift);
+      drawLeg(3, 0, Math.max(0, -a) * 3.4 * P.lift, true, Math.max(0, -a) * 0.5 * P.lift);
     }
   }
 
   // ---- arms
-  const armW = 4.8;
+  const armW = 4.4;
   const handY = seated ? SHOULDER + 9 : HIP + 3;
   // an arm hinged at the shoulder; `raw` is a canvas rotation (positive swings the hand to the left)
-  const drawArm = (sx: number, raw: number, bend: number, prop: boolean) => {
+  const drawArm = (sx: number, raw: number, bend: number, prop: boolean, elbow: number) => {
     const h = handY - SHOULDER + bend;
+    const up = h * 0.5, fore = h - up;
     ctx.save();
     ctx.translate(sx, SHOULDER + 1.5);
     ctx.rotate(raw);
-    ctx.fillStyle = lin(ctx, L, 'arm', -armW / 2, 0, armW / 2, 0, L.topHi, L.topLo);
-    rrect(ctx, -armW / 2, 0, armW, h, 2);
-    ctx.fill();
-    if (suit) { ctx.fillStyle = L.inner; ctx.fillRect(-armW / 2 + 0.3, h - 2.4, armW - 0.6, 1.3); }   // the cuff
-    ell(ctx, 0, h + 1.2, 2.3, 2.5, L.skin);
-    if (prop && P.prop) { ctx.save(); ctx.translate(0, h + 1.6); ctx.rotate(-raw); drawProp(ctx, P.prop, t); ctx.restore(); }
+    ctx.fillStyle = lin(ctx, L, 'arm', -3, 0, 3, 0, L.topHi, L.topLo);
+    rrect(ctx, -armW / 2, 0, armW, up + 1.2, 2);
+    ctx.fill(); outline(ctx);
+    // the elbow: the forearm bends towards the front (a little when walking, a lot with a cup or when gesturing)
+    ctx.translate(0, up);
+    ctx.rotate(elbow);
+    const aw = armW * 0.9;
+    rrect(ctx, -aw / 2, -0.6, aw, fore + 1.4, 2);
+    ctx.fill(); outline(ctx);
+    if (suit) { ctx.fillStyle = L.inner; ctx.fillRect(-aw / 2 + 0.3, fore - 2, aw - 0.6, 1.3); }   // the cuff
+    ell(ctx, 0, fore + 1.4, 2.3, 2.6, L.skin);
+    ctx.strokeStyle = OUT; ctx.lineWidth = 0.9; ctx.stroke();
+    if (prop && P.prop) { ctx.save(); ctx.translate(0, fore + 1.8); ctx.rotate(-(raw + elbow)); drawProp(ctx, P.prop, t); ctx.restore(); }
     ctx.restore();
   };
+  // how far each elbow bends: a relaxed bend, more on the forward swing, much more when it holds a cup or gestures
+  const elbowAmt = (swing: number, gestureArm: boolean) => 0.22 + Math.max(0, swing) * 0.5 + (gestureArm ? P.raiseR * 1.5 : 0) + P.raiseBoth * 0.15;
 
   // arm angles
   let farRaw = 0, nearRaw = 0, leftRaw = 0, rightRaw = 0;
@@ -251,7 +275,7 @@ function body(ctx: Ctx, L: Look, dir: number, seated: boolean, typing: boolean) 
     rightRaw = -0.08 - gest;
   }
   const bendOf = (sx: number) => (seated && typing ? Math.sin(t / 70 + sx) * 0.9 : 0);
-  if (side) drawArm(dir === 2 ? -1 : 1, farRaw, 0, false);
+  if (side) drawArm(dir === 2 ? -1 : 1, farRaw, 0, false, fw * elbowAmt(sw, false));
 
   // ---- torso
   const shoulderHalf = side ? 4.8 : 8.4;
@@ -266,7 +290,7 @@ function body(ctx: Ctx, L: Look, dir: number, seated: boolean, typing: boolean) 
   ctx.lineTo(waistHalf + (dress ? 2.6 : 0), torsoBottom);
   ctx.lineTo(-waistHalf - (dress ? 2.6 : 0), torsoBottom);
   ctx.closePath();
-  ctx.fill();
+  ctx.fill(); outline(ctx);
   // a soft highlight down the shoulder
   ctx.fillStyle = 'rgba(255,255,255,0.10)';
   ctx.fillRect(-shoulderHalf + 1.2, SHOULDER, 1.6, 9);
@@ -328,8 +352,8 @@ function body(ctx: Ctx, L: Look, dir: number, seated: boolean, typing: boolean) 
   if (suit && !dress) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-waistHalf, torsoBottom - 1, waistHalf * 2, 1); }
 
   // ---- arms in front
-  if (!side) { drawArm(-shoulderHalf - 1.4, leftRaw, bendOf(-1) - P.step * 2.4, false); drawArm(shoulderHalf + 1.4, rightRaw, bendOf(1) + P.step * 2.4, true); }
-  else drawArm(dir === 2 ? 1.4 : -1.4, nearRaw, 0, true);
+  if (!side) { drawArm(-shoulderHalf - 1.4, leftRaw, bendOf(-1) - P.step * 2.4, false, -elbowAmt(0.3, false) * (seated ? 2 : 0.7)); drawArm(shoulderHalf + 1.4, rightRaw, bendOf(1) + P.step * 2.4, true, elbowAmt(0.3, true) * (seated && P.raiseR === 0 ? 2 : 0.7)); }
+  else drawArm(dir === 2 ? 1.4 : -1.4, nearRaw, 0, true, fw * elbowAmt(-sw, true));
 
   if (back) {
     // from behind: the collar, the shoulder seams and a belt line
@@ -420,7 +444,7 @@ function head(ctx: Ctx, L: Look, dir: number) {
     L.g.head = hg;
   }
   ctx.fillStyle = hg;
-  ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_RX, HEAD_RY, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_RX, HEAD_RY, 0, 0, TAU); ctx.fill(); outline(ctx, 1.2);
   if (!back) {
     const eyeY = HEAD_Y + 0.6;
     const look = side ? 1.2 : P.look;
@@ -633,7 +657,7 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, _dark: bo
   ctx.textBaseline = 'middle';
   const dotW = p.dot ? 8 : 0;
   const w = ctx.measureText(p.name).width + 12 + dotW;
-  const ty = py - 40 - Math.round(44 * (SIZE - 1)) - 6 - (p.tagLift ?? 0) + (p.seated ? 2 : 0);
+  const ty = py - 44 - Math.round(44 * (SIZE - 1)) - 6 - (p.tagLift ?? 0) + (p.seated ? 2 : 0);
   ctx.fillStyle = 'rgba(10,17,14,0.92)';
   rrect(ctx, px - w / 2, ty - 7.5, w, 14, 3); ctx.fill();
   ctx.strokeStyle = 'rgba(231,232,224,0.34)'; ctx.lineWidth = 1;
