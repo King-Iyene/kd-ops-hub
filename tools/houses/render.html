@@ -7,13 +7,14 @@ import * as THREE from 'three';
 // (the room and one tile of wall all round). style picks the look of the house; hue its colour.
 const PX = 40;
 const HOUSES = [
-  { id: 'dept-finance', w: 17, h: 11, style: 'dome', hue: '#c9a24a' },
-  { id: 'dept-ops', w: 17, h: 16, style: 'dishes', hue: '#b48a3a' },
-  { id: 'dept-people', w: 17, h: 17, style: 'cone', hue: '#7b4fb0' },
-  { id: 'dept-marketing', w: 17, h: 10, style: 'gable', hue: '#b3593f' },
-  { id: 'dept-ndi', w: 17, h: 15, style: 'crystal', hue: '#5b3f9a' },
-  { id: 'dept-eng', w: 17, h: 13, style: 'tech', hue: '#4b5563' },
-  { id: 'dept-revenue', w: 17, h: 12, style: 'bell', hue: '#a8442f' },
+  { id: 'dept-finance', w: 17, h: 9, style: 'dome', hue: '#c9a24a', front: true },
+  { id: 'dept-ops', w: 17, h: 9, style: 'dishes', hue: '#b48a3a', front: true },
+  { id: 'dept-people', w: 17, h: 9, style: 'cone', hue: '#7b4fb0', front: true },
+  { id: 'dept-support', w: 17, h: 9, style: 'hip', hue: '#2f8a8a', front: true },
+  { id: 'dept-marketing', w: 17, h: 10, style: 'gable', hue: '#b3593f', front: true },
+  { id: 'dept-ndi', w: 17, h: 10, style: 'crystal', hue: '#5b3f9a', front: true },
+  { id: 'dept-eng', w: 17, h: 10, style: 'tech', hue: '#4b5563', front: true },
+  { id: 'dept-revenue', w: 17, h: 10, style: 'bell', hue: '#a8442f', front: true },
   { id: 'sales', w: 16, h: 17, style: 'hip', hue: '#3f6fb3' },
   { id: 'clients', w: 16, h: 16, style: 'gable', hue: '#8a5a3c' },
   { id: 'clientlounge', w: 16, h: 17, style: 'hip', hue: '#4f8a6a' },
@@ -91,6 +92,56 @@ function bell() {
   const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), gold()); m.position.y = 0.2; return m;
 }
 
+function stoneTexture(hex) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const x = c.getContext('2d'); const base = new THREE.Color(hex);
+  x.fillStyle = '#' + base.clone().multiplyScalar(0.7).getHexString(); x.fillRect(0, 0, 256, 128);
+  const r = rand(5);
+  for (let row = 0; row < 6; row++) {
+    let px = -(row % 2) * 20;
+    while (px < 256) {
+      const w = 36 + r() * 30, k = 0.88 + r() * 0.24, cl = base.clone().multiplyScalar(k);
+      x.fillStyle = '#' + cl.getHexString(); x.beginPath(); x.roundRect(px + 1.5, row * 21.5 + 1.5, w - 3, 18.5, 3); x.fill();
+      x.fillStyle = 'rgba(255,255,255,0.14)'; x.fillRect(px + 3, row * 21.5 + 2.5, w - 6, 2);
+      px += w;
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const glass = () => new THREE.MeshStandardMaterial({ color: '#ffd98a', emissive: '#ffb347', emissiveIntensity: 0.9, roughness: 0.2 });
+function archWindow(x, y, w, h, z) {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, h + w * 0.5 + 0.22, 0.12), mat('#e9dcc0')); frame.position.set(0, (w * 0.5) / 2, 0); g.add(frame);
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), glass()); g.add(pane);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.14, 20, 1, false, 0, Math.PI), glass()); top.rotation.set(Math.PI / 2, 0, Math.PI / 2); top.position.set(0, h / 2, 0); g.add(top);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, h + w * 0.5, 0.16), mat('#5b4a40')); bar.position.y = (w * 0.5) / 2; g.add(bar);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.14, 0.4), mat('#e9dcc0')); sill.position.set(0, -h / 2 - 0.1, 0.12); g.add(sill);
+  g.position.set(x, y, z); return g;
+}
+function frontWalls(W, D, Hw, hex, hue) {
+  const g = new THREE.Group();
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(W, Hw, D), new THREE.MeshStandardMaterial({ map: (() => { const t = stoneTexture(hex); t.repeat.set(W / 4, Hw / 2); return t; })(), roughness: 0.85 }));
+  wall.position.y = Hw / 2; g.add(wall);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.35, D + 0.3), mat('#8a7c68')); plinth.position.y = 0.17; g.add(plinth);
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, 0.25, D + 0.4), mat('#e7dcc6')); cornice.position.y = Hw + 0.12; g.add(cornice);
+  const z = D / 2 + 0.05, doorX = -0.5;
+  // door: a timber double door in an arched gold frame, with steps
+  const df = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.0, 0.16), gold()); df.position.set(doorX, 1.15, z); g.add(df);
+  const dtop = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.16, 24, 1, false, 0, Math.PI), gold()); dtop.rotation.set(Math.PI / 2, 0, Math.PI / 2); dtop.position.set(doorX, 2.15, z); g.add(dtop);
+  const dr = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.9, 0.2), mat('#6b4426')); dr.position.set(doorX, 1.1, z + 0.04); g.add(dr);
+  const dtop2 = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.2, 24, 1, false, 0, Math.PI), mat('#6b4426')); dtop2.rotation.set(Math.PI / 2, 0, Math.PI / 2); dtop2.position.set(doorX, 2.05, z + 0.04); g.add(dtop2);
+  const split = new THREE.Mesh(new THREE.BoxGeometry(0.07, 3.0, 0.22), gold()); split.position.set(doorX, 1.55, z + 0.06); g.add(split);
+  for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(3.4 + i * 0.6, 0.16, 0.5), mat('#bdb09a')); st.position.set(doorX, 0.08 + (2 - i) * 0.0, z + 0.3 + i * 0.35); st.scale.y = 1; g.add(st); }
+  for (const dx of [-1.9, 1.9]) { const lt = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshStandardMaterial({ color: '#fff0c0', emissive: '#ffcf6a', emissiveIntensity: 1.2 })); lt.position.set(doorX + dx, 2.1, z + 0.3); g.add(lt); }
+  // windows either side of the door
+  const slots = []; for (let x = -W / 2 + 2.2; x < W / 2 - 1.5; x += 3.1) if (Math.abs(x - doorX) > 2.4) slots.push(x);
+  for (const x of slots) g.add(archWindow(x, 1.75, 1.0, 1.5, z));
+  // corner towers
+  for (const sx of [-1, 1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, Hw + 0.5, 14), mat('#d9ccb0')); t.position.set(sx * (W / 2 - 0.1), (Hw + 0.5) / 2, D / 2 - 0.1); g.add(t); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.9, 14), mat(hue)); cap.position.set(t.position.x, Hw + 0.95, t.position.z); g.add(cap); }
+  return g;
+}
+
 async function build(H) {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 1.9));
@@ -98,6 +149,8 @@ async function build(H) {
   const rim = new THREE.DirectionalLight(0xaecbff, 0.9); rim.position.set(16, 8, -10); scene.add(rim);
   const root = new THREE.Group(); scene.add(root);
   const W = H.w, D = H.h;
+  const Hw = 2.8;
+  if (H.front) { const fw = frontWalls(W, D, Hw, '#cdbfa6', H.hue); scene.add(fw); root.position.y = Hw + 0.25; }
   // the roof sits flat on the walls: a stone parapet all round
   const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), mat(stone)); deck.position.y = 0.25; root.add(deck);
   const parapet = (w, d, x, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), mat('#e7dcc6')); b.position.set(x, 0.7, z); root.add(b); };
@@ -158,10 +211,10 @@ async function build(H) {
   // every house: a banner at the corner and a few flowerpots on the parapet
   if (st !== 'cone') top.add(banner(-inner.w / 2 + 0.1, inner.d / 2 - 0.2, H.hue, 2.2));
   // camera: looking down and a little from the south; the frame is fitted to the roof
-  const pitch = THREE.MathUtils.degToRad(68);
+  const pitch = THREE.MathUtils.degToRad(H.front ? 38 : 68);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
   cam.position.set(0, Math.sin(pitch) * 100, Math.cos(pitch) * 100); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root); const inv = cam.matrixWorldInverse;
+  const box = new THREE.Box3().setFromObject(scene); const inv = cam.matrixWorldInverse;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const px of [box.min.x, box.max.x]) for (const py of [box.min.y, box.max.y]) for (const pz of [box.min.z, box.max.z]) { const v = new THREE.Vector3(px, py, pz).applyMatrix4(inv); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
   cam.left = x0; cam.right = x1; cam.top = y1; cam.bottom = y0; cam.updateProjectionMatrix();

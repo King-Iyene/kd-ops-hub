@@ -178,20 +178,15 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   gap(walls, 64, 4, 64, 5); // into Campus East
   gap(walls, 82, 49, 83, 49); // its own front door
   wallRect(walls, 65, 7, 79, 7); // under the walkway
-  wallRect(walls, 80, 7, 80, 48);
-  wallRect(walls, 65, 17, 79, 17);
-  wallRect(walls, 65, 32, 79, 32);
-  gap(walls, 80, 11, 80, 12); // finance, tax and compliance
-  gap(walls, 80, 24, 80, 25); // operations
-  gap(walls, 80, 40, 80, 41); // people, tasks and product
-  wallRect(walls, 85, 3, 85, 48);
-  wallRect(walls, 86, 11, 100, 11);
-  wallRect(walls, 86, 25, 100, 25);
-  gap(walls, 85, 6, 85, 7); // marketing and growth
-  gap(walls, 85, 17, 85, 18); // NDI
-  gap(walls, 85, 30, 85, 31); // engineering
-  gap(walls, 85, 42, 85, 43); // revenue
-  wallRect(walls, 86, 37, 100, 37); // between engineering and revenue
+  // Campus East is a village: four houses down each side of the avenue, a garden between them. Each house is nine tiles deep (seven of room), with its door in the south wall.
+  for (const y0 of [7, 18, 29, 40]) {
+    wallRect(walls, 64, y0, 80, y0); wallRect(walls, 64, y0 + 8, 80, y0 + 8); wallRect(walls, 64, y0, 64, y0 + 8); wallRect(walls, 80, y0, 80, y0 + 8);
+    gap(walls, 71, y0 + 8, 72, y0 + 8);
+  }
+  for (const y0 of [3, 15, 27, 39]) {
+    wallRect(walls, 85, y0, 101, y0); wallRect(walls, 85, y0 + 9, 101, y0 + 9); wallRect(walls, 85, y0, 85, y0 + 9); wallRect(walls, 101, y0, 101, y0 + 9);
+    gap(walls, 92, y0 + 9, 93, y0 + 9);
+  }
 
   // Campus North: a third building past Campus East, joined by a covered walkway. A four-tile avenue runs down its middle, a sales floor, a client suite
   // and a client lounge on the west side, a data lab, a training room and a finance operations room on the east side.
@@ -220,7 +215,7 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
     { id: 'path', name: 'Path', kind: 'area', x: 30, y: 49, w: 2, h: 15, floor: 'stone' },
     { id: 'building', name: 'Headquarters', kind: 'area', x: 3, y: 3, w: 58, h: 46, floor: 'wood' },
     { id: 'reception', name: 'Reception', kind: 'area', x: 21, y: 43, w: 17, h: 6, floor: 'stone' },
-    { id: 'annex', name: 'Campus East', kind: 'area', x: 65, y: 3, w: 36, h: 46, floor: 'wood' },
+    { id: 'annex', name: 'Campus East', kind: 'area', x: 65, y: 3, w: 36, h: 46, floor: 'grass' },
     { id: 'link', name: 'Walkway', kind: 'area', x: 62, y: 3, w: 3, h: 6, floor: 'stone' },
     { id: 'walkway', name: 'Walkway', kind: 'area', x: 65, y: 3, w: 15, h: 4, floor: 'stone' },
     { id: 'avenue', name: 'Main avenue', kind: 'area', x: 81, y: 3, w: 4, h: 46, floor: 'stone' },
@@ -258,13 +253,14 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
     { id: 'plaza', name: 'Plaza', kind: 'area', x: 38, y: 32, w: 23, h: 17, floor: 'stone' },
     { id: 'lounge', name: 'Lounge', kind: 'lounge', x: 33, y: 24, w: 6, h: 7, floor: 'wood' },
     { id: 'music', name: 'Music corner', kind: 'lounge', x: 3, y: 34, w: 11, h: 13, floor: 'carpet' },
-    { id: 'dept-finance', name: 'Finance, Tax & Compliance', kind: 'area', x: 65, y: 8, w: 15, h: 9, floor: 'gray' },
-    { id: 'dept-ops', name: 'Operations', kind: 'area', x: 65, y: 18, w: 15, h: 14, floor: 'gray' },
-    { id: 'dept-people', name: 'People, Tasks & Product', kind: 'area', x: 65, y: 33, w: 15, h: 15, floor: 'gray' },
-    { id: 'dept-marketing', name: 'Marketing & Growth', kind: 'area', x: 86, y: 3, w: 15, h: 8, floor: 'gray' },
-    { id: 'dept-ndi', name: 'NDI', kind: 'area', x: 86, y: 12, w: 15, h: 13, floor: 'gray' },
-    { id: 'dept-eng', name: 'Engineering', kind: 'area', x: 86, y: 26, w: 15, h: 11, floor: 'scifi' },
-    { id: 'dept-revenue', name: 'Revenue', kind: 'area', x: 86, y: 38, w: 15, h: 10, floor: 'gray' },
+    { id: 'dept-finance', name: 'Finance, Tax & Compliance', kind: 'area', x: 65, y: 8, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-ops', name: 'Operations', kind: 'area', x: 65, y: 19, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-people', name: 'People, Tasks & Product', kind: 'area', x: 65, y: 30, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-support', name: 'Customer Support', kind: 'area', x: 65, y: 41, w: 15, h: 7, floor: 'gray' },
+    { id: 'dept-marketing', name: 'Marketing & Growth', kind: 'area', x: 86, y: 4, w: 15, h: 8, floor: 'gray' },
+    { id: 'dept-ndi', name: 'NDI', kind: 'area', x: 86, y: 16, w: 15, h: 8, floor: 'gray' },
+    { id: 'dept-eng', name: 'Engineering', kind: 'area', x: 86, y: 28, w: 15, h: 8, floor: 'scifi' },
+    { id: 'dept-revenue', name: 'Revenue', kind: 'area', x: 86, y: 40, w: 15, h: 8, floor: 'gray' },
   );
   zones.push(
     { id: 'north', name: 'Campus North', kind: 'area', x: 105, y: 3, w: 36, h: 46, floor: 'wood' },
@@ -481,7 +477,7 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
   // Each department gets its own office: dashboards and a board on the north wall, desk pairs facing each other for the team (the head and the staff to come), plants and filing at the corners.
   // West rooms have their door on the east wall, east rooms on the west wall, so the desks start away from the door side.
   const dept = (x0: number, y0: number, x1: number, y1: number, door: 'e' | 'w', screen: 'barchart' | 'kanban' | 'orgchart' | 'worldmap') => {
-    const xs = door === 'e' ? [x0 + 1, x0 + 5, x0 + 9] : [x0 + 3, x0 + 7, x0 + 11];
+    const xs = door === 'e' ? [x0 + 1, x0 + 5, x0 + 9] : [x0 + 1, x0 + 5, x0 + 9];
     items.push(it('tv', x0 + 2, y0), it(screen, x0 + 6, y0), it('whiteboard', x0 + 10, y0), it('plant', door === 'e' ? x0 : x1, y0), it('filecabinet', door === 'e' ? x1 : x0, y0));
     let n = 0;
     for (let y = y0 + 2; y + 3 <= y1; y += 5) {
@@ -493,13 +489,17 @@ export function buildHQ(people: (HqPerson | undefined)[] = []): MapDef {
     }
     items.push(it('plant', door === 'e' ? x0 : x1, y1), it('lamp', door === 'e' ? x1 : x0, y1), it('printer', door === 'e' ? x1 : x0, y1 - 1));
   };
-  dept(65, 8, 79, 16, 'e', 'barchart');   // Finance, Tax & Compliance
-  dept(65, 18, 79, 31, 'e', 'kanban');    // Operations
-  dept(65, 33, 79, 47, 'e', 'orgchart');  // People, Tasks & Product
-  dept(86, 3, 100, 10, 'w', 'worldmap');  // Marketing & Growth
-  dept(86, 12, 100, 24, 'w', 'barchart'); // NDI
-  dept(86, 26, 100, 36, 'w', 'kanban');   // Engineering
-  dept(86, 38, 100, 47, 'w', 'worldmap'); // Revenue
+  dept(65, 8, 79, 14, 'e', 'barchart');   // Finance, Tax & Compliance
+  dept(65, 19, 79, 25, 'e', 'kanban');    // Operations
+  dept(65, 30, 79, 36, 'e', 'orgchart');  // People, Tasks & Product
+  dept(65, 41, 79, 47, 'e', 'worldmap');  // Customer Support
+  dept(86, 4, 100, 11, 'w', 'worldmap');  // Marketing & Growth
+  dept(86, 16, 100, 23, 'w', 'barchart'); // NDI
+  dept(86, 28, 100, 35, 'w', 'kanban');   // Engineering
+  dept(86, 40, 100, 47, 'w', 'orgchart'); // Revenue
+  // the gardens between the houses: trees, flower beds and lamps beside the path to each door
+  for (const gy of [16, 27, 38]) items.push(it('tree', 66, gy), it('tree', 78, gy), it('flowerbed', 68, gy), it('flowerbed', 75, gy), it('lamp', 70, gy), it('lamp', 73, gy + 1));
+  for (const gy of [13, 25, 37]) items.push(it('tree', 87, gy), it('tree', 99, gy), it('flowerbed', 89, gy), it('flowerbed', 96, gy), it('lamp', 91, gy), it('lamp', 94, gy + 1));
 
   // the Executive Suite's lower rooms: out with the old lounge and boardroom furniture, in with the new
   for (let i = items.length - 1; i >= 0; i--) { const q = items[i]; if (q.x >= 33 && q.x <= 60 && q.y >= 22 && q.y <= 31) items.splice(i, 1); }

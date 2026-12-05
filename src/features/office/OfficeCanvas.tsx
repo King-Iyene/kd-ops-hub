@@ -1219,10 +1219,14 @@ export function OfficeCanvas(props: Props) {
           if (!art) { drawRoofRoom(ctx, r, theme, a, { accent: null, status: null, main: false }); continue; }
           if (a <= 0.01) continue;
           // the picture of the 3D roof, with the name of the house on a plate in front
-          const rx = r.x0 * TILE, rw = (r.x1 - r.x0 + 1) * TILE, rh = (r.y1 - r.y0 + 1) * TILE, ry = r.y0 * TILE - 22;
+          const rx = r.x0 * TILE, rw = (r.x1 - r.x0 + 1) * TILE;
+          // a department house is a whole building seen from the front (its door faces south): the picture stands on the south wall and rises above it; the rooms of Campus North are roofs seen from above
+          const front = r.id.startsWith('house-dept-');
+          const rh = front ? art.naturalHeight * rw / art.naturalWidth : (r.y1 - r.y0 + 1) * TILE;
+          const ry = front ? (r.y1 + 1) * TILE - rh + 6 : r.y0 * TILE - 22;
           ctx.save(); ctx.globalAlpha = a;
           ctx.drawImage(art, rx, ry, rw, rh);
-          const bw = Math.min(rw - 24, 190), bx = rx + rw / 2 - bw / 2, by = ry + rh - 34;
+          const bw = Math.min(rw - 24, 190), bx = rx + rw / 2 - bw / 2, by = front ? ry - 4 : ry + rh - 34;
           ctx.fillStyle = theme.dark ? 'rgba(15,18,24,0.84)' : 'rgba(255,255,255,0.9)';
           ctx.beginPath(); ctx.roundRect(bx, by, bw, 20, 7); ctx.fill();
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 11px system-ui, sans-serif';
