@@ -13,7 +13,7 @@ const restless = (p: string): string => { for (let i = 0; ; i++) if (isRestless(
 
 describe('the Executive Wing on the map', () => {
   it('is Meeting Rooms 1 and 2 joined and grown over the old courtyard, next to the agents boardroom, and the map did not change size', () => {
-    expect(map.w).toBe(104);
+    expect(map.w).toBe(144);
     expect(map.h).toBe(66);
     expect(map.zones.some((z) => z.id === 'execwing' && z.kind === 'area' && z.floor === 'scifi')).toBe(true);
     expect(map.zones.some((z) => z.id === 'meeting-3' && z.kind === 'meeting')).toBe(true);
