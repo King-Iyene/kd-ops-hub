@@ -28,3 +28,15 @@ describe('the crew v2 specialists', () => {
     expect(sql).toMatch(/NEVER a password/);
   });
 });
+
+describe('a hire that takes a job keeps that job\'s rules (treasury_2 is still treasury)', () => {
+  it('finds the initiative, the mail tool and the number-less name', async () => {
+    const { baseSlug } = await import('./crew-daemon.mjs');
+    expect(baseSlug('treasury_2')).toBe('treasury');
+    expect(baseSlug('controller')).toBe('controller');
+    expect(roleInitiative('treasury_2')).toBe(roleInitiative('treasury'));
+    const mailTold = (slug) => promptFor({ id: 'x', slug, name: 'Test', role: 'routine', source: 'test', depth: 0, reason: 'hello' }).includes('Zoho MAIL connector');
+    for (const slug of ['treasury_2', 'revenue_2', 'tasks_head_2', 'compliance_head_2', 'controller_3']) expect(mailTold(slug), slug).toBe(true);
+    expect(mailTold('product_head_2')).toBe(false);
+  });
+});

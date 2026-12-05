@@ -40,7 +40,7 @@ function loadManifest() {
 export function figureIdFor(slug: string, gender?: 'female' | 'male'): string | null {
   loadManifest();
   if (!manifest || manifest.ids.length === 0) return null;
-  const want = FIGURE_FOR[slug];
+  const want = FIGURE_FOR[slug.replace(/_\d+$/, '')];
   if (want && manifest.ids.includes(want)) return want;
   const pool = gender ? manifest.ids.filter((i) => WOMEN.has(i) === (gender === 'female')) : manifest.ids;
   const from = pool.length ? pool : manifest.ids;
