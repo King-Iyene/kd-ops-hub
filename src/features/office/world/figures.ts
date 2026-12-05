@@ -18,7 +18,14 @@ let manifestState: 'idle' | 'loading' | 'failed' | 'ready' = 'idle';
 const sheets = new Map<string, { sheet: FigureSheet | null; failed: boolean }>();
 
 /** Who wears which character. Anyone not listed gets one from the pool, always the same one for the same person (the pool is every character in the manifest). */
-export const FIGURE_FOR: Record<string, string> = {};
+export const FIGURE_FOR: Record<string, string> = {
+  // chosen to fit the role: the finance side in plain shirts, operations and revenue in uniform, the women leading people, compliance, product, marketing and NDI
+  cfo: 'ch28', finance_head: 'ch41', controller: 'ch12', ops_head: 'fig15', tasks_head: 'ch06', revenue: 'fig13', engineering_head: 'ch18',
+  people_head: 'ch07', compliance_head: 'ch21', product_head: 'ch22', marketing_head: 'ch47', ndi_head: 'fig16', treasury: 'fig21',
+};
+
+/** Which characters are women (the rest are men), so a new hire gets a character that fits. */
+const WOMEN = new Set(['ch07', 'ch22', 'ch21', 'ch47', 'fig16', 'fig21']);
 
 function loadManifest() {
   if (manifestState !== 'idle' || typeof fetch === 'undefined') return;
@@ -30,12 +37,14 @@ function loadManifest() {
 }
 
 /** The character a person wears (its id), or null while the list is not known. */
-export function figureIdFor(slug: string): string | null {
+export function figureIdFor(slug: string, gender?: 'female' | 'male'): string | null {
   loadManifest();
   if (!manifest || manifest.ids.length === 0) return null;
   const want = FIGURE_FOR[slug];
   if (want && manifest.ids.includes(want)) return want;
-  return manifest.ids[idHash('figure:' + slug) % manifest.ids.length] ?? null;
+  const pool = gender ? manifest.ids.filter((i) => WOMEN.has(i) === (gender === 'female')) : manifest.ids;
+  const from = pool.length ? pool : manifest.ids;
+  return from[idHash('figure:' + slug) % from.length] ?? null;
 }
 
 /** The rows where something is drawn in the standing picture. */
@@ -52,8 +61,8 @@ function measure(img: HTMLImageElement, fw: number, fh: number): { top: number; 
 }
 
 /** The sheet for this person once it has loaded, otherwise null (also for good if it is missing). Cheap to call every frame. */
-export function sheetFor(slug: string): FigureSheet | null {
-  const id = figureIdFor(slug);
+export function sheetFor(slug: string, gender?: 'female' | 'male'): FigureSheet | null {
+  const id = figureIdFor(slug, gender);
   if (!id || !manifest || typeof Image === 'undefined') return null;
   let e = sheets.get(id);
   if (!e) {
