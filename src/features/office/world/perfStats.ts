@@ -103,7 +103,7 @@ export function createHud(): { el: HTMLElement; update: () => void } {
   el.setAttribute('role', 'status');
   el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;width:270px;padding:10px 12px 11px;border-radius:14px;pointer-events:none;'
     + 'font:12px/1.35 "Manrope",ui-sans-serif,system-ui,sans-serif;color:#e6f6fb;background:linear-gradient(165deg,rgba(6,56,78,.94),rgba(3,26,38,.94));'
-    + 'border:1px solid rgba(0,236,255,.22);box-shadow:0 18px 40px -14px rgba(0,0,0,.7)';
+    + 'border:1px solid rgba(255,138,61,.22);box-shadow:0 18px 40px -14px rgba(0,0,0,.7)';
   const title = document.createElement('div');
   title.textContent = 'OFFICE PERFORMANCE';
   title.style.cssText = 'font-size:10px;font-weight:800;letter-spacing:.14em;color:#D6AC50;margin-bottom:6px';

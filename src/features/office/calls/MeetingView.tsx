@@ -72,12 +72,12 @@ interface PersonProps {
 function PersonTile(p: PersonProps) {
   const size = p.small ? 52 : 104;
   return (
-    <div className={`group relative min-h-0 overflow-hidden rounded-2xl border transition-[box-shadow,border-color] duration-200 ${p.speaking ? 'border-emerald-300/80 shadow-[0_0_0_1px_rgba(110,231,183,.5),0_0_28px_rgba(52,211,153,.45)]' : 'border-[#ff8a3d]/20 shadow-[0_10px_30px_-18px_rgba(0,0,0,.9)]'} bg-gradient-to-br from-[#06384e] via-[#05293a] to-[#070b09] ${p.className ?? ''}`}>
+    <div className={`group relative min-h-0 overflow-hidden rounded-2xl border transition-[box-shadow,border-color] duration-200 ${p.speaking ? 'border-emerald-300/80 shadow-[0_0_0_1px_rgba(110,231,183,.5),0_0_28px_rgba(52,211,153,.45)]' : 'border-[#ff8a3d]/20 shadow-[0_10px_30px_-18px_rgba(0,0,0,.9)]'} bg-gradient-to-br from-[#101a15] via-[#05293a] to-[#070b09] ${p.className ?? ''}`}>
       {p.showVideo && p.stream ? (
         <Feed stream={p.stream} mirror={p.isMe} className="h-full w-full object-cover" />
       ) : (
         <div className="relative flex h-full w-full items-center justify-center">
-          <div className="pointer-events-none absolute inset-0 opacity-70" style={{ background: 'radial-gradient(circle at 50% 42%, rgba(0,236,255,.16), transparent 55%)' }} />
+          <div className="pointer-events-none absolute inset-0 opacity-70" style={{ background: 'radial-gradient(circle at 50% 42%, rgba(255,138,61,.16), transparent 55%)' }} />
           <div className="relative">
             {p.speaking && <span className="absolute -inset-3 animate-ping rounded-full bg-emerald-300/25" />}
             <div className={`rounded-full p-[3px] ${p.speaking ? 'bg-emerald-300 shadow-[0_0_24px_rgba(52,211,153,.7)]' : 'bg-gradient-to-br from-[#ff8a3d]/70 to-[#D6AC50]/70'}`}>
@@ -128,7 +128,7 @@ function ScreenStage({ tile }: { tile: Tile }) {
   }, []);
   const what = tile.share ? describeShare(tile.share) : null;
   return (
-    <div ref={box} className="relative min-h-0 overflow-hidden rounded-2xl border border-[#ff8a3d]/25 bg-slate-950 shadow-[0_0_40px_-12px_rgba(0,236,255,.35)]">
+    <div ref={box} className="relative min-h-0 overflow-hidden rounded-2xl border border-[#ff8a3d]/25 bg-slate-950 shadow-[0_0_40px_-12px_rgba(255,138,61,.35)]">
       <Feed stream={tile.stream} className="h-full w-full object-contain" onReady={setReady} />
       {!ready && <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white/70"><Loader2 className="h-4 w-4 animate-spin" />Waiting for {tile.presenter ?? 'their'} picture…</div>}
       <Brackets lit={false} />
@@ -238,9 +238,9 @@ export function MeetingView(p: MeetingProps) {
   const featured = people.find((t) => t.id === featuredId) ?? null;
 
   return (
-    <div ref={root} className="absolute inset-0 z-20 flex flex-col gap-3 p-3 pb-3 text-white backdrop-blur-md" style={{ background: 'radial-gradient(1100px 520px at 12% -10%, rgba(0,236,255,.12), transparent 60%), radial-gradient(900px 480px at 100% 110%, rgba(214,172,80,.10), transparent 60%), linear-gradient(180deg, rgba(3,26,38,.97), rgba(2,18,27,.98))' }}>
+    <div ref={root} className="absolute inset-0 z-20 flex flex-col gap-3 p-3 pb-3 text-white backdrop-blur-md" style={{ background: 'radial-gradient(1100px 520px at 12% -10%, rgba(255,138,61,.12), transparent 60%), radial-gradient(900px 480px at 100% 110%, rgba(214,172,80,.10), transparent 60%), linear-gradient(180deg, rgba(3,26,38,.97), rgba(2,18,27,.98))' }}>
       {/* a faint grid, like a display */}
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(rgba(0,236,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,236,255,1) 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
+      <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(rgba(255,138,61,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,138,61,1) 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
 
       <div className="relative flex items-center gap-3">
         <span className="flex items-center gap-2">

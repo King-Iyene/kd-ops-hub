@@ -50,7 +50,7 @@ export function ProfileDialog({ x, y, onClose, name, avatar, online, presence, s
         <div className="animate-in fade-in zoom-in-95 kd-card relative overflow-hidden rounded-2xl text-white duration-100">
           {/* the banner: a faint grid and a glow in their colour */}
           <div aria-hidden className="relative h-[68px]" style={{ background: `radial-gradient(90% 140% at 50% 120%, ${color}${away ? '22' : '55'}, transparent 70%)` }}>
-            <div className="absolute inset-0 opacity-[0.22]" style={{ backgroundImage: 'linear-gradient(rgba(0,236,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(0,236,255,.35) 1px,transparent 1px)', backgroundSize: '16px 16px', maskImage: 'linear-gradient(180deg,#000,transparent)', WebkitMaskImage: 'linear-gradient(180deg,#000,transparent)' }} />
+            <div className="absolute inset-0 opacity-[0.22]" style={{ backgroundImage: 'linear-gradient(rgba(255,138,61,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,138,61,.35) 1px,transparent 1px)', backgroundSize: '16px 16px', maskImage: 'linear-gradient(180deg,#000,transparent)', WebkitMaskImage: 'linear-gradient(180deg,#000,transparent)' }} />
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white"><X className="h-3.5 w-3.5" /></button>
           <div className="relative px-4 pb-4">
