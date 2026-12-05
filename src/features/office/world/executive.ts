@@ -12,6 +12,7 @@
 //
 // Directions follow the office: 0 facing the viewer, 1 facing left, 2 facing right, 3 facing away (the view of someone typing at a desk).
 
+import type { FigureSheet } from './figures';
 import type { AvatarStyle } from './types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -22,11 +23,16 @@ const OUT = 'rgba(12,16,14,0.85)'; // the bold dark outline that makes them read
 function outline(ctx: Ctx, w = 1.1) { ctx.strokeStyle = OUT; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke(); }
 const TAU = Math.PI * 2;
 
+/** How tall the character pictures are drawn (head to feet, in map pixels at normal zoom). */
+const PIC_H = 74;
+
 export interface ExecutiveFigure {
   x: number; y: number; dir: 0 | 1 | 2 | 3; moving: boolean; seated?: boolean; typing?: boolean;
   name: string; avatar: AvatarStyle; dot?: string; tagLift?: number; id?: string;
   /** an optional standing figure (public/crew/avatars/<id>-figure.png), drawn instead of the built-in body when it has loaded */
   art?: HTMLImageElement | null;
+  /** the 3D character picture sheet this person wears (see figures.ts); drawn instead of the built-in body once it has loaded */
+  sheet?: FigureSheet | null;
   /** how far it has walked, in walk-cycle radians (the feet follow the ground); without it the cycle runs on the clock */
   gait?: number;
   /** its speed in tiles per second: a short stride while it speeds up or slows down */
@@ -619,7 +625,23 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, _dark: bo
     ell(ctx, px, feet - 1, 7.5, 2.8, 'rgba(8,14,28,0.22)');
   }
 
-  if (p.art && p.art.naturalWidth > 0) {
+  const sh = p.sheet;
+  if (sh) {
+    // a picture of a 3D character: the row is the way it faces, the column is standing, sitting or one of the walking frames
+    const k = PIC_H / (sh.bottom - sh.top);
+    const col = p.seated ? 1 : walking ? 2 + (Math.floor((((p.gait ?? t / 135) / TAU) % 1 + 1) % 1 * sh.walk) % sh.walk) : 0;
+    const w = sh.fw * k, h = sh.fh * k;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sh.img, col * sh.fw, p.dir * sh.fh, sh.fw, sh.fh, px - w / 2, feet + 1 + (p.seated ? 3 : 0) - sh.bottom * k, w, h);
+    ctx.restore();
+    if (p.prop) {
+      ctx.save();
+      ctx.translate(px + (p.dir === 1 ? -7 : p.dir === 3 ? -6 : 7), feet - PIC_H * 0.42);
+      drawProp(ctx, p.prop, t);
+      ctx.restore();
+    }
+  } else if (p.art && p.art.naturalWidth > 0) {
     const h = 56;
     const w = h * p.art.naturalWidth / p.art.naturalHeight;
     ctx.save();
@@ -657,7 +679,7 @@ export function drawExecutive(ctx: Ctx, p: ExecutiveFigure, t: number, _dark: bo
   ctx.textBaseline = 'middle';
   const dotW = p.dot ? 8 : 0;
   const w = ctx.measureText(p.name).width + 12 + dotW;
-  const ty = py - 44 - Math.round(44 * (SIZE - 1)) - 6 - (p.tagLift ?? 0) + (p.seated ? 2 : 0);
+  const ty = (p.sheet ? py + 12 - PIC_H - 7 : py - 44 - Math.round(44 * (SIZE - 1)) - 6) - (p.tagLift ?? 0) + (p.seated ? 2 : 0);
   ctx.fillStyle = 'rgba(10,17,14,0.92)';
   rrect(ctx, px - w / 2, ty - 7.5, w, 14, 3); ctx.fill();
   ctx.strokeStyle = 'rgba(231,232,224,0.34)'; ctx.lineWidth = 1;
