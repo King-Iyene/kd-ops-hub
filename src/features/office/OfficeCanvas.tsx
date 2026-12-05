@@ -2,6 +2,7 @@ import { WING_COLOR, WING_LABEL, type WingState } from './world/wingGlow';
 import { drawRoomGlow } from './world/wingFx';
 import { SUITE_ROOMS } from './world/wing';
 import { houseRoofs, insideRoof } from './world/buildings';
+import { houseArt } from './world/houseArt';
 import { WING } from './world/wing';
 import { setAgentReporting } from './world/reporting';
 import { useEffect, useRef } from 'react';
@@ -1213,7 +1214,21 @@ export function OfficeCanvas(props: Props) {
           const cur = roofAlpha.current.get(r.id) ?? want;
           const next = cur + (want - cur) * 0.14;
           roofAlpha.current.set(r.id, Math.abs(next - want) < 0.01 ? want : next);
-          drawRoofRoom(ctx, r, theme, roofAlpha.current.get(r.id) ?? want, { accent: null, status: null, main: false });
+          const a = roofAlpha.current.get(r.id) ?? want;
+          const art = houseArt(r.id);
+          if (!art) { drawRoofRoom(ctx, r, theme, a, { accent: null, status: null, main: false }); continue; }
+          if (a <= 0.01) continue;
+          // the picture of the 3D roof, with the name of the house on a plate in front
+          const rx = r.x0 * TILE, rw = (r.x1 - r.x0 + 1) * TILE, rh = (r.y1 - r.y0 + 1) * TILE, ry = r.y0 * TILE - 22;
+          ctx.save(); ctx.globalAlpha = a;
+          ctx.drawImage(art, rx, ry, rw, rh);
+          const bw = Math.min(rw - 24, 190), bx = rx + rw / 2 - bw / 2, by = ry + rh - 34;
+          ctx.fillStyle = theme.dark ? 'rgba(15,18,24,0.84)' : 'rgba(255,255,255,0.9)';
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, 20, 7); ctx.fill();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 11px system-ui, sans-serif';
+          ctx.fillStyle = theme.dark ? '#e6e8eb' : '#1c2024';
+          ctx.fillText(r.title.toUpperCase(), bx + bw / 2, by + 10);
+          ctx.restore();
         }
       }
 
